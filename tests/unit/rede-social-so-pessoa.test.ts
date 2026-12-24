@@ -32,6 +32,7 @@ const conversa = (platform: string) => ({
   group_chat_id: null,
   bot_silenced_until: null,
   provider_conversation_id: "thread-1",
+  last_inbound_at: new Date().toISOString(),
   contacts: { phone_number: null, wa_identity: null, wa_lid: null, is_blocked: false },
   channel_sessions: { provider: "zernio", zernio_account_id: "acc", status: "STOPPED", platform },
 });

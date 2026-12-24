@@ -8321,6 +8321,21 @@ export const DICIONARIO: Traducoes = {
   "No Instagram e no Facebook só uma pessoa pode responder.": {
     es: "En Instagram y Facebook solo puede responder una persona.",
   },
+  "Instagram e Facebook não têm modelos de mensagem.": {
+    es: "Instagram y Facebook no tienen plantillas de mensaje.",
+  },
+  "Instagram e Facebook não aceitam nota de voz.": {
+    es: "Instagram y Facebook no aceptan notas de voz.",
+  },
+  "O Instagram aceita até 1000 bytes por mensagem. Encurte o texto ou mande em partes.": {
+    es: "Instagram acepta hasta 1000 bytes por mensaje. Acortá el texto o mandalo en partes.",
+  },
+  "Passaram mais de 7 dias desde a última mensagem da pessoa. Só dá para responder quando ela escrever de novo.": {
+    es: "Pasaron más de 7 días desde el último mensaje de la persona. Solo se puede responder cuando vuelva a escribir.",
+  },
+  "Outro aplicativo está com esta conversa (Meta Business Suite ou outra integração). Libere a conversa nele e tente de novo.": {
+    es: "Otra aplicación tiene esta conversación (Meta Business Suite u otra integración). Liberala ahí y volvé a intentar.",
+  },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "Un contacto anonimizado no puede ser compartido.",
   },
