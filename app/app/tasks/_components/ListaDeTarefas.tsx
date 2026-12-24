@@ -13,7 +13,8 @@ import {
   type PrioridadeDaTarefa,
   type Tarefa,
 } from "@/lib/tarefas/tipos";
-import { Check, PencilSimple, Trash } from "@/lib/ui/icons";
+import { Check, ListChecks, PencilSimple, Trash } from "@/lib/ui/icons";
+import { EmptyState } from "@/components/empty";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -22,14 +23,16 @@ interface Props {
   aoAlternarConcluida: (tarefa: Tarefa) => Promise<unknown>;
   aoEditar: (tarefa: Tarefa) => void;
   aoApagar: (tarefa: Tarefa) => Promise<unknown>;
+  /** Acción del estado vacío («Nueva tarea»). */
+  aoCriar?: () => void;
 }
 
-/** A cor é do TEMA, nunca um hex: ela tem de sobreviver ao claro e ao escuro. */
-const COR_DA_PRIORIDADE: Record<PrioridadeDaTarefa, string> = {
-  low: "bg-muted text-muted-foreground",
-  medium: "bg-primary/10 text-primary",
-  high: "bg-warning-bg text-warning-fg dark:text-warning",
-  urgent: "bg-destructive/15 text-destructive",
+/** Prioridad = punto de color + texto gris. La normal («medium») no se dice: es lo esperable y era ruido en cada fila. */
+const PUNTO_DE_PRIORIDAD: Record<PrioridadeDaTarefa, string | null> = {
+  low: "bg-text-subtle",
+  medium: null,
+  high: "bg-warning",
+  urgent: "bg-destructive",
 };
 
 function Linha({
@@ -107,14 +110,12 @@ function Linha({
         ) : null}
 
         <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
-          <span
-            className={cn(
-              "rounded-full px-2 py-0.5 font-medium",
-              COR_DA_PRIORIDADE[tarefa.priority],
-            )}
-          >
-            {rotuloDaPrioridade[tarefa.priority]}
-          </span>
+          {PUNTO_DE_PRIORIDAD[tarefa.priority] ? (
+            <span className="inline-flex items-center gap-1.5 text-muted-foreground">
+              <span className={cn("h-1.5 w-1.5 rounded-full", PUNTO_DE_PRIORIDAD[tarefa.priority])} aria-hidden />
+              {rotuloDaPrioridade[tarefa.priority]}
+            </span>
+          ) : null}
           <span className={cn("text-muted-foreground", atrasada && "font-semibold text-destructive")}>
             {tarefa.due_date
               ? new Date(tarefa.due_date).toLocaleString(tag, {
@@ -179,6 +180,7 @@ export function ListaDeTarefas({
   aoAlternarConcluida,
   aoEditar,
   aoApagar,
+  aoCriar,
 }: Props) {
   const t = useT();
   const grupos = agrupaPorPrazo(tarefas);
@@ -194,12 +196,12 @@ export function ListaDeTarefas({
 
   if (grupos.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center">
-        <p className="text-sm font-medium">{t("Nenhuma tarefa por aqui")}</p>
-        <p className="mt-1 text-xs text-muted-foreground">
-          {t("Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém.")}
-        </p>
-      </div>
+      <EmptyState
+        icon={ListChecks}
+        headline="Nenhuma tarefa por aqui"
+        subcopy="Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém."
+        primary={podeEditar && aoCriar ? { label: t("Nova tarefa"), onClick: aoCriar } : undefined}
+      />
     );
   }
 
@@ -210,7 +212,7 @@ export function ListaDeTarefas({
           <h2
             className={cn(
               "mb-1 px-3 text-xs font-semibold uppercase tracking-wider",
-              grupo.faixa === "atrasada" ? "text-destructive" : "text-muted-foreground",
+              "text-muted-foreground",
             )}
           >
             {rotuloDaFaixa[grupo.faixa]}

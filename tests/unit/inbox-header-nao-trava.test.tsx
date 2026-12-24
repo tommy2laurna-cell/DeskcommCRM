@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -72,14 +73,22 @@ const conversation = {
   contacts: { id: "ct-1", display_name: "Fulana", name: null, phone_number: "5511999" },
 } as unknown as React.ComponentProps<typeof ConversationHeader>["conversation"];
 
-function renderHeader() {
+function renderHeader(cambios: Partial<typeof conversation> = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ConversationHeader conversation={conversation} />
+      <ConversationHeader conversation={{ ...conversation, ...cambios }} />
     </QueryClientProvider>,
   );
 }
+
+describe("header do inbox — conversación cerrada sin dueño", () => {
+  it.each(["closed", "archived", "resolved"] as const)("«%s»: ofrece Reabrir y no Asumir", (status) => {
+    renderHeader({ status } as Partial<typeof conversation>);
+    expect(screen.getByRole("button", { name: "Reabrir" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Assumir" })).toBeNull();
+  });
+});
 
 describe("header do inbox — não trava a largura da tela", () => {
   it("a barra de ações NÃO é shrink-0 — era isso que impunha o piso de 707px", () => {
@@ -118,18 +127,16 @@ describe("header do inbox — não trava a largura da tela", () => {
     }
   });
 
-  it('"Ver contato" existe no DOM e só se cala onde há outra porta', () => {
+  it('"Ver contato" existe no header (dentro de «Mais») e só se cala onde há outra porta', async () => {
+    // D4: o header ganhou ação principal, secundárias e o menu «Mais». O motivo segue: «Ver contato» NÃO sai do header
+    // — some por CSS a partir de `xl`, onde o painel lateral tem o seu. Agora vive no menu: abre-se e verifica-se o
+    // item renderizado.
     renderHeader();
-    // Ele NÃO sai do markup: some por CSS a partir de `xl`, exatamente a largura
-    // em que o painel lateral entra na tela com um "Ver contato" próprio. A
-    // distinção importa — remover do DOM tiraria a ação de quem usa 1024px, que
-    // é onde o painel não existe e esta é a única porta para o contato.
-    const link = screen.getByText("Ver contato").closest("a, button") as HTMLElement;
-    expect(link, "o link para o contato sumiu do markup").toBeTruthy();
-    const classes = `${link.className} ${link.parentElement?.className ?? ""}`;
-    expect(
-      classes,
-      "sem `xl:hidden`, a duplicata volta e o header ganha uma segunda linha em 1280px",
-    ).toContain("xl:hidden");
+    await userEvent.click(screen.getByRole("button", { name: /Mais/ }));
+    const item = (await screen.findByText("Ver contato")).closest("a") as HTMLElement;
+    expect(item, "o item para o contato sumiu do menu").toBeTruthy();
+    expect(item.getAttribute("href")).toBe("/app/contacts/ct-1");
+    const classes = `${item.className} ${item.parentElement?.className ?? ""}`;
+    expect(classes, "sem `xl:hidden`, a duplicata volta ao header").toContain("xl:hidden");
   });
 });

@@ -17,10 +17,11 @@ export function SearchTrigger() {
   return (
     <>
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
-        className="gap-2 text-muted-foreground"
+        className="h-11 w-11 shrink-0 justify-center gap-2 border border-border bg-transparent px-0 text-muted-foreground md:h-9 md:w-full md:max-w-xs md:justify-start md:px-3"
         onClick={() => setOpen(true)}
+        aria-label={t("Buscar...")}
       >
         <MagnifyingGlass size={14} aria-hidden />
         <span className="hidden md:inline">{t("Buscar...")}</span>

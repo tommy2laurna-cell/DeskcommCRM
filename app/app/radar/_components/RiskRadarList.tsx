@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/empty";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useAtRiskLeads, type AtRiskLead } from "@/hooks/leads/useAtRiskLeads";
@@ -61,15 +62,13 @@ export function RiskRadarList() {
   const semPasso = data?.sem_proximo_passo ?? [];
   if (!data || (data.total === 0 && semPasso.length === 0)) {
     return (
-      <div
-        className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center"
-        data-testid="radar-empty"
-      >
-        <CheckCircle size={28} className="text-success-fg/70" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhuma demanda em risco")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("Toda demanda aberta teve atividade recente ou já tem um retorno agendado.")}
-        </p>
+      <div className="flex flex-1 flex-col justify-center" data-testid="radar-empty">
+        <EmptyState
+          icon={CheckCircle}
+          headline={t("Nenhuma demanda em risco")}
+          subcopy={t("Toda demanda aberta teve atividade recente ou já tem um retorno agendado.")}
+          primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
+        />
       </div>
     );
   }
@@ -177,12 +176,12 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
       data-risk={lead.risk}
       className="flex items-start gap-2 pr-3 transition-colors hover:bg-accent/50"
     >
-      <Link href={href} className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3">
+      <Link href={href} className="flex min-w-0 flex-1 flex-col items-start gap-1.5 px-4 py-3 sm:flex-row sm:gap-3">
         <Badge variant={meta.variant} className="mt-0.5 shrink-0">
           {t(meta.label)}
         </Badge>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{lead.title}</p>
+        <div className="w-full min-w-0 flex-1">
+          <p className="text-sm font-medium sm:truncate">{lead.title}</p>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
             {lead.contact_name ? <span className="truncate">{lead.contact_name}</span> : null}
             <span className="inline-flex items-center gap-1">

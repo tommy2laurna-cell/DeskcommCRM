@@ -16,6 +16,17 @@ const USD_PER_MTOK: Record<string, { input: number; output: number; cacheRead: n
   'claude-sonnet-4': { input: 3, output: 15, cacheRead: 0.3, cacheWrite1h: 6 },
   'claude-haiku-4': { input: 1, output: 5, cacheRead: 0.1, cacheWrite1h: 2 },
   'claude-opus-4': { input: 15, output: 75, cacheRead: 1.5, cacheWrite1h: 30 },
+  // LRN, 2026-12-24: precios de la API pública de OpenRouter (openrouter.ai/api/v1/models).
+  // Sin fila acá el costo queda NULL y el tope en modo «bloquear» no corta. Van con y sin
+  // el prefijo del fabricante porque la búsqueda es por comienzo del id. gpt-6-luna y
+  // deepseek no publican precio de caché de 1 h: se usa el de escritura que publican.
+  'claude-haiku-5-5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite1h: 0.2 },
+  'anthropic/claude-haiku-5.5': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite1h: 0.2 },
+  'claude-sonnet-5-5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite1h: 4 },
+  'anthropic/claude-sonnet-5.5': { input: 2, output: 10, cacheRead: 0.1, cacheWrite1h: 4 },
+  'gpt-6-luna': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite1h: 0.125 },
+  'openai/gpt-6-luna': { input: 0.1, output: 0.5, cacheRead: 0.01, cacheWrite1h: 0.125 },
+  'deepseek/deepseek-v4.1-flash': { input: 0.13, output: 0.59, cacheRead: 0.002, cacheWrite1h: 0.13 },
 };
 
 export interface TokenUsage {

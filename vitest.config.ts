@@ -5,7 +5,14 @@ export default defineConfig({
   // JSX automático já é o default do transform esbuild no Vite 7+ (vitest 4);
   // a opção `esbuild.jsx` saiu do tipo — provado pelos testes de componente.
   test: {
-    environment: "jsdom",
+    // Dos entornos según la extensión: `.test.tsx` monta componentes y usa jsdom;
+    // `.test.ts` es lógica y corre en node, que arranca mucho más rápido. De los
+    // ~1200 archivos solo ~140 son `.tsx`. Un `.test.ts` que necesite DOM lo pide
+    // arriba del archivo con `// @vitest-environment jsdom`.
+    projects: [
+      { extends: true, test: { name: "node", environment: "node", include: ["**/*.test.ts"] } },
+      { extends: true, test: { name: "dom", environment: "jsdom", include: ["**/*.test.tsx"] } },
+    ],
     // O padrão do vitest é 5s por teste. Numa suíte jsdom + Testing Library
     // isso é apertado: em máquina carregada (CI concorrido, dev rodando outras
     // coisas) testes SAUDÁVEIS estouram e a suíte fica vermelha por lentidão.

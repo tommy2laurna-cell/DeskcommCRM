@@ -8,9 +8,8 @@ import { AuthProvider } from "@/hooks/auth/AuthProvider";
 import { AppShell } from "./_components/AppShell";
 import { EstiloDaMarcaDaOrganizacao } from "./_components/EstiloDaMarcaDaOrganizacao";
 import { MfaEnrollGate } from "@/components/auth/MfaEnrollGate";
-import { cssDaMarca, ESCOPO_DA_ORGANIZACAO } from "@/lib/branding/css";
 import { marcaDaInstalacao } from "@/lib/branding/instalacao";
-import { resolverMarcaDaOrganizacao } from "@/lib/branding/organizacao";
+import { resolverMarcaDaOrganizacao, salidaDeLaMarcaDeLaOrganizacion } from "@/lib/branding/organizacao";
 import { env } from "@/lib/env";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
@@ -21,6 +20,8 @@ import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { listarConexoesCaidas, type ConexaoCaida } from "@/lib/channels/health";
 import { VoiceCallProvider } from "@/components/voice/VoiceCallContext";
 import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
+import { temaDeSettings } from "@/lib/branding/tema/esquema";
+import { ModoInicialDelTema } from "./_modo-inicial";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await loadAuthUser();
@@ -52,6 +53,10 @@ export default async function AppLayout({ children }: { children: React.ReactNod
    * e não aqui: a precedência é regra do produto, não detalhe deste layout.
    */
   let cssDaOrganizacao: string | null = null;
+  /** `data-*` del contenedor de la organización (tema: superficie, fondo, rótulos). Vacío sin tema. */
+  let atributosDaOrganizacao: Record<string, string> = {};
+  /** `modo` del tema: con cuál se empieza si la persona nunca eligió. `null` sin tema (rige el de siempre: oscuro). */
+  let modoInicial: "light" | "dark" | null = null;
 
   // EPIC-02: gate /app/* on completed onboarding.
   // EPIC-11: gate /app/* on org not being suspended (S-11.08).
@@ -129,18 +134,19 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       env,
     );
 
-    // SÓ quando a cor veio mesmo da organização. Se ela não configurou nada, a
-    // resolução devolve a cor da instalação — e reemiti-la aqui, escopada no
-    // `<body>`, seria repetir no documento um bloco que já vale pela raiz. Além
-    // de bytes, custaria a única pergunta que a presença do bloco responde.
-    if (marca.origens.cor === "organizacao") {
-      // Os `motivos` de uma cor recusada NÃO são registrados aqui de propósito:
-      // este caminho roda para todo tenant a cada render, e um aviso por
-      // organização no log da instalação é como um alarme deixa de ser lido. O
-      // laço de retorno desta feature é a tela `/app/settings/marca`, que mostra
-      // os motivos para quem pode consertá-los — o admin daquela organização.
-      cssDaOrganizacao = cssDaMarca(marca.cor, ESCOPO_DA_ORGANIZACAO).css;
-    }
+    // SÓ quando a cor veio mesmo da organização — ou quando a organização tem TEMA
+    // (`settings.branding.tema`), que se suma al mismo bloque. Sin tema, la salida es la de
+    // siempre. La regla vive en `lib/branding/organizacao.ts`, no acá.
+    //
+    // Os `motivos` de uma cor recusada NÃO são registrados aqui de propósito: este caminho
+    // roda para todo tenant a cada render, e um aviso por organização no log da instalação é
+    // como um alarme deixa de ser lido. O laço de retorno desta feature é a tela
+    // `/app/settings/marca`, que mostra os motivos para quem pode consertá-los.
+    const saida = salidaDeLaMarcaDeLaOrganizacion(orgRow?.settings ?? null, marca);
+    cssDaOrganizacao = saida.css;
+    atributosDaOrganizacao = saida.attrs;
+    const temaDaOrg = temaDeSettings(orgRow?.settings ?? null);
+    if (temaDaOrg) modoInicial = temaDaOrg.modo === "claro" ? "light" : "dark";
 
     // Desce para o menu CAMPO A CAMPO, e só o campo que a organização definiu.
     // Sem a condição por campo, `marca.name` seria o nome da instalação (ou o
@@ -215,8 +221,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         veria a tela de cadastro de MFA — a PRIMEIRA tela dele — com a cor da
         instalação, e depois o resto do produto com a dele.
       */}
-      <div data-marca-org="" className="contents">
+      <div data-marca-org="" className="contents" {...atributosDaOrganizacao}>
         <EstiloDaMarcaDaOrganizacao css={cssDaOrganizacao} />
+        {modoInicial ? <ModoInicialDelTema modo={modoInicial} /> : null}
         <ImpersonateBanner impersonating={impersonating} />
         <ConexaoCaidaBanner caidas={conexoesCaidas} />
         {needsMfaGate ? (

@@ -59,8 +59,9 @@ function EmptyChart() {
 const tooltipStyle = {
   borderRadius: "8px",
   fontSize: "12px",
-  border: "1px solid hsl(var(--border))",
-  background: "hsl(var(--popover))",
+  border: "1px solid var(--color-border-strong)",
+  background: "var(--color-surface-elevated)",
+  color: "var(--color-text)",
 };
 
 export function UsageChart({ payload }: Props) {
@@ -77,7 +78,7 @@ export function UsageChart({ payload }: Props) {
 
   const handoffData = series.handoff_rate.map((p) => ({
     day: p.day,
-    pct: Number((p.value * 100).toFixed(2)),
+    pct: Number((p.value * 100).toFixed(1)),
   }));
 
   const hasCost = series.cost_cents.some((p) => p.value > 0);
@@ -87,7 +88,7 @@ export function UsageChart({ payload }: Props) {
 
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <ChartCard title={t("Quanto gastou por dia (R$)")}>
+      <ChartCard title={t("Quanto gastou por dia (US$)")}>
         {!hasCost ? (
           <EmptyChart />
         ) : (
@@ -120,7 +121,7 @@ export function UsageChart({ payload }: Props) {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="hsl(142 76% 36%)"
+                stroke="var(--color-accent)" isAnimationActive={false}
                 strokeWidth={2}
                 dot={false}
               />
@@ -162,7 +163,7 @@ export function UsageChart({ payload }: Props) {
               <Line
                 type="monotone"
                 dataKey="value"
-                stroke="hsl(262 83% 58%)"
+                stroke="var(--color-accent)" isAnimationActive={false}
                 strokeWidth={2}
                 dot={false}
               />
@@ -216,7 +217,7 @@ export function UsageChart({ payload }: Props) {
                 type="monotone"
                 dataKey="p50"
                 name={t("a maioria responde em")}
-                stroke="hsl(199 89% 48%)"
+                stroke="var(--color-accent)" isAnimationActive={false}
                 strokeWidth={2}
                 dot={false}
               />
@@ -224,7 +225,7 @@ export function UsageChart({ payload }: Props) {
                 type="monotone"
                 dataKey="p95"
                 name={t("pior caso comum")}
-                stroke="hsl(0 84% 60%)"
+                stroke="var(--color-text-muted)" strokeDasharray="4 3" isAnimationActive={false}
                 strokeWidth={2}
                 dot={false}
               />
@@ -255,18 +256,18 @@ export function UsageChart({ payload }: Props) {
                 tick={{ fontSize: 11 }}
                 tickLine={false}
                 axisLine={false}
-                tickFormatter={(v: number) => `${v.toFixed(0)}%`}
+                tickFormatter={(v: number) => `${v.toLocaleString(tagDoIdioma, { maximumFractionDigits: 0 })} %`}
                 width={45}
               />
               <Tooltip
-                formatter={(value) => [`${Number(value).toFixed(2)}%`, t("Handoff")]}
+                formatter={(value) => [`${Number(value).toLocaleString(tagDoIdioma, { maximumFractionDigits: 1 })} %`, t("Handoff")]}
                 labelFormatter={(label) => formatDateTick(String(label), tagDoIdioma)}
                 contentStyle={tooltipStyle}
               />
               <Line
                 type="monotone"
                 dataKey="pct"
-                stroke="hsl(38 92% 50%)"
+                stroke="var(--color-accent)" isAnimationActive={false}
                 strokeWidth={2}
                 dot={false}
               />

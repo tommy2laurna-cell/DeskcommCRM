@@ -11,7 +11,8 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { format, formatRelative, isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
-import { CaretDown, CaretUp, ChatCircle, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, ChatCircle, DotsThree, Trash } from "@/lib/ui/icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -81,12 +82,11 @@ function SortableHead({
   const emphasis = "text-foreground";
 
   return (
-    <TableHead className={className}>
+    <TableHead className={className} aria-sort={active ? (orderDir === "asc" ? "ascending" : "descending") : "none"}>
       <button
         type="button"
         onClick={() => onSort(column)}
         className="inline-flex items-center gap-1 font-medium hover:text-foreground"
-        aria-sort={active ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
       >
         {label}
         <span className="inline-flex flex-col -space-y-1" aria-hidden>
@@ -152,6 +152,10 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
     }
   }
 
+  const hayEstado = contacts.some(
+    (c) => c.is_anonymized || c.is_blocked || (clientesLigado && c.first_service_at),
+  );
+
   return (
     <>
     <Table>
@@ -186,7 +190,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
             orderDir={orderDir}
             onSort={onSort}
           />
-          <TableHead>{t("Status")}</TableHead>
+          {hayEstado ? <TableHead>{t("Status")}</TableHead> : null}
           <TableHead className="w-[88px]">
             <span className="sr-only">{t("Ações")}</span>
           </TableHead>
@@ -211,7 +215,11 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                 {c.tags.length === 0
                   ? <span className="text-muted-foreground text-xs">—</span>
                   : c.tags.map((tag) => (
-                      <Badge key={tag} variant="neutral">{tag}</Badge>
+                      // Etiqueta = punto + texto gris (sin píldora).
+                      <span key={tag} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                        <span className="h-1.5 w-1.5 rounded-full bg-text-subtle" aria-hidden />
+                        {tag}
+                      </span>
                     ))}
               </div>
             </TableCell>
@@ -220,6 +228,7 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                 ? formatUltimaAtividade(c.last_activity_at, localeDaData)
                 : "—"}
             </TableCell>
+            {hayEstado ? (
             <TableCell>
               <div className="flex flex-wrap gap-1">
                 {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
@@ -234,11 +243,10 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                 {clientesLigado && c.first_service_at && (
                   <Badge variant="secondary">{t("Cliente")}</Badge>
                 )}
-                {!c.is_anonymized && !c.is_blocked && (
-                  <Badge variant="success">{t("Ativo")}</Badge>
-                )}
+                {/* «Ativo» en todas las filas era ruido: la columna existe solo si alguna fila tiene algo que decir. */}
               </div>
             </TableCell>
+            ) : null}
             <TableCell>
               <div className="flex items-center justify-end gap-0.5">
                 {c.conversa ? (
@@ -267,16 +275,30 @@ export function ContactsTable({ contacts, orderBy, orderDir, onSort }: Props) {
                     <ChatCircle size={16} weight="regular" aria-hidden />
                   </Button>
                 ) : null}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-muted-foreground hover:text-error-fg"
-                  title={t("Excluir contato")}
-                  aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
-                  onClick={() => setAlvo(c)}
-                >
-                  <Trash size={16} weight="regular" aria-hidden />
-                </Button>
+                {/* Borrar vive en el menú de la fila: un icono rojo fijo en cada fila invitaba al clic equivocado. */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground"
+                      title={t("Mais ações")}
+                      aria-label={`${t("Mais ações")}: ${displayName(c, t)}`}
+                    >
+                      <DotsThree size={16} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      className="text-error-fg focus:text-error-fg"
+                      aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Trash size={16} weight="regular" aria-hidden />
+                      {t("Excluir contato")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </TableCell>
           </TableRow>

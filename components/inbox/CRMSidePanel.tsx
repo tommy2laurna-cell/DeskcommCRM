@@ -9,11 +9,12 @@ import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Card } from "@/components/ui/card";
+import { formatCentsCorto } from "@/lib/money";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
-import { Tag, Receipt, Users, ArrowRight } from "@/lib/ui/icons";
+import { Tag, Receipt, Users, ArrowRight, CalendarBlank } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { toast } from "sonner";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
@@ -242,9 +243,7 @@ function formatMoney(cents: number | null, currency: string | null): string {
   if (cents == null) return "—";
   const cur = currency ?? "BRL";
   try {
-    return new Intl.NumberFormat("pt-BR", { style: "currency", currency: cur }).format(
-      cents / 100,
-    );
+    return formatCentsCorto(cents, cur);
   } catch {
     return `${(cents / 100).toFixed(2)} ${cur}`;
   }
@@ -276,7 +275,8 @@ function SemLista({
   onTentarDeNovo: () => void;
 }) {
   const t = useT();
-  if (!erro) return <p className="mt-2 text-xs text-muted-foreground">{t(vazio)}</p>;
+  // `data-vacia`: la sección que lo contiene pasa a una sola línea («Título … Ninguna») con `has-[[data-vacia]]`.
+  if (!erro) return <p data-vacia="" className="mt-2 text-xs text-muted-foreground">{t(vazio)}</p>;
   return (
     <div className="mt-2 space-y-1">
       <p className="text-xs text-error-fg">{t("Não consegui ler estes dados.")}</p>
@@ -616,12 +616,20 @@ export function CRMSidePanel({ conversation }: Props) {
               ))}
             </div>
           )}
-          <div className="flex flex-wrap gap-2 pt-1">
-            {contactId&&conversation?<Link className="underline" href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>{t("Marcar compromisso")}</Link>:null}
+          {/* Las cuatro acciones con el mismo estilo (botón con contorno, misma altura), dos por fila. */}
+          <div className="grid grid-cols-1 gap-1.5 pt-1">
+            {contactId && conversation ? (
+              <Button asChild size="sm" variant="outline" className="h-8 justify-start px-2 text-xs">
+                <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
+                  <CalendarBlank size={12} className="mr-1" weight="regular" aria-hidden />
+                  {t("Marcar compromisso")}
+                </Link>
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-xs"
+              className="h-8 justify-start px-2 text-xs"
               disabled={readonly || !contactId}
               aria-pressed={tagEditorOpen}
               onClick={() => setTagEditorOpen((v) => !v)}
@@ -631,7 +639,7 @@ export function CRMSidePanel({ conversation }: Props) {
             <Button
               size="sm"
               variant="outline"
-              className="h-7 px-2 text-xs"
+              className="h-8 justify-start px-2 text-xs"
               disabled={readonly || !contactId || (leadDialogOpen && defaultPipeline.isLoading)}
               onClick={() => setLeadDialogOpen(true)}
             >
@@ -639,10 +647,10 @@ export function CRMSidePanel({ conversation }: Props) {
               {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo Lead")}
             </Button>
             {contactId && (
-              <Button asChild size="sm" variant="ghost" className="h-7 px-2 text-xs">
+              <Button asChild size="sm" variant="outline" className="h-8 justify-start px-2 text-xs">
                 <Link href={`/app/contacts/${contactId}`}>
+                  <ArrowRight size={12} className="mr-1" weight="regular" aria-hidden />
                   {t("Ver contato")}
-                  <ArrowRight size={12} className="ml-1" weight="regular" aria-hidden />
                 </Link>
               </Button>
             )}
@@ -679,7 +687,7 @@ export function CRMSidePanel({ conversation }: Props) {
           conversa é o canal, demanda é o que precisa acabar. Quem abre esta
           conversa está atendendo alguém que pediu alguma coisa — a primeira
           pergunta a responder é o que ainda está pendente, não quanto vale. */}
-      <section data-testid="inbox-demandas">
+      <section data-testid="inbox-demandas" className="has-[[data-vacia]]:flex has-[[data-vacia]]:items-baseline has-[[data-vacia]]:justify-between has-[[data-vacia]]:gap-3 [&_[data-vacia]]:mt-0">
         <h3 className="text-xs font-semibold text-text">
           {t("Demandas abertas")}
         </h3>
@@ -739,16 +747,21 @@ export function CRMSidePanel({ conversation }: Props) {
 
       <Separator />
 
-      <section data-testid="inbox-memoria">
+      <section
+        data-testid="inbox-memoria"
+        className={!sectionsLoading && fatos.length === 0 && historico.length === 0 ? "flex items-baseline justify-between gap-3" : undefined}
+      >
         <h3 className="text-xs font-semibold">{t("Memória do contato")}</h3>
-        <p className="mt-1 text-xs text-muted-foreground">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
+        {(sectionsLoading || fatos.length > 0 || historico.length > 0) && (
+          <p className="mt-1 text-xs text-muted-foreground">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
+        )}
         {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 text-xs"><summary>{f.headline}</summary><p className="mt-1 whitespace-pre-wrap">{f.body}</p></details>)}
-        {!sectionsLoading && fatos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{t("Nenhum fato durável registrado.")}</p>}
+        {!sectionsLoading && fatos.length === 0 && <p className={cn("text-xs text-muted-foreground", historico.length > 0 && "mt-2")}>{t("Nenhum fato durável registrado.")}</p>}
         {!sectionsLoading && historico.length > 0 && <div className="mt-3 text-xs"><h4>{t("Histórico encerrado — sem tarefas pendentes")}</h4>{historico.map((h) => <p key={h.id}>{t(DESFECHO_LEGIVEL[h.desfecho] ?? h.desfecho)}{h.fechada_em ? ` · ${shortDate(h.fechada_em, localeDaData)}` : ""}</p>)}</div>}
       </section>
       <Separator />
 
-      <section data-testid="inbox-campos-lead">
+      <section data-testid="inbox-campos-lead" className="has-[[data-vacia]]:flex has-[[data-vacia]]:items-baseline has-[[data-vacia]]:justify-between has-[[data-vacia]]:gap-3 [&_[data-vacia]]:mt-0">
         <h3 className="text-xs font-semibold text-text">
           {t("Leads recentes")}
         </h3>
@@ -768,7 +781,7 @@ export function CRMSidePanel({ conversation }: Props) {
 
       <Separator />
 
-      <section>
+      <section className="has-[[data-vacia]]:flex has-[[data-vacia]]:items-baseline has-[[data-vacia]]:justify-between has-[[data-vacia]]:gap-3 [&_[data-vacia]]:mt-0">
         <h3 className="text-xs font-semibold text-text">
           {t("Pedidos recentes")}
         </h3>
@@ -800,7 +813,7 @@ export function CRMSidePanel({ conversation }: Props) {
 
       <Separator />
 
-      <section>
+      <section className="has-[[data-vacia]]:flex has-[[data-vacia]]:items-baseline has-[[data-vacia]]:justify-between has-[[data-vacia]]:gap-3 [&_[data-vacia]]:mt-0">
         <h3 className="text-xs font-semibold text-text">
           {t("Atividade")}
         </h3>

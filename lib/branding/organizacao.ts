@@ -34,7 +34,10 @@
  * dentro de `MarcaResolvida`, que é o que a tela mostra ao admin.
  */
 
+import { cssDaMarca, ESCOPO_DA_ORGANIZACAO } from "./css";
 import { REGUA_DO_PRODUTO } from "./regua-do-produto";
+import { derivarTema } from "./tema/derivar";
+import { temaDeSettings } from "./tema/esquema";
 import {
   camadaDaInstalacao,
   camadaDaOrganizacao,
@@ -108,4 +111,31 @@ export function resolverMarcaDaOrganizacao(
     ],
     REGUA_DO_PRODUTO,
   );
+}
+
+/**
+ * Lo que `/app` emite para esta organización: el bloque de CSS (o `null`) y los `data-*` del contenedor
+ * `data-marca-org`. Es el ÚNICO lugar que junta la marca de siempre con el TEMA (`settings.branding.tema`).
+ *
+ * Sin tema: exactamente lo de antes, byte a byte (el bloque sale solo si el color vino de la organización).
+ * Con tema: el acento del tema gana sobre el de la pila; los grises, la forma, la densidad y la tipografía se suman
+ * al MISMO bloque y pasan por la MISMA allowlist (`cssDaMarca`). Nunca lanza: un tema roto se lee como de fábrica.
+ */
+export function salidaDeLaMarcaDeLaOrganizacion(
+  settings: unknown,
+  marca: MarcaResolvida,
+): { css: string | null; attrs: Record<string, string> } {
+  const corDeLaOrganizacion = marca.origens.cor === "organizacao" ? marca.cor : null;
+  let tema = null;
+  try {
+    tema = temaDeSettings(settings);
+  } catch {
+    tema = null;
+  }
+  const salida = tema ? derivarTema(tema, marca.cor?.papel === "accent" ? marca.cor.semente : null) : null;
+  if (!salida || salida.esVacio) {
+    return { css: cssDaMarca(corDeLaOrganizacion, ESCOPO_DA_ORGANIZACAO).css, attrs: {} };
+  }
+  const cor = salida.cor ?? corDeLaOrganizacion;
+  return { css: cssDaMarca(cor, ESCOPO_DA_ORGANIZACAO, salida.extras).css, attrs: salida.attrs };
 }

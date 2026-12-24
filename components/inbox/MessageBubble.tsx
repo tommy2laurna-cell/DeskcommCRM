@@ -37,10 +37,12 @@ interface Props {
 
 function AckIndicator({ status, t }: { status: string; t: (texto: string) => string }) {
   if (status === "read") {
-    return <Checks size={12} weight="bold" className="text-info" aria-label={t("Lida")} />;
+    // Sobre el globo de acento el azul `info` no se veía: leída = tildes dobles a pleno color y más grandes que las
+    // «entregada» (60%). Cualquiera de las dos se lee sobre `primary` (el color que ya garantiza contraste con el texto).
+    return <Checks size={14} weight="bold" className="text-primary-foreground" aria-label={t("Lida")} />;
   }
   if (status === "delivered") {
-    return <Checks size={12} weight="bold" className="text-current/70" aria-label={t("Entregue")} />;
+    return <Checks size={12} weight="bold" className="text-current/60" aria-label={t("Entregue")} />;
   }
   if (status === "sent") {
     return <Check size={12} weight="bold" className="text-current/70" aria-label={t("Enviada")} />;
@@ -198,7 +200,7 @@ export function MessageBubble({
           </div>
         )}
         {senderLabel && (
-          <div className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-80">
+          <div className="mb-0.5 flex items-center gap-1 text-[11px] font-semibold opacity-90">
             {senderLabel === "IA" ? (
               <Robot size={10} weight="duotone" aria-hidden />
             ) : null}

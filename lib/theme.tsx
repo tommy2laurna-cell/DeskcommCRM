@@ -24,16 +24,17 @@ type ThemeContextValue = {
 
 const ThemeContext = React.createContext<ThemeContextValue | null>(null);
 
-function readStoredTheme(): Theme {
-  if (typeof window === "undefined") return DEFAULT_THEME;
+/** La preferencia guardada, o `null` si la persona nunca eligió. */
+function readStoredTheme(): Theme | null {
+  if (typeof window === "undefined") return null;
   try {
     const v = window.localStorage.getItem(STORAGE_KEY);
     if (v === "light" || v === "dark" || v === "system") return v;
   } catch {
     // localStorage indisponível (modo privado, sandbox) — segue com default.
   }
-  // D2: oscuro por defecto. «system» solo si la persona lo eligió.
-  return DEFAULT_THEME;
+  // D2: oscuro por defecto (o el `modo` del tema). «system» solo si la persona lo eligió.
+  return null;
 }
 
 function getSystemTheme(): ResolvedTheme {
@@ -78,8 +79,25 @@ const ouvintesDeTema = new Set<Ouvinte>();
 let temaEmCache: Theme | null = null;
 
 function getTemaSnapshot(): Theme {
-  if (temaEmCache === null) temaEmCache = readStoredTheme();
+  if (temaEmCache === null) {
+    const guardado = readStoredTheme();
+    // Sin preferencia guardada no se cachea: el modo inicial del tema de la organización puede llegar después (navegación
+    // desde /login) y tiene que poder cambiar el resultado.
+    if (guardado === null) return modoInicialDelTema ?? DEFAULT_THEME;
+    temaEmCache = guardado;
+  }
   return temaEmCache;
+}
+
+/**
+ * Con cuál se empieza si la persona nunca eligió (`modo` del tema de la organización). Lo fija `ModoInicialDelTema`
+ * dentro de /app y lo suelta al salir; una preferencia guardada siempre gana.
+ */
+let modoInicialDelTema: ResolvedTheme | null = null;
+export function fijarModoInicial(modo: ResolvedTheme | null) {
+  if (modoInicialDelTema === modo) return;
+  modoInicialDelTema = modo;
+  ouvintesDeTema.forEach((ouvinte) => ouvinte());
 }
 function getTemaSnapshotDoServidor(): Theme {
   return DEFAULT_THEME;

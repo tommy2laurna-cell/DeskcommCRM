@@ -532,7 +532,8 @@
   --color-card-foreground: var(--color-text);
 
   /* Tipografia */
-  --font-sans: var(--font-geist), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  /* `--lq-font-texto` solo existe si el TEMA de la organización cambia la tipografía (lib/branding/tema); sin él, es Geist. */
+  --font-sans: var(--lq-font-texto, var(--font-geist)), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
 
   /* Espaçamento. Os valores são px LITERAIS (`--space-6` = 24px), não rem — e
@@ -696,7 +697,7 @@
     overflow-x: clip;
     background-color: var(--color-bg);
     color: var(--color-text);
-    font-family: var(--font-geist), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+    font-family: var(--lq-font-texto, var(--font-geist)), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
     font-feature-settings: "rlig" 1, "calt" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

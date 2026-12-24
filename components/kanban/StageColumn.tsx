@@ -3,7 +3,7 @@ import { Droppable } from "@hello-pangea/dnd";
 import { useRef, type CSSProperties } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
-import { formatCents, MOEDA_PADRAO } from "@/lib/money";
+import { formatCentsCorto, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
 import { buildCardInput } from "@/lib/kanban/card-state";
@@ -86,7 +86,7 @@ export function StageColumn({
     : undefined;
 
   return (
-    <div className="flex w-80 shrink-0 flex-col lq-v2 lq-columna">
+    <div className="flex w-[85vw] max-w-80 shrink-0 snap-start flex-col bg-text/[0.04] lq-columna sm:w-80">
       <div className="group/etapa flex items-center gap-2 border-b border-border px-3 py-2.5">
         {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
@@ -132,7 +132,7 @@ export function StageColumn({
 
       {totalCents > 0 && (
         <div className="border-b border-border px-3 py-1.5 text-[11px] tabular-nums text-text-muted">
-          {formatCents(totalCents, MOEDA_PADRAO)}
+          {formatCentsCorto(totalCents, MOEDA_PADRAO)}
         </div>
       )}
 
