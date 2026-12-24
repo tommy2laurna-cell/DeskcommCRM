@@ -224,15 +224,33 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
     return "importados";
   };
 
-  type Hallado = { id: string; is_anonymized: boolean; is_merged_into: string | null; last_activity_at: unknown; source: string; ext: string | null };
-  const SEL = "select id, is_anonymized, is_merged_into, last_activity_at::text as last_activity_at, source, source_metadata->>'id_externo' as ext from public.contacts where organization_id = $1 and";
+  type Hallado = { id: string; phone_number: string | null; is_anonymized: boolean; is_merged_into: string | null; last_activity_at: unknown; source: string; ext: string | null };
+  const SEL = "select id, phone_number, is_anonymized, is_merged_into, last_activity_at::text as last_activity_at, source, source_metadata->>'id_externo' as ext from public.contacts where organization_id = $1 and";
   for (const c of plan.contactos) {
     const ext = `c${c.baseId}`;
     let ex = await uno<Hallado>(`${SEL} source = $2 and source_metadata->>'id_externo' = $3 order by created_at limit 1`, [org, SOURCE, ext]);
     // Fusionado a mano después de importar: seguimos al que quedó.
     if (ex?.is_merged_into) ex = await uno<Hallado>(`${SEL} id = $2`, [org, ex.is_merged_into]);
-    if (!ex && c.telefono) ex = await uno<Hallado>(`${SEL} phone_number = $2 and is_merged_into is null`, [org, c.telefono]);
-    if (!ex && c.email) ex = await uno<Hallado>(`${SEL} email_normalized = $2 and is_merged_into is null`, [org, c.email]);
+    // Dos fichas del Base son dos personas aunque compartan el fijo del local o el mail: nunca se unen.
+    // El Conectado no admite el dato repetido, así que la segunda entra sin él y queda en su nota.
+    const yaEnElBase = new Set(contactoId.values());
+    let { telefono, email } = c;
+    const repetidos: string[] = [];
+    if (!ex && telefono) {
+      const h = await uno<Hallado>(`${SEL} phone_number = $2 and is_merged_into is null`, [org, telefono]);
+      if (h && (h.source === SOURCE || yaEnElBase.has(h.id))) {
+        repetidos.push(`teléfono ${telefono}`);
+        telefono = null;
+      } else ex = h;
+    }
+    if (!ex && email) {
+      const h = await uno<Hallado>(`${SEL} email_normalized = $2 and is_merged_into is null`, [org, email]);
+      // Mismo mail y otro teléfono: no alcanza para decir que es la misma persona.
+      if (h && (h.source === SOURCE || yaEnElBase.has(h.id) || (c.telefono && h.phone_number && h.phone_number !== c.telefono))) {
+        repetidos.push(`email ${email}`);
+        email = null;
+      } else ex = h;
+    }
     if (ex?.is_anonymized) {
       conteo.anotar("contacto", c.baseId, "rechazados", "en el Conectado está anonimizado: no se le vuelven a cargar datos");
       estadoContacto.set(c.baseId, "rechazados");
@@ -243,7 +261,7 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
     const id =
       ex?.id ??
       (await crear("contacts", {
-        organization_id: org, name: c.nombre, phone_number: c.telefono, email: c.email, birthdate: c.nacimiento, tags: c.tags,
+        organization_id: org, name: c.nombre, phone_number: telefono, email, birthdate: c.nacimiento, tags: c.tags,
         custom_fields: c.customFields, source: SOURCE, source_metadata: { via: SOURCE, id_externo: ext }, created_at: c.creado ?? undefined,
         // Posterga el cron que pide la foto de perfil a WhatsApp para todos los contactos nuevos a la vez.
         avatar_updated_at: ahora.toISOString(),
@@ -260,6 +278,10 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
         c.recomendadoPor !== null && `lo recomendó «${plan.contactos.find((o) => o.baseId === c.recomendadoPor)?.nombre ?? `contacto ${c.recomendadoPor} del Base`}»`];
       if ((await nota(id, `Base ${ext} · contacto ya existente`, datos.filter(Boolean).join(" · "), c.creado)) === "importados")
         res.avisos.push(`Contacto ${c.baseId}: ya existía por teléfono o email; se reutiliza sin pisarlo y lo del Base va a una nota.`);
+    }
+    if (!ex && repetidos.length) {
+      await nota(id, `Base ${ext} · dato repetido`, `Lo comparte con otro contacto: ${repetidos.join(" · ")}`, c.creado);
+      res.avisos.push(`Contacto ${c.baseId}: comparte ${repetidos.join(" y ")} con otro contacto; entra aparte y el dato queda en su nota.`);
     }
     if (c.nota) await nota(id, `Base ${ext} · datos del CRM Base`, c.nota, c.creado);
   }

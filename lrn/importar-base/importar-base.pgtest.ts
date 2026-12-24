@@ -173,6 +173,36 @@ describe("importar-base contra Postgres", () => {
     expect(subidas).toHaveLength(1);
   });
 
+  it("dos personas del Base que comparten teléfono o mail no se unen, tampoco en la segunda corrida", async () => {
+    const tercera = randomUUID();
+    await q("insert into public.organizations (id, slug, display_name, legal_name, timezone) values ($1, $2, 'Ficticia tercera', 'Ficticia tercera', 'America/Argentina/Buenos_Aires')", [tercera, `imp-tercera-${tercera.slice(0, 8)}`]);
+    await q("insert into public.contacts (organization_id, name, phone_number, email) values ($1, 'Otra persona con ese mail', '+5491160000001', 'local@ejemplo.com')", [tercera]);
+    const archivo = join(dir, "compartidos.sqlite");
+    crearFixture(archivo, join(process.cwd(), "lrn/fixtures/base-migraciones"));
+    const s = new DatabaseSync(archivo);
+    s.exec(`INSERT INTO contacto(id, nombre, telefono, email) VALUES
+      (20, 'Fabio (mismo teléfono que Ana)', '11 2345-6789', NULL),
+      (21, 'Gabi (mismo mail que Carla)', '11 6000-0002', 'carla@ejemplo.com'),
+      (22, 'Hugo (mail del local, otro teléfono)', '11 6000-0003', 'local@ejemplo.com');
+      INSERT INTO oportunidad(id, contacto_id, titulo, etapa_id) VALUES (20, 20, 'Pedido de Fabio', 1);`);
+    s.close();
+    const con = leerBase(archivo);
+    const r = await importar(db, tercera, con, { aplicar: true });
+    expect(r.entidades.contacto).toMatchObject({ origen: 8, importados: 7, existentes: 0, rechazados: 1 });
+    const filas = await q("select c.name, c.phone_number, c.email, (select count(*)::int from public.lead_notes n where n.contact_id = c.id and n.headline like '%dato repetido') as notas from public.contacts c where organization_id = $1 and source_metadata->>'id_externo' in ('c20', 'c21', 'c22') order by c.source_metadata->>'id_externo'", [tercera]);
+    expect(filas).toMatchObject([
+      { phone_number: null, notas: 1 },
+      { phone_number: "+5491160000002", email: null, notas: 1 },
+      { phone_number: "+5491160000003", email: null, notas: 1 },
+    ]);
+    const [deFabio] = await q("select c.name from public.crm_leads l join public.contacts c on c.id = l.contact_id where l.organization_id = $1 and l.external_id = 'o20'", [tercera]);
+    expect(deFabio!.name).toMatch(/^Fabio/);
+    const antes = await foto(tercera);
+    const r2 = await importar(db, tercera, con, { aplicar: true });
+    expect(r2.entidades.contacto).toMatchObject({ importados: 0, existentes: 7 });
+    expect(await foto(tercera)).toEqual(antes);
+  });
+
   it("la vuelta atrás borra lo importado y deja lo que ya estaba", async () => {
     const slug = (await q("select slug from public.organizations where id = $1", [org]))[0]!.slug as string;
     await db.query(readFileSync(join(process.cwd(), "lrn/importar-base/deshacer.sql"), "utf8").replaceAll(":'org'", `'${slug}'`));

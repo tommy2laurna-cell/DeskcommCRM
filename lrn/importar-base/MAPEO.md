@@ -106,5 +106,6 @@ Lo que sí va a pasar después, y es lo esperado:
 
 - **Un Base por organización.** Los ids `c`, `o`, `t` son los del archivo: dos Bases distintos en la misma organización se confunden.
 - Una segunda copia más nueva suma lo nuevo; no actualiza lo ya importado ni borra lo borrado en el Base.
+- Dos contactos del Base que comparten teléfono o mail entran como dos personas. El Conectado no admite el dato repetido: la segunda entra sin él y queda en su nota.
 - Teléfonos sin código de país: se usa la regla del producto (10 dígitos con característica argentina o que empiezan con 0 → Argentina; 11 dígitos sin `+` → Brasil).
 - El historial sin oportunidad queda en la memoria del contacto (panel de la conversación), no en la línea de tiempo de la ficha.
