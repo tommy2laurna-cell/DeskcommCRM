@@ -2075,13 +2075,13 @@ esac
 exit 0
 STUB
   # Sin versión resoluble se frena antes de tocar nada, salvo que ya haya una fija.
-  export CRM_ACEPTA_CANAL_MOVIL= REPO_URL="$TMP_PRIV/no-existe.git"
+  export CRM_ACEPTA_CANAL_MOVIL=0 REPO_URL="$TMP_PRIV/no-existe.git"
   saida="$(rodar install.sh --yes)"
   if ! printf '%s' "$saida" | grep -q "No pude fijar una versión" || grep -qE '^WORKER_IMAGE=' "$VPS_PROJ/.env"; then
     printf '  ✗ sin versión fija el instalador siguió de largo\n'; exit 1
   fi
   saida="$(rodar install.sh --yes "APP_IMAGE='${IMG_NS}/deskcommcrm:1.10.0'")"
-  if printf '%s' "$saida" | grep -q "No pude fijar una versión" || ! grep -qE '^WORKER_IMAGE=.*:1\.10\.0' "$VPS_PROJ/.env"; then
+  if printf '%s' "$saida" | grep -q "No pude fijar una versión" || [ "$(grep -cE '^(APP|WORKER|SCHEDULER)_IMAGE=.*:1\.10\.0' "$VPS_PROJ/.env")" != 3 ]; then
     printf '  ✗ un servidor con versión fija quedó bloqueado por no poder resolver otra\n'; exit 1
   fi
   unset CRM_ACEPTA_CANAL_MOVIL REPO_URL

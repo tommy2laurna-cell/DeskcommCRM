@@ -1219,7 +1219,7 @@ case "$YA_FIJADA" in latest|main|stable) YA_FIJADA="" ;; esac
 # solução.
 if [ -n "$VERSAO_ALVO" ] && trio_publicado "$VERSAO_ALVO"; then
   : # o caminho normal: as três publicadas na última versão
-elif [ -z "${CRM_ACEPTA_CANAL_MOVIL:-}$YA_FIJADA" ] && { [ -z "$VERSAO_ALVO" ] || trio_publicado "stable"; }; then
+elif [ "${CRM_ACEPTA_CANAL_MOVIL:-}" != 1 ] && [ -z "$YA_FIJADA" ] && { [ -z "$VERSAO_ALVO" ] || trio_publicado "stable"; }; then
   # Un canal móvil cambia solo: nadie sabe después qué versión corre el cliente.
   # Se frena ANTES de la entrevista; quien lo quiera igual lo pide por su nombre.
   c_red "✖ No pude fijar una versión: ${VERSAO_ALVO:-no encontré ninguna} todavía no tiene las tres imágenes publicadas, o no hay red."
@@ -1547,6 +1547,8 @@ case "$_ref_final" in
     # por quê. Worker e scheduler vão para o canal estável, e o aviso sai porque
     # quem pinou por digest tinha um motivo e precisa saber que ele não se
     # propagou às outras duas.
+    [ "${CRM_ACEPTA_CANAL_MOVIL:-}" = 1 ] \
+      || die "APP_IMAGE está fijada por digest y no dice qué versión usar en worker y scheduler. Poné una versión con número, ej. ${IMG_APP}:AAAA.MM.N"
     TAG_ALVO="stable"
     c_ylw "⚠ APP_IMAGE está pinado por digest."
     c_ylw "  O worker e o scheduler ficam em 'stable' — ajuste WORKER_IMAGE/SCHEDULER_IMAGE"
