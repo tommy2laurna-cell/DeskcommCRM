@@ -5,7 +5,7 @@
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, mkdirSync, writeFileSync, readdirSync, existsSync, openSync } from "node:fs";
 import { join } from "node:path";
-import { homedir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { chromium } from "@playwright/test";
 import { iniciarServidor, claveAnon, claveServicio, sesionDemo } from "./servidor.mjs";
 import { ORGS, idsDe } from "./datos.mjs";
