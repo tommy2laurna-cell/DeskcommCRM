@@ -37,6 +37,18 @@ function Num({ href, children, label }: { href: string; children: React.ReactNod
   );
 }
 
+/** Proporção do próprio número ao lado dele; decorativa, o valor é o texto. */
+function Barra({ parte, total }: { parte: number; total: number }) {
+  return (
+    <span aria-hidden className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+      <span
+        className="block h-full rounded-full bg-accent"
+        style={{ width: `${total > 0 ? (parte / total) * 100 : 0}%` }}
+      />
+    </span>
+  );
+}
+
 /** Tablero del dueño. Cada número es un link a la lista que lo produjo (misma ventana y mismo filtro). */
 export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; currentUserId: string }) {
   const t = useT();
@@ -87,7 +99,7 @@ export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; cur
           <CardHeader>
             <CardTitle className="text-sm font-medium">{t("Novos prospectos")}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl" data-testid="tablero-nuevos">
+          <CardContent className="text-2xl font-semibold tabular-nums" data-testid="tablero-nuevos">
             <Num href={L({ tipo: "nuevos" })} label={t("Ver novos prospectos")}>
               {totalNuevos}
             </Num>
@@ -97,13 +109,13 @@ export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; cur
           <CardHeader>
             <CardTitle className="text-sm font-medium">{t("Vendas ganhas")}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl">
+          <CardContent className="text-2xl font-semibold tabular-nums">
             <span data-testid="tablero-ganados">
               <Num href={L({ tipo: "ganados" })} label={t("Ver vendas ganhas")}>
                 {d.ventas.ganados}
               </Num>
             </span>{" "}
-            <span className="text-base text-muted-foreground" data-testid="tablero-monto">
+            <span className="text-base font-normal text-muted-foreground" data-testid="tablero-monto">
               {pesos(d.ventas.monto_ars_cents)}
             </span>
             {d.ventas.ganados_otra_moneda > 0 ? (
@@ -117,7 +129,7 @@ export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; cur
           <CardHeader>
             <CardTitle className="text-sm font-medium">{t("1ª resposta (média)")}</CardTitle>
           </CardHeader>
-          <CardContent className="text-2xl tabular-nums" data-testid="tablero-respuesta">
+          <CardContent className="flex min-h-11 items-center text-2xl font-semibold tabular-nums" data-testid="tablero-respuesta">
             {seg(d.primera_respuesta_segundos)}
           </CardContent>
         </Card>
@@ -132,8 +144,9 @@ export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; cur
             <p className="text-sm text-muted-foreground">{t("Sem atividade no período.")}</p>
           ) : (
             d.por_origen.map((o) => (
-              <div key={o.source} className="flex items-center justify-between text-sm">
-                <span>{o.source}</span>
+              <div key={o.source} className="flex items-center justify-between gap-3 text-sm">
+                <span className="w-32 shrink-0 truncate sm:w-44">{o.source}</span>
+                <Barra parte={o.count} total={totalNuevos} />
                 <Num href={L({ tipo: "nuevos", source: o.source })} label={`${t("Ver")} ${o.source}`}>
                   {o.count}
                 </Num>
@@ -150,8 +163,9 @@ export function TableroPanel({ verTodo, currentUserId }: { verTodo: boolean; cur
         <CardContent className="flex flex-col gap-1">
           {d.etapas.map((e, i) => (
             <div key={e.stage_id} className="flex items-center justify-between gap-3 text-sm">
-              <span className="truncate">{e.stage_name}</span>
-              <span className="flex items-center gap-3">
+              <span className="w-32 shrink-0 truncate sm:w-44">{e.stage_name}</span>
+              <Barra parte={e.alcanzaron} total={Math.max(...d.etapas.map((x) => x.alcanzaron))} />
+              <span className="flex shrink-0 items-center gap-3">
                 <span className="text-muted-foreground tabular-nums">
                   {conv[i] == null ? "—" : `${Math.round((conv[i] as number) * 100)}%`}
                 </span>
