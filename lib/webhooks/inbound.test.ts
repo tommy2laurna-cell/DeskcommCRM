@@ -83,6 +83,20 @@ describe("normalizePhoneBR — Argentina (+54 9)", () => {
     expect(normalizePhoneBR("0123")).toBeNull();
   });
 
+  it.each([
+    ["11 15 5555-0101", "+5491155550101"],
+    ["351 15 555-0102", "+5493515550102"],
+    ["9 11 5555-0101", "+5491155550101"], // era +5591155550101: el celular de otra persona, en Brasil
+    ["0054 9 11 5555-0101", "+5491155550101"],
+    ["(91) 98765-4321", "+5591987654321"], // Belém: el tercer dígito 9 lo distingue
+  ])("sin DDI, como se anota en Argentina: %s → %s", (raw, esperado) =>
+    expect(normalizePhoneBR(raw)).toBe(esperado));
+
+  it("15 sin código de área no se inventa", () => {
+    expect(normalizePhoneBR("15 5555-0101")).toBeNull();
+    expect(normalizePhoneBR("11 12 1234-5678")).toBeNull();
+  });
+
   it("Brasil com DDI não muda", () => {
     expect(normalizePhoneBR("+55 11 99876-5432")).toBe("+5511998765432");
     expect(normalizePhoneBR("5511998765432")).toBe("+5511998765432");

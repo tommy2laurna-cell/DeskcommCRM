@@ -29,7 +29,8 @@ export interface MappedLead {
 /**
  * Normaliza telefone para E.164 canônico (BR com o nono, AR com o 9).
  * Sem DDI: área+número de 10 dígitos (ou formato local com `0`/`15`) é Argentina quando a
- * área começa em 1-3; 10 dígitos de outra faixa mantêm a leitura antiga (+55). 11 dígitos = BR.
+ * área começa em 1-3; 10 dígitos de outra faixa mantêm a leitura antiga (+55). 11 dígitos = BR,
+ * salvo `9`+área+número argentino: no celular BR o terceiro dígito é sempre 9. `00` equivale a `+`.
  */
 export function normalizePhoneBR(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw.trim()) return null;
@@ -37,14 +38,19 @@ export function normalizePhoneBR(raw: unknown): string | null {
   let e164: string | null = null;
   if (raw.trim().startsWith("+")) {
     e164 = /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
+  } else if (digits.startsWith("00")) {
+    const rest = digits.slice(2);
+    e164 = /^\d{8,15}$/.test(rest) ? `+${rest}` : null;
   } else if (digits.startsWith("0")) {
     e164 = arSemDdiParaE164(digits);
   } else if (digits.length === 12 || digits.length === 13) {
-    e164 = /^5[45]/.test(digits) ? `+${digits}` : null;
+    if (/^5[45]/.test(digits)) e164 = `+${digits}`;
+    else if (digits.length === 12) e164 = arSemDdiParaE164(digits);
   } else if (digits.length === 10) {
-    e164 = arSemDdiParaE164(digits) ?? `+55${digits}`;
+    e164 = digits.startsWith("15") ? null : (arSemDdiParaE164(digits) ?? `+55${digits}`);
   } else if (digits.length === 11) {
-    e164 = `+55${digits}`;
+    e164 =
+      digits.startsWith("9") && digits[2] !== "9" ? arSemDdiParaE164(digits.slice(1)) : `+55${digits}`;
   }
   return e164 ? canonicalPhoneBR(e164) : null;
 }
