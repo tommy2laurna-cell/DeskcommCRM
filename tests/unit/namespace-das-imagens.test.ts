@@ -139,11 +139,13 @@ describe("o default do compose diz o mesmo que o kit", () => {
   const CHAVES = ["APP_IMAGE", "WORKER_IMAGE", "SCHEDULER_IMAGE"] as const;
 
   CHAVES.forEach((chave, i) => {
-    it(`o default de ${chave} usa o namespace de IMG_NS`, () => {
-      const m = COMPOSE.match(new RegExp(`^\\s*image: \\$\\{${chave}:-([^}]+)\\}`, "m"));
-      expect(m, `não achei a linha \`image: \${${chave}:-…}\` em docker-compose.prod.yml`)
-        .not.toBeNull();
-      expect(m![1]).toBe(`${imgNs()}/${reposDoKit()[i]}:stable`);
+    // LRN C6: sem default. Sem a chave o compose PARA com mensagem em vez de puxar
+    // o que `stable` for hoje; a mensagem cita a imagem, no namespace de IMG_NS.
+    it(`${chave} é obrigatória e a mensagem usa o namespace de IMG_NS`, () => {
+      const m = COMPOSE.match(new RegExp(`^\\s*image: "\\$\\{${chave}:\\?([^}]+)\\}"`, "m"));
+      expect(m, `\`image:\` de ${chave} tem de ser obrigatória (\${${chave}:?…})`).not.toBeNull();
+      expect(m![1]).toContain(`${imgNs()}/${reposDoKit()[i]}:`);
+      expect(COMPOSE, `${chave} voltou a ter default`).not.toContain(`\${${chave}:-`);
     });
 
     // `.env.hostgator.example` é DADO — um template que o operador copia. Não há
