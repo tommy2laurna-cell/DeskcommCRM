@@ -59,6 +59,69 @@ export function waIdentityFrom(identity: ZernioIdentity): string | null {
     : `lid:${identity.anchor.value}`;
 }
 
+/** Identidade fora do WhatsApp: `ig:<IGSID>` / `fb:<PSID>`, nunca `phone:`/`lid:`. */
+function socialIdentityFrom(msg: ZernioInboundMessage): string | null {
+  if (!msg.social) return null;
+  return `${msg.platform === "instagram" ? "ig" : "fb"}:${msg.social.id}`;
+}
+
+/** A sessão foi configurada para esta rede? O default de toda sessão é `whatsapp`. */
+async function sessaoAtende(
+  admin: SupabaseClient,
+  input: { organizationId: string; channelSessionId: string },
+  platform: string,
+): Promise<boolean> {
+  const { data, error } = await admin
+    .from("channel_sessions")
+    .select("platform")
+    .eq("organization_id", input.organizationId)
+    .eq("id", input.channelSessionId)
+    .maybeSingle();
+  // Falha de leitura não é "desligado": o 500 faz o provider reentregar.
+  if (error) throw new Error(`zernio_ingest_session_failed: ${error.message}`);
+  return (data as { platform?: string } | null)?.platform === platform;
+}
+
+/**
+ * Contato de rede social, casado SÓ por `social_identity`. Nome, telefone e
+ * e-mail iguais aos de um contato de WhatsApp não unem nada.
+ */
+async function upsertSocialContact(
+  admin: SupabaseClient,
+  organizationId: string,
+  msg: ZernioInboundMessage,
+  identity: string,
+): Promise<string | null> {
+  const buscar = async () => {
+    const { data } = await admin
+      .from("contacts")
+      .select("id")
+      .eq("organization_id", organizationId)
+      .eq("social_identity", identity)
+      .is("is_merged_into", null)
+      .maybeSingle();
+    return (data as { id: string } | null)?.id ?? null;
+  };
+
+  const existente = await buscar();
+  if (existente) return existente;
+
+  const { data, error } = await admin
+    .from("contacts")
+    .insert({
+      organization_id: organizationId,
+      source: msg.platform,
+      display_name: msg.identity.displayName ?? msg.social?.username ?? null,
+      source_metadata: { social_identity: identity, social_username: msg.social?.username ?? null },
+    })
+    .select("id")
+    .maybeSingle();
+  // 23505 = outro webhook da mesma pessoa criou o contato no meio do caminho.
+  if (error?.code === "23505") return buscar();
+  if (error) throw new Error(`zernio_ingest_contact_failed: ${error.message}`);
+  return (data as { id: string } | null)?.id ?? null;
+}
+
 /**
  * Grava um evento já lido e autenticado.
  *
@@ -71,9 +134,14 @@ export async function ingestZernioInbound(
   input: { organizationId: string; channelSessionId: string; payload: unknown },
 ): Promise<ZernioIngestResult> {
   const msg = parseZernioInbound(input.payload);
-  // Instagram e Facebook são lidos, mas ainda não ingeridos: sem coluna de
-  // plataforma nem identidade social, entrariam como WhatsApp e acordariam a IA.
-  if (msg?.platform !== "whatsapp") return { status: "ignored", reason: "evento_sem_interesse" };
+  if (!msg) return { status: "ignored", reason: "evento_sem_interesse" };
+
+  // ─── Instagram e Facebook: DESLIGADOS por padrão ─────────────────────────
+  // Só entram numa sessão configurada com essa plataforma.
+  const social = msg.platform !== "whatsapp";
+  if (social && !(await sessaoAtende(admin, input, msg.platform))) {
+    return { status: "ignored", reason: "evento_sem_interesse" };
+  }
 
   // Evento de DESFECHO: a mensagem já existe (ou nem é nossa). Só atualiza o
   // status — inserir aqui criaria uma segunda linha para a mesma mensagem, uma
@@ -111,7 +179,13 @@ export async function ingestZernioInbound(
   // (âncora preferida) e a saída só traz o telefone do participante. Resolver
   // pela thread primeiro fecha isso na origem, e de quebra deixa a ingestão
   // imune a qualquer identidade nova que o provider invente depois.
-  const existente = await conversaPelaThread(admin, input.organizationId, msg.conversationId);
+  const existente = await conversaPelaThread(
+    admin,
+    input.organizationId,
+    msg.conversationId,
+    // Uma DM só continua uma thread da PRÓPRIA sessão: nunca cai numa conversa de WhatsApp.
+    social ? input.channelSessionId : null,
+  );
   if (existente) {
     const inseridaNaExistente = await insertMessage(admin, {
       organizationId: input.organizationId,
@@ -130,7 +204,7 @@ export async function ingestZernioInbound(
     }
     if (inseridaNaExistente !== "duplicate") {
       await marcarConversa(admin, input.organizationId, existente.id, msg);
-      if (msg.attachments[0]?.url) {
+      if (!social && msg.attachments[0]?.url) {
         await pedirPersistenciaDaMidia(
           admin,
           input.organizationId,
@@ -138,21 +212,25 @@ export async function ingestZernioInbound(
           inseridaNaExistente,
         );
       }
-      await efeitosDaEntrada(admin, input, msg, existente.contact_id, existente.id, inseridaNaExistente);
+      if (!social) {
+        await efeitosDaEntrada(admin, input, msg, existente.contact_id, existente.id, inseridaNaExistente);
+      }
     }
     return inseridaNaExistente === "duplicate"
       ? { status: "duplicate", conversationId: existente.id }
       : { status: "ingested", conversationId: existente.id, messageId: inseridaNaExistente };
   }
 
-  const identity = waIdentityFrom(msg.identity);
+  const identity = social ? socialIdentityFrom(msg) : waIdentityFrom(msg.identity);
   if (!identity) {
     // Evento sem âncora utilizável. Recusar é o certo: criar contato anônimo
     // faria a próxima mensagem da MESMA pessoa virar um segundo contato.
     return { status: "ignored", reason: "sem_identidade_utilizavel" };
   }
 
-  const contactId = await upsertContact(admin, input.organizationId, msg, identity);
+  const contactId = social
+    ? await upsertSocialContact(admin, input.organizationId, msg, identity)
+    : await upsertContact(admin, input.organizationId, msg, identity);
   if (!contactId) return { status: "ignored", reason: "contato_nao_resolvido" };
 
   const conversationId = await upsertConversation(admin, {
@@ -174,6 +252,10 @@ export async function ingestZernioInbound(
   if (inserted === "duplicate") return { status: "duplicate", conversationId };
 
   await marcarConversa(admin, input.organizationId, conversationId, msg);
+  // Redes: nada que emita ou acorde alguém (mídia, baixa, demanda, campanha,
+  // follow-up, IA). Enquanto a IA não for cortada por canal, a DM só é gravada.
+  if (social) return { status: "ingested", conversationId, messageId: inserted };
+
   if (msg.attachments[0]?.url) {
     await pedirPersistenciaDaMidia(admin, input.organizationId, conversationId, inserted);
   }
@@ -324,13 +406,15 @@ async function conversaPelaThread(
   admin: SupabaseClient,
   organizationId: string,
   providerConversationId: string,
+  channelSessionId: string | null,
 ): Promise<{ id: string; contact_id: string } | null> {
-  const { data } = await admin
+  let consulta = admin
     .from("conversations")
     .select("id, contact_id")
     .eq("organization_id", organizationId)
-    .eq("provider_conversation_id", providerConversationId)
-    .maybeSingle();
+    .eq("provider_conversation_id", providerConversationId);
+  if (channelSessionId) consulta = consulta.eq("channel_session_id", channelSessionId);
+  const { data } = await consulta.maybeSingle();
   const row = data as { id: string; contact_id: string | null } | null;
   return row?.contact_id ? { id: row.id, contact_id: row.contact_id } : null;
 }

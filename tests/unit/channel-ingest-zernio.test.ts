@@ -54,6 +54,10 @@ function chain(tabela: string, op: string, payload?: unknown): Record<string, un
           if (tabela === "conversations" && op === "select") {
             return async () => ({ data: conversaExistente, error: null });
           }
+          // Sessão sem plataforma social configurada: o default do banco.
+          if (tabela === "channel_sessions" && op === "select") {
+            return async () => ({ data: { platform: "whatsapp" }, error: null });
+          }
           if (tabela === "contacts" && op === "select") {
             return async () => ({ data: null, error: null });
           }
@@ -494,9 +498,9 @@ describe("instagram e facebook ainda não entram na bandeja", () => {
       }
     ).payload;
 
-  // `ops` vazio = nenhuma leitura, escrita ou RPC: sem contato, sem conversa,
-  // sem mensagem e sem evento que acorde IA, fluxo ou automação.
-  it.each(["instagram", "facebook"])("mensagem de %s não toca o banco", async (rede) => {
+  // A única leitura é a plataforma da sessão: sem contato, sem conversa, sem
+  // mensagem e sem evento que acorde IA, fluxo ou automação.
+  it.each(["instagram", "facebook"])("mensagem de %s só lê a sessão", async (rede) => {
     const p = fixture(rede);
     // Com thread já conhecida e com âncora presente: os dois caminhos de entrada.
     conversaExistente = { id: "conv-1", contact_id: "contact-1" };
@@ -509,7 +513,8 @@ describe("instagram e facebook ainda não entram na bandeja", () => {
       const r = await ingestZernioInbound(admin, { ...ENTRADA, payload });
       expect(r).toEqual({ status: "ignored", reason: "evento_sem_interesse" });
     }
-    expect(ops).toEqual([]);
+    expect(ops.filter((o) => o.tabela !== "channel_sessions")).toEqual([]);
+    expect(ops.every((o) => o.op.startsWith("select"))).toBe(true);
   });
 
   it.each(["instagram", "facebook"])("edição e apagamento de %s não tocam o banco", async (rede) => {
