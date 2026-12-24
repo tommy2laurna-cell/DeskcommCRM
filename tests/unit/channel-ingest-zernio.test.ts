@@ -517,11 +517,12 @@ describe("instagram e facebook ainda não entram na bandeja", () => {
     expect(ops.every((o) => o.op.startsWith("select"))).toBe(true);
   });
 
-  it.each(["instagram", "facebook"])("edição e apagamento de %s não tocam o banco", async (rede) => {
+  it.each(["instagram", "facebook"])("edição e apagamento de %s numa sessão de WhatsApp só leem a sessão", async (rede) => {
     for (const event of ["message.edited", "message.deleted"]) {
       const edicao = parseZernioEdicao({ ...fixture(rede), event });
-      if (edicao) expect(await aplicarEdicaoZernio(admin, "org-1", edicao)).toBe("sem_alvo");
+      if (edicao) expect(await aplicarEdicaoZernio(admin, { organizationId: "org-1", channelSessionId: "sess-1" }, edicao)).toBe("sem_alvo");
     }
-    expect(ops).toEqual([]);
+    expect(ops.filter((o) => o.tabela !== "channel_sessions")).toEqual([]);
+    expect(ops.every((o) => o.op.startsWith("select"))).toBe(true);
   });
 });

@@ -79,7 +79,8 @@ async function sessaoAtende(
     .maybeSingle();
   // Falha de leitura não é "desligado": o 500 faz o provider reentregar.
   if (error) throw new Error(`zernio_ingest_session_failed: ${error.message}`);
-  return (data as { platform?: string } | null)?.platform === platform;
+  // Sem linha ou sem a coluna vale o default do banco: WhatsApp.
+  return ((data as { platform?: string } | null)?.platform ?? "whatsapp") === platform;
 }
 
 /**
@@ -136,12 +137,13 @@ export async function ingestZernioInbound(
   const msg = parseZernioInbound(input.payload);
   if (!msg) return { status: "ignored", reason: "evento_sem_interesse" };
 
-  // ─── Instagram e Facebook: DESLIGADOS por padrão ─────────────────────────
-  // Só entram numa sessão configurada com essa plataforma.
-  const social = msg.platform !== "whatsapp";
-  if (social && !(await sessaoAtende(admin, input, msg.platform))) {
+  // ─── A plataforma da mensagem e a da sessão coincidem SEMPRE ─────────────
+  // É o que deixa Instagram e Facebook desligados por padrão, e o que impede
+  // um WhatsApp de entrar (e acordar a IA) numa sessão de rede social.
+  if (!(await sessaoAtende(admin, input, msg.platform))) {
     return { status: "ignored", reason: "evento_sem_interesse" };
   }
+  const social = msg.platform !== "whatsapp";
 
   // Evento de DESFECHO: a mensagem já existe (ou nem é nossa). Só atualiza o
   // status — inserir aqui criaria uma segunda linha para a mesma mensagem, uma
@@ -643,11 +645,11 @@ function tipoDoAnexo(tipo: string | undefined): string {
  */
 export async function aplicarEdicaoZernio(
   admin: SupabaseClient,
-  organizationId: string,
+  sessao: { organizationId: string; channelSessionId: string },
   edicao: { platform?: string; externalId: string; tipo: "edited" | "deleted"; body: string | null },
 ): Promise<"aplicado" | "sem_alvo"> {
   // Mesma guarda da ingestão: de outra rede não há linha nossa para corrigir.
-  if (edicao.platform && edicao.platform !== "whatsapp") return "sem_alvo";
+  if (!(await sessaoAtende(admin, sessao, edicao.platform ?? "whatsapp"))) return "sem_alvo";
 
   const agora = new Date().toISOString();
   const patch =
@@ -663,7 +665,8 @@ export async function aplicarEdicaoZernio(
   const { data } = await admin
     .from("messages")
     .update(patch)
-    .eq("organization_id", organizationId)
+    .eq("organization_id", sessao.organizationId)
+    .eq("channel_session_id", sessao.channelSessionId)
     .eq("external_id", edicao.externalId)
     .select("id");
 

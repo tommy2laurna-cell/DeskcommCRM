@@ -17,7 +17,7 @@ vi.mock("@/lib/escalacao/atendimento-manual", () => ({ pausarIaPorAtendimentoMan
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => {}) }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
-import { ingestZernioInbound } from "@/lib/channels/zernio/ingest";
+import { aplicarEdicaoZernio, ingestZernioInbound } from "@/lib/channels/zernio/ingest";
 
 type Linha = Record<string, unknown>;
 
@@ -225,6 +225,52 @@ describe.each([
       expect(await ingerir(outra, dm(rede))).toEqual({ status: "ignored", reason: "evento_sem_interesse" });
     }
     expect([banco.contacts.length, banco.messages.length]).toEqual([1, 0]);
+  });
+});
+
+describe("a plataforma da mensagem e a da sessão coincidem sempre", () => {
+  it.each(["s-ig", "s-fb"])("mensagem de WhatsApp na sessão %s é ignorada", async (sessao) => {
+    const r = await ingerir(sessao, {
+      event: "message.received",
+      message: {
+        conversationId: "thread-wa",
+        platform: "whatsapp",
+        platformMessageId: "wamid.9",
+        direction: "incoming",
+        text: "hola",
+        sender: { phoneNumber: "+5491100000000" },
+      },
+    });
+    expect(r).toEqual({ status: "ignored", reason: "evento_sem_interesse" });
+    expect([banco.messages.length, banco.conversations.length, rpcs.length]).toEqual([0, 0, 0]);
+  });
+});
+
+describe("DM editada ou apagada", () => {
+  const editar = (sessao: string, tipo: "edited" | "deleted", organizationId = "org-1", platform = "instagram") =>
+    aplicarEdicaoZernio(
+      admin,
+      { organizationId, channelSessionId: sessao },
+      { platform, externalId: String(banco.messages[0]!.external_id), tipo, body: tipo === "edited" ? "novo" : null },
+    );
+
+  it("se reflete na linha já gravada, como no WhatsApp", async () => {
+    await ingerir("s-ig", dm("instagram"));
+    expect(await editar("s-ig", "edited")).toBe("aplicado");
+    expect(banco.messages[0]).toMatchObject({ body: "novo", edited_at: expect.any(String) });
+    expect(await editar("s-ig", "deleted")).toBe("aplicado");
+    expect(banco.messages[0]).toMatchObject({ body: "novo", revoked_at: expect.any(String) });
+  });
+
+  it("não alcança outra organização, outra sessão nem outra plataforma", async () => {
+    await ingerir("s-ig", dm("instagram"));
+    const antes = { ...banco.messages[0] };
+    banco.channel_sessions.push({ id: "s-ig-2", organization_id: "org-1", platform: "instagram" });
+    expect(await editar("s-ig", "deleted", "org-2")).toBe("sem_alvo");
+    expect(await editar("s-ig-2", "deleted")).toBe("sem_alvo");
+    expect(await editar("s-ig", "deleted", "org-1", "whatsapp")).toBe("sem_alvo");
+    expect(await editar("s-wa", "deleted")).toBe("sem_alvo");
+    expect(banco.messages[0]).toEqual(antes);
   });
 });
 
