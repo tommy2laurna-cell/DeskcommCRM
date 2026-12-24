@@ -309,7 +309,8 @@ test.describe("celular 390 px", () => {
     const texto = `respuesta movil ${Date.now()}`;
     await caja.fill(texto);
     await caja.press("Enter");
-    await expect(page.getByText(texto).first()).toBeVisible({ timeout: 15_000 });
+    // En el celular la lista queda en la página pero escondida: cuenta solo el mensaje que se ve.
+    await expect(page.getByText(texto).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
     await sinScrollLateral();
     await foto("2-respuesta");
 
