@@ -1,5 +1,6 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
@@ -107,8 +108,9 @@ export function ConexoesShell({
             <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
             <TabsTrigger value="templates">{t("Modelos do parceiro")}</TabsTrigger>
           </TabsList>
-          <TabsContent value="conexao" className="mt-0">
+          <TabsContent value="conexao" className="mt-0 flex flex-col gap-4">
             <CanalParceiroClient />
+            <RedesSociais />
           </TabsContent>
           <TabsContent value="templates" className="mt-0">
             <TemplatesParceiroClient />
@@ -137,5 +139,27 @@ export function ConexoesShell({
         </Tabs>
       </TabsContent>
     </Tabs>
+  );
+}
+
+/** Apagado por defecto: nada se monta ni se consulta hasta que se abre. */
+function RedesSociais() {
+  const t = useT();
+  const [aberto, setAberto] = useState(false);
+  return (
+    <details onToggle={(e) => setAberto(e.currentTarget.open)}>
+      <summary className="cursor-pointer rounded-md py-2 text-sm font-medium focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+        {t("Instagram e Facebook (opcional)")}
+      </summary>
+      <p className="text-xs text-muted-foreground">
+        {t("Responde uma pessoa. A IA não responde no Instagram nem no Messenger.")}
+      </p>
+      {aberto && (
+        <div className="mt-3 flex flex-col gap-4">
+          <CanalParceiroClient platform="instagram" />
+          <CanalParceiroClient platform="facebook" />
+        </div>
+      )}
+    </details>
   );
 }

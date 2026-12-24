@@ -25,6 +25,8 @@ import { SnoozeMenu } from "@/components/inbox/SnoozeButton";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -74,6 +76,8 @@ export function ConversationHeader({ conversation }: Props) {
   const c = conversation.contacts ?? null;
   const displayName = rotuloDoContato(c, t);
   const phone = c?.phone_number ? phoneForDisplay(c.phone_number) : null;
+  const platform = conversation.channel_sessions?.platform ?? null;
+  const social = ehRedeSocial(platform);
   const status = conversation.status;
   const isMineAssigned = conversation.assigned_to_user_id === user.id;
   const isOpen = status === "open" || conversation.assigned_to_user_id == null;
@@ -96,7 +100,7 @@ export function ConversationHeader({ conversation }: Props) {
     bot_silenced_until: conversation.bot_silenced_until ?? null,
     force_human: c?.force_human ?? null,
     is_blocked: conversation.contacts?.is_blocked ?? null,
-    automaticoDaOrg: automaticoDaOrg.data,
+    automaticoDaOrg: social ? false : automaticoDaOrg.data,
   });
 
   const encerrada = status === "closed" || status === "archived" || status === "resolved";
@@ -115,7 +119,7 @@ export function ConversationHeader({ conversation }: Props) {
    * ninguém pediu para reabrir. Oferecer uma ação que não deveria acontecer é
    * pior que não oferecer nenhuma.
    */
-  const podeDevolver = travaVigente;
+  const podeDevolver = travaVigente && !social;
   /**
    * PAUSAR só aparece quando pausar é um gesto DIFERENTE de assumir.
    *
@@ -150,6 +154,7 @@ export function ConversationHeader({ conversation }: Props) {
     <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background px-4 py-3">
       <div className="min-w-0">
         <div className="flex items-center gap-2">
+          {social && <IconeDaRede platform={platform} size={14} className="shrink-0 text-text-muted" />}
           <h2 className="truncate text-sm font-semibold">{displayName}</h2>
           <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
             {t(STATUS_LABEL[status] ?? status)}
@@ -159,6 +164,7 @@ export function ConversationHeader({ conversation }: Props) {
               `failed` com um código de cinco dígitos. */}
           <JanelaSelo
             provider={conversation.channel_sessions?.provider ?? null}
+            platform={platform}
             lastInboundAt={conversation.last_inbound_at}
           />
           {/* Sem esta marca, a conversa em que o robô está calado tem exatamente
@@ -195,6 +201,9 @@ export function ConversationHeader({ conversation }: Props) {
             <OwnerBadge ownerKind={null} ownerName={null} />
           )}
         </div>
+        {social && c?.social_username && (
+          <p className="mt-0.5 text-xs text-muted-foreground">@{c.social_username}</p>
+        )}
         {phone && (
           <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
             <Phone size={11} weight="regular" aria-hidden /> {phone}

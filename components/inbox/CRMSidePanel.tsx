@@ -28,6 +28,8 @@ import { useEditLead } from "@/hooks/kanban/useUpdateLead";
 import { cn } from "@/lib/utils";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 
 interface Props {
   conversation: ConversationWithContact | null;
@@ -604,6 +606,12 @@ export function CRMSidePanel({ conversation }: Props) {
         </h3>
         <Card className="mt-2 space-y-2 p-3 text-sm">
           <div className="font-medium">{displayName}</div>
+          {ehRedeSocial(conversation?.channel_sessions?.platform) && (
+            <div className="flex items-center gap-1 text-xs text-muted-foreground">
+              <IconeDaRede platform={conversation?.channel_sessions?.platform} />
+              {contact?.social_username ? `@${contact.social_username}` : null}
+            </div>
+          )}
           {contact?.phone_number && (
             <div className="text-xs text-muted-foreground">{phoneForDisplay(contact.phone_number)}</div>
           )}

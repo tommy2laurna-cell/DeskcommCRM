@@ -6,6 +6,7 @@ import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 
@@ -50,8 +51,10 @@ export function ConversationList({
   //
   // `?? []` e não `undefined`: enquanto a lista de canais carrega, o certo é
   // NÃO mostrar. Mostrar e sumir depois é pior que aparecer um instante tarde.
-  const canais = useChannelSessions().data ?? [];
+  const canais = useChannelSessions({ incluirRedes: true }).data ?? [];
   const maisDeUmCanal = canais.length > 1;
+  // Sem sessão de rede social, nada muda na lista: o ícone só aparece quando há o que distinguir.
+  const temRedeSocial = canais.some((c) => ehRedeSocial(c.platform));
 
   // Fila (G5-03): a lista já vem ordenada por tempo de espera (server), então a
   // posição é o índice na lista visível. Só mostramos posição/espera nessa visão.
@@ -167,6 +170,7 @@ export function ConversationList({
             onSelect={onSelect}
             queuePosition={isQueue ? i + 1 : undefined}
             mostrarCanal={maisDeUmCanal}
+            mostrarRede={temRedeSocial}
             mostrarAtendente={mostrarAtendente}
             mostrarAutomatico={mostrarAutomatico}
             automaticoDaOrg={automaticoDaOrg.data}

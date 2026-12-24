@@ -2,6 +2,7 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { apiClient } from "@/lib/api/client";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
 
 export interface ChannelSession {
   id: string;
@@ -12,6 +13,8 @@ export interface ChannelSession {
    * canal oficial rendia rótulo vazio onde a tela concatenava esse campo.
    */
   waha_session_name: string | null;
+  /** 'whatsapp' | 'instagram' | 'facebook'. Ausente = WhatsApp. */
+  platform?: string | null;
   display_name: string | null;
   phone_number: string | null;
   status: string;
@@ -48,7 +51,15 @@ export function channelLabel(
  * falhou é indistinguível de "nenhum número conectado", que é o convite a parear
  * de novo um número que já está no ar.
  */
-export function useChannelSessions(opts?: { refetchInterval?: number; enabled?: boolean }) {
+export function useChannelSessions(opts?: {
+  refetchInterval?: number;
+  enabled?: boolean;
+  /**
+   * Instagram y Facebook solo los piden la bandeja y Conexiones: el resto elige
+   * números para envíos automáticos, y en redes solo escribe una persona.
+   */
+  incluirRedes?: boolean;
+}) {
   const query = useQuery({
     queryKey: ["channel-sessions"],
     queryFn: async () => {
@@ -63,7 +74,9 @@ export function useChannelSessions(opts?: { refetchInterval?: number; enabled?: 
   });
 
   return {
-    data: query.data?.data,
+    data: opts?.incluirRedes
+      ? query.data?.data
+      : query.data?.data?.filter((c) => !ehRedeSocial(c.platform)),
     isLoading: query.isLoading,
     isError: query.isError,
     /** A migration 0100 não rodou neste banco: canal excluído volta à lista. */

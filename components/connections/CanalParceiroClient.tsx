@@ -78,8 +78,19 @@ function ParaColar({ rotulo, valor }: { rotulo: string; valor: string }) {
   );
 }
 
-export function CanalParceiroClient() {
+/** Instagram y Facebook usan el mismo formulario y el mismo guardado cifrado. */
+type Rede = "whatsapp" | "instagram" | "facebook";
+
+const NOME_DA_REDE: Record<Rede, string> = {
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  facebook: "Facebook",
+};
+
+export function CanalParceiroClient({ platform = "whatsapp" }: { platform?: Rede }) {
   const t = useT();
+  const social = platform !== "whatsapp";
+  const idBase = social ? `parceiro-${platform}` : "parceiro";
   const [estado, setEstado] = useState<Estado | null>(null);
   const [accountId, setAccountId] = useState("");
   const [apiKey, setApiKey] = useState("");
@@ -88,7 +99,9 @@ export function CanalParceiroClient() {
 
   const carregar = async () => {
     try {
-      const r = await apiClient.get<{ data: Estado }>("/api/v1/channels/partner");
+      const r = await apiClient.get<{ data: Estado }>(
+        social ? `/api/v1/channels/partner?platform=${platform}` : "/api/v1/channels/partner",
+      );
       setEstado(r.data);
       if (r.data.account_id) setAccountId(r.data.account_id);
     } catch {
@@ -107,6 +120,7 @@ export function CanalParceiroClient() {
       const r = await apiClient.post<{ data: Conectado }>("/api/v1/channels/partner", {
         account_id: accountId,
         api_key: apiKey,
+        ...(social ? { platform } : {}),
       });
       setRecemConectado(r.data);
       // A chave sai da memória da tela assim que é gravada: ela não volta num
@@ -130,12 +144,15 @@ export function CanalParceiroClient() {
         <div className="flex items-start justify-between gap-3">
           <div>
             <h3 className="text-sm font-semibold">
+              {social ? `${NOME_DA_REDE[platform]} · ` : ""}
               {t("Conectar por")} {rotulo}
             </h3>
             <p className="text-xs text-muted-foreground">
-              {t(
-                "Um número oficial (WhatsApp Business) conectado através do seu provedor. As mensagens entram e saem pelo CRM, e os modelos aprovados são os mesmos da sua conta.",
-              )}
+              {social
+                ? t("Responde uma pessoa. A IA não responde no Instagram nem no Messenger.")
+                : t(
+                    "Um número oficial (WhatsApp Business) conectado através do seu provedor. As mensagens entram e saem pelo CRM, e os modelos aprovados são os mesmos da sua conta.",
+                  )}
             </p>
           </div>
           {conectado ? (
@@ -147,33 +164,38 @@ export function CanalParceiroClient() {
 
         {conectado && (
           <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-            <p className="font-medium">{estado?.display_name ?? t("Número conectado")}</p>
+            <p className="font-medium">{estado?.display_name ?? t(social ? "Conta conectada" : "Número conectado")}</p>
             <p className="text-xs text-muted-foreground">
-              {estado?.phone_number ?? t("sem número informado")} · {estado?.status ?? "—"}
+              {social ? "" : `${estado?.phone_number ?? t("sem número informado")} · `}
+              {estado?.status ?? "—"}
             </p>
           </div>
         )}
 
-        {estado?.channel_session_id && <ChannelAiAccess channelId={estado.channel_session_id} />}
+        {!social && estado?.channel_session_id && <ChannelAiAccess channelId={estado.channel_session_id} />}
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="parceiro-conta">{t("Conta")}</Label>
+            <Label htmlFor={`${idBase}-conta`}>{t("Conta")}</Label>
             <Input
-              id="parceiro-conta"
+              id={`${idBase}-conta`}
               value={accountId}
               onChange={(e) => setAccountId(e.target.value)}
               placeholder={t("id da conta conectada no provedor")}
               autoComplete="off"
             />
             <p className="text-xs text-muted-foreground">
-              {t("É o identificador do número no painel do provedor — não o da Meta.")}
+              {t(
+                social
+                  ? "É o identificador da conta no painel do provedor — não o da Meta."
+                  : "É o identificador do número no painel do provedor — não o da Meta.",
+              )}
             </p>
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="parceiro-chave">{t("Chave de API")}</Label>
+            <Label htmlFor={`${idBase}-chave`}>{t("Chave de API")}</Label>
             <Input
-              id="parceiro-chave"
+              id={`${idBase}-chave`}
               type="password"
               value={apiKey}
               onChange={(e) => setApiKey(e.target.value)}
