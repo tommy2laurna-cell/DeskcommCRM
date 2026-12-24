@@ -72,7 +72,7 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
     </h1>
     <p style="margin:0 0 16px;font-size:15px;line-height:1.5">
       ${escapeHtml(opts.inviterName)} te invitó como
-      <strong>${escapeHtml(rol)}</strong> no ${escapeHtml(marca)}.
+      <strong>${escapeHtml(rol)}</strong> en ${escapeHtml(marca)}.
     </p>
     <p style="margin:24px 0">
       <a href="${opts.acceptUrl}" style="display:inline-block;padding:12px 24px;background:${opts.marca.accent};color:${opts.marca.accentFg};border-radius:6px;text-decoration:none;font-weight:600">
