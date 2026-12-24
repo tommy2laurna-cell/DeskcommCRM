@@ -84,4 +84,22 @@ describe("un mensaje de una red no despierta nada", () => {
     expect(Number(eventos(wa))).toBeGreaterThan(0);
     expect(demandas(wa)).toBe("1");
   });
+
+  it("conversación cerrada: un mensaje viejo no la reabre; uno nuevo sí, sin demanda ni eventos", () => {
+    const conv = entrante(SES_IG_A, 3);
+    const estado = () => uno(`select status from public.conversations where id='${conv}';`);
+    const escribe = (mid: string, sentAt: string) =>
+      sql(`insert into public.messages (organization_id, conversation_id, contact_id, channel_session_id, external_id, direction, status, type, body, sent_via, sent_at)
+             select organization_id, id, contact_id, channel_session_id, '${mid}','inbound','delivered','text','volví','external_device', ${sentAt}
+               from public.conversations where id='${conv}';`);
+    sql(`select public.fn_service_status('${ORG_A}','${conv}','closed');`);
+    const antes = eventos(conv);
+
+    escribe("mid-304-viejo", "service_closed_at - interval '1 minute'");
+    expect(estado()).toBe("closed");
+
+    escribe("mid-304-nuevo", "clock_timestamp()");
+    expect(estado()).toBe("open");
+    expect([eventos(conv), demandas(conv)]).toEqual([antes, "0"]);
+  });
 });
