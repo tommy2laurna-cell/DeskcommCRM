@@ -11,14 +11,17 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 const refreshMock = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-const accion = vi.fn(async (_tema: unknown): Promise<unknown> => ({ ok: true }));
-vi.mock("@/app/actions/settings/updateTemaDaOrganizacao", () => ({ updateTemaDaOrganizacao: (t: unknown) => accion(t) }));
+const accion = vi.fn(async (_tema: unknown, _leido?: string): Promise<unknown> => ({ ok: true }));
+vi.mock("@/app/actions/settings/updateTemaDaOrganizacao", () => ({ updateTemaDaOrganizacao: (t: unknown, leido?: string) => accion(t, leido) }));
 
 import { EditorDeTema } from "@/app/app/settings/marca/_tema";
 import { aObjeto, defecto, exportar } from "@/lib/branding/tema/esquema";
 
+/** Lo que la pantalla leyó: tiene que volver tal cual con el guardado. */
+const LEIDO = '{"app_name":"Acme"}';
+
 const montar = (guardado: Record<string, unknown> | null = null, semilla: string | null = null) =>
-  render(<EditorDeTema leido="{}" guardado={guardado} semillaDaPilha={semilla} />);
+  render(<EditorDeTema leido={LEIDO} guardado={guardado} semillaDaPilha={semilla} />);
 
 /** El contenedor de la vista previa de un modo. */
 const vista = (modo: "dark" | "light") => document.querySelector(`[data-theme="${modo}"][aria-hidden="true"]`) as HTMLElement;
@@ -73,6 +76,7 @@ describe("EditorDeTema", () => {
     fireEvent.click(salvar);
     await waitFor(() => expect(accion).toHaveBeenCalledTimes(1));
     const mandado = accion.mock.calls[0]![0];
+    expect(accion.mock.calls[0]![1]).toBe(LEIDO);
     expect(mandado).toMatchObject({ formato: 1, nombre: "Astillero", forma: "suave", colores: { acento: "#0f5c73" }, logo: null });
     await waitFor(() => expect(refreshMock).toHaveBeenCalled());
   });
@@ -111,7 +115,7 @@ describe("EditorDeTema", () => {
     expect(accion).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Voltar ao de fábrica" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Voltar ao de fábrica" }));
-    await waitFor(() => expect(accion).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(accion).toHaveBeenCalledWith(null, LEIDO));
     await waitFor(() => expect(vista("dark").style.getPropertyValue("--radius-md")).toBe(""));
   });
 
