@@ -67,6 +67,8 @@ describe("fn_definir_marca_si_no_cambio", () => {
     // La segunda arranca cuando la primera ya tiene la fila tomada.
     let tomada = false;
     for (let i = 0; i < 50 && !tomada; i += 1) {
+      // `sql` es sincrónico: sin esta pausa Node nunca le entrega el guion a la primera conexión.
+      await new Promise((ok) => setTimeout(ok, 50));
       tomada = lastLine(sql(`select count(*) from pg_stat_activity where wait_event='PgSleep';`)) !== "0";
     }
     expect(tomada, "la primera conexión tiene que seguir abierta").toBe(true);
