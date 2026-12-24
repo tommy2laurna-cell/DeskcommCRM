@@ -28,6 +28,7 @@ services:
     # Os NEXT_PUBLIC_* reais vêm em RUNTIME (env_file abaixo) — o browser lê via
     # <PublicEnvScript/> e o servidor via lib/env.ts. Não precisa buildar no VPS.
     # Build local (avançado): docker compose -f docker-compose.prod.yml -f docker-compose.build.yml build
+    # (también ese comando necesita las tres *_IMAGE definidas: el archivo base las exige).
     # Sin default a propósito: un .env que perdió APP_IMAGE tiene que frenar con
     # un mensaje, no bajar lo que hoy sea `:stable`. Las tres van en la misma versión.
     image: "${APP_IMAGE:?Falta APP_IMAGE en .env: poné una versión fija, ej. ghcr.io/tommy2laurna-cell/deskcommcrm:AAAA.MM.N}"
