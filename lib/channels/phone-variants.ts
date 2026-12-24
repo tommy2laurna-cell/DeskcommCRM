@@ -49,15 +49,14 @@ function variantesAR(d: string, original: string): string[] {
  */
 export function arSemDdiParaE164(digits: string): string | null {
   let n = digits;
-  if (n.startsWith("0")) {
-    n = n.slice(1);
-    if (n.length === 12) {
-      const pos = [2, 3, 4].filter((a) => n.slice(a, a + 2) === "15");
-      if (pos.length !== 1) return null;
-      n = n.slice(0, pos[0]) + n.slice(pos[0]! + 2);
-    }
+  if (n.startsWith("0")) n = n.slice(1);
+  if (n.length === 12) {
+    const pos = [2, 3, 4].filter((a) => n.slice(a, a + 2) === "15");
+    if (pos.length !== 1) return null;
+    n = n.slice(0, pos[0]) + n.slice(pos[0]! + 2);
   }
-  return n.length === 10 && /^[1-3]/.test(n) ? `+549${n}` : null;
+  // Ningún código de área empieza con 15: es el prefijo de celular, anotado sin área.
+  return n.length === 10 && /^[1-3]/.test(n) && !n.startsWith("15") ? `+549${n}` : null;
 }
 
 /**
