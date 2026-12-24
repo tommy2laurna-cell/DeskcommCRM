@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 vi.mock("@/lib/ai/elegibilidade/pre-go-live", () => ({ metadataInicialDoCanal: () => ({}) }));
 
 import { findPartnerSession, savePartnerSession } from "@/lib/channels/connect";
+import { listSelectableChannels } from "@/lib/channels/selectable";
 
 type Linha = Record<string, unknown>;
 
@@ -70,5 +71,22 @@ describe("sessão do provedor por plataforma", () => {
       ["whatsapp", "conta-whatsapp"],
       ["instagram", "conta-instagram"],
     ]);
+  });
+});
+
+describe("canales que se ofrecen a un agente", () => {
+  it("no ofrece sesiones de Instagram ni Facebook", async () => {
+    const filtros: [string, unknown][] = [];
+    const q = {
+      select: () => q,
+      eq: (c: string, v: unknown) => (filtros.push([c, v]), q),
+      in: () => q,
+      is: () => q,
+      order: () => q,
+      then: (ok: (v: unknown) => unknown) => Promise.resolve({ data: [], error: null }).then(ok),
+    };
+    await listSelectableChannels({ from: () => q } as unknown as SupabaseClient, "org-1");
+
+    expect(filtros).toContainEqual(["platform", "whatsapp"]);
   });
 });

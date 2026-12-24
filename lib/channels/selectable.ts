@@ -23,6 +23,7 @@ import { nomeDoCanal } from "@/lib/channels/estado";
 
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "./archived";
 import { PROVIDERS_DE_MENSAGEM } from "./capabilities";
+import { PLATAFORMA_WHATSAPP } from "./rede-social";
 
 /** Um canal oferecível como destino, já com o rótulo resolvido para a tela. */
 export interface SelectableChannel {
@@ -65,7 +66,10 @@ export async function listSelectableChannels(
       // Uma linha de chamada de voz (spec 18) aqui vira número escolhível,
       // agente preso a um canal mudo e "1 canal conectado" numa instalação com
       // zero canal de mensagem.
-      .in("provider", [...PROVIDERS_DE_MENSAGEM]);
+      .in("provider", [...PROVIDERS_DE_MENSAGEM])
+      // En Instagram y Facebook solo responde una persona: no se le ofrece esa
+      // sesión a un agente ni a un roteador.
+      .eq("platform", PLATAFORMA_WHATSAPP);
 
   const { data, error } = await queryTolerantToMissingArchived(
     () => base().is(ARCHIVED_AT, null).order("created_at", { ascending: true }),
