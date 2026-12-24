@@ -16,7 +16,7 @@ import { audit } from "@/lib/audit";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { roleAtLeast } from "@/lib/auth/types";
-import { canonicalPhoneBR, phoneLookupVariants } from "@/lib/channels/phone-variants";
+import { canonicalPhoneBR, digitosDeBusca } from "@/lib/channels/phone-variants";
 import { encontrarContatoPorTelefone } from "@/lib/channels/contato-por-telefone";
 import { hashCpf, encryptCpfSql } from "@/lib/contacts/cpf";
 import type { Contact } from "@/lib/types/contacts";
@@ -153,16 +153,8 @@ export async function listContactsHandler(
       `phone_number.ilike.%${s}%`,
     ];
     if (digits.length >= 8) {
-      // 10/11 dígitos sem DDI: no Brasil é DDD+local. Sem o 55, `3284793302`
-      // não gera a variante com o 9 e o cadastro `+5532984793302` some da busca.
-      const base =
-        !digits.startsWith("55") && (digits.length === 10 || digits.length === 11)
-          ? `55${digits}`
-          : digits;
-      for (const v of phoneLookupVariants(base)) {
-        const d = v.replace(/\D/g, "");
-        if (d && d !== digits) orParts.push(`phone_number.ilike.%${d}%`);
-      }
+      // Incluye los dígitos tal cual: "4444-7777" con guion no coincide con lo guardado.
+      for (const d of digitosDeBusca(digits)) orParts.push(`phone_number.ilike.%${d}%`);
     }
     if (digits.length === 11) {
       orParts.push(`cpf_hash.eq.${hashCpf(digits)}`);

@@ -1,0 +1,36 @@
+{
+ "extends": "../../tsconfig.json",
+ "compilerOptions": {
+  "noEmit": true,
+  "incremental": false,
+  "skipLibCheck": true
+ },
+ "include": [],
+ "exclude": [],
+ "files": [
+  "./dom.d.ts",
+  "../../app/api/v1/contacts/import/route.ts",
+  "../../app/api/v1/contacts/import/route.test.ts",
+  "../../components/contacts/ImportContactsDialog.tsx",
+  "../../components/contacts/ImportContactsDialog.test.tsx",
+  "../../hooks/contacts/useImportContacts.ts",
+  "../../lib/contacts/csv.test.ts",
+  "../../lib/leads/planilha.test.ts",
+  "../../lib/webhooks/inbound.test.ts",
+  "../../lib/channels/phone-variants.ts",
+  "../../vitest.config.ts",
+  "../../app/api/v1/leads/import/route.ts",
+  "../../lib/leads/planilha.ts",
+  "../../tests/unit/leads-import-route.test.ts",
+  "../../lib/i18n/dicionario.ts",
+  "../../lib/schemas/produtos.ts",
+  "../../lib/catalogo/planilha.ts",
+  "../../lib/catalogo/planilha.test.ts",
+  "../../app/api/v1/contacts/_handler.ts",
+  "../../app/api/v1/conversations/_handler.ts",
+  "../../tests/unit/contatos-busca-por-nome-visivel.test.ts",
+  "../../app/api/v1/ai/followups/queue/route.ts",
+  "../../app/api/v1/lead-captures/route.ts",
+  "../../tests/unit/busca-telefone-fila-e-captacoes.test.ts"
+ ]
+}

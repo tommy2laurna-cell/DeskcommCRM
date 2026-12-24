@@ -1,11 +1,42 @@
 import { defineConfig } from "vitest/config";
 import path from "node:path";
 
+// Testes `.ts` que tocam o navegador de verdade. Os demais `.ts` rodam em `node`:
+// montar um jsdom por arquivo era o maior custo da suíte. Um `.ts` novo que use
+// `document`/`window` falha com «document is not defined»: some aqui, ou use o
+// cabeçalho `// @vitest-environment jsdom` no próprio arquivo.
+const TS_COM_NAVEGADOR = [
+  "**/lib/api/client.test.ts",
+  "**/lib/clipboard.test.ts",
+  "**/lib/notifications/deliver.test.ts",
+  "**/lib/notifications/emit.test.ts",
+  "**/lib/notifications/prefs.test.ts",
+  "**/tests/unit/agenda-travessia-api-hook.test.ts",
+];
+
 export default defineConfig({
   // JSX automático já é o default do transform esbuild no Vite 7+ (vitest 4);
   // a opção `esbuild.jsx` saiu do tipo — provado pelos testes de componente.
   test: {
-    environment: "jsdom",
+    projects: [
+      {
+        extends: true,
+        test: {
+          name: "node",
+          environment: "node",
+          include: ["**/*.{test,spec}.?(c|m)[jt]s"],
+          exclude: TS_COM_NAVEGADOR,
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: "navegador",
+          environment: "jsdom",
+          include: ["**/*.{test,spec}.?(c|m)[jt]sx", ...TS_COM_NAVEGADOR],
+        },
+      },
+    ],
     // O padrão do vitest é 5s por teste. Numa suíte jsdom + Testing Library
     // isso é apertado: em máquina carregada (CI concorrido, dev rodando outras
     // coisas) testes SAUDÁVEIS estouram e a suíte fica vermelha por lentidão.

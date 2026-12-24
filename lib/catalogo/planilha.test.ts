@@ -121,3 +121,24 @@ describe("lerPlanilha — a recusa nomeia a coluna que falta", () => {
     expect(erro).not.toContain("de nombre");
   });
 });
+
+describe("lerPlanilha — encabezados en español", () => {
+  it.each(["Precio", "Precio de venta", "Precio venta", "Importe", "PVP"])("reconoce «%s» como precio de venta", (cabecera) => {
+    const r = lerPlanilha(`Nombre;${cabecera}\nMate;1.500,00`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]).toMatchObject({ nome: "Mate", preco_cents: 150000 });
+  });
+
+  it("lee una planilla argentina completa, con el signo $", () => {
+    const r = lerPlanilha("Cod artículo;Producto;Precio;Costo;Rubro;Stock\nM1;Mate;$ 1.500,00;900;Bazar;7");
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.erros).toHaveLength(0);
+    expect(r.produtos[0]).toMatchObject({ codigo: "M1", nome: "Mate", preco_cents: 150000, custo_cents: 90000, categoria: "Bazar" });
+  });
+
+  it("un precio en dólares se rechaza: no se guarda como pesos", () => {
+    const r = lerPlanilha("Nombre;Precio\nMate;U$S 100\nBombilla;US$ 100");
+    if ("erro" in r) throw new Error(r.erro);
+    expect([r.produtos.length, r.erros.length]).toEqual([0, 2]);
+  });
+});

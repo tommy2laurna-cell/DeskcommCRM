@@ -49,15 +49,14 @@ function variantesAR(d: string, original: string): string[] {
  */
 export function arSemDdiParaE164(digits: string): string | null {
   let n = digits;
-  if (n.startsWith("0")) {
-    n = n.slice(1);
-    if (n.length === 12) {
-      const pos = [2, 3, 4].filter((a) => n.slice(a, a + 2) === "15");
-      if (pos.length !== 1) return null;
-      n = n.slice(0, pos[0]) + n.slice(pos[0]! + 2);
-    }
+  if (n.startsWith("0")) n = n.slice(1);
+  if (n.length === 12) {
+    const pos = [2, 3, 4].filter((a) => n.slice(a, a + 2) === "15");
+    if (pos.length !== 1) return null;
+    n = n.slice(0, pos[0]) + n.slice(pos[0]! + 2);
   }
-  return n.length === 10 && /^[1-3]/.test(n) ? `+549${n}` : null;
+  // Ningún código de área empieza con 15: es el prefijo de celular, anotado sin área.
+  return n.length === 10 && /^[1-3]/.test(n) && !n.startsWith("15") ? `+549${n}` : null;
 }
 
 /**
@@ -98,6 +97,24 @@ export function phoneLookupVariants(raw: string): string[] {
   }
 
   return [original];
+}
+
+/**
+ * Tramos de dígitos, sin `+` ni repetidos, con los que buscar un teléfono guardado:
+ * lo que se escribió, sus formas argentinas (sin el 0, el 15 ni el 9) y las brasileñas.
+ * Menos de 4 dígitos casarían con media base: lista vacía.
+ */
+export function digitosDeBusca(raw: string): string[] {
+  const d = digitsOf(raw);
+  if (d.length < 4) return [];
+  const saida = new Set([d]);
+  if (d.length >= 8) {
+    const ar = arSemDdiParaE164(d);
+    // 10/11 dígitos sem DDI: no Brasil é DDD+local; sem o 55 a variante com o 9 não sai.
+    const br = !d.startsWith("55") && (d.length === 10 || d.length === 11) ? `55${d}` : d;
+    for (const v of [...(ar ? phoneLookupVariants(ar) : []), ...phoneLookupVariants(br)]) saida.add(digitsOf(v));
+  }
+  return [...saida];
 }
 
 /**

@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * MFA como política de SESSÃO no `requireRole` (relatório de segurança da
  * comunidade).

@@ -16,6 +16,7 @@ import type {
   PatchConversationInput,
 } from "@/lib/schemas";
 import type { Conversation } from "@/lib/types/messaging";
+import { digitosDeBusca } from "@/lib/channels/phone-variants";
 import { normalizarTermoDeBusca } from "@/lib/inbox/termo-de-busca";
 import { ORDEM_DA_ESPERA, ehAFila } from "@/lib/inbox/comando-da-conversa";
 
@@ -284,14 +285,13 @@ export async function listConversationsHandler(
     // sumiria da caixa). A consulta curta abaixo devolve ids e o predicado os
     // soma ao casamento por conteúdo, que continua valendo.
     const somenteDigitos = s.replace(/\D/g, "");
-    // 4 dígitos é o piso: "12" casaria metade da base e devolveria a lista
-    // inteira embaralhada — pior que não achar, porque PARECE que funcionou.
-    const pareceTelefone = somenteDigitos.length >= 4;
+    // 4 dígitos é o piso (em `digitosDeBusca`): "12" casaria metade da base e devolveria
+    // a lista inteira embaralhada — pior que não achar, porque PARECE que funcionou.
 
     const camposDoContato = [
       `display_name.ilike.*${s}*`,
       `name.ilike.*${s}*`,
-      ...(pareceTelefone ? [`phone_number.ilike.*${somenteDigitos}*`] : []),
+      ...digitosDeBusca(somenteDigitos).map((d) => `phone_number.ilike.*${d}*`),
     ].join(",");
 
     const { data: contatos } = await supabase

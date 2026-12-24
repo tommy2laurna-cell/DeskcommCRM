@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * GET /api/v1/messages/[id]/media — C2 y M1 (auditoría 2026-11-13 y 2026-11-14),
  * contra el Route Handler REAL (auth y Supabase mockados, adapter WAHA real).

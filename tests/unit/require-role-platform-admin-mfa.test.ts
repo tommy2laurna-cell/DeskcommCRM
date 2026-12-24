@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * H4 (auditoría 2026-11-13): `requireRole({allowPlatformAdmin:true})` retornaba
  * antes del chequeo de MFA: un platform admin con sesión aal1 anonimizaba

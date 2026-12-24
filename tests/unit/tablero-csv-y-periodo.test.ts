@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from "vitest";
 
 import { aCsv, celdaCsv, conversiones, urlDeLista, ventanaDelPeriodo } from "@/lib/reports/tablero";

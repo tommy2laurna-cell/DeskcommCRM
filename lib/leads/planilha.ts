@@ -41,15 +41,25 @@ import { precoParaCentavos } from "@/lib/schemas/produtos";
 
 /** Como cada coluna pode vir escrita. A primeira forma é a que a gente sugere. */
 const COLUNAS: Record<string, readonly string[]> = {
-  titulo: ["nome", "titulo", "título", "lead", "negocio", "negócio", "oportunidade", "empresa", "assunto"],
-  contato: ["nome do contato", "contato", "responsavel", "responsável", "pessoa"],
-  telefone: ["telefone", "celular", "whatsapp", "fone", "phone"],
-  email: ["email", "e-mail"],
-  descricao: ["descricao", "descrição", "observacao", "observação", "observacoes", "observações", "notas", "detalhes"],
-  valor: ["valor", "preco", "preço", "ticket", "value"],
-  origem: ["origem", "fonte", "canal", "source"],
+  titulo: ["nome", "titulo", "título", "lead", "negocio", "negócio", "oportunidade", "empresa", "assunto", "nombre", "oportunidad", "asunto"],
+  contato: ["nome do contato", "contato", "responsavel", "responsável", "pessoa", "nombre del contacto", "contacto", "persona"],
+  telefone: ["telefone", "celular", "whatsapp", "fone", "phone", "telefono", "tel", "movil"],
+  email: ["email", "e-mail", "mail", "correo", "correo electronico"],
+  descricao: ["descricao", "descrição", "observacao", "observação", "observacoes", "observações", "notas", "detalhes", "descripcion", "observacion", "observaciones", "detalle", "detalles"],
+  valor: ["valor", "preco", "preço", "ticket", "value", "monto", "precio", "importe"],
+  moeda: ["moeda", "moneda", "currency"],
+  origem: ["origem", "fonte", "canal", "source", "origen", "fuente"],
   etiquetas: ["tags", "etiquetas", "marcadores"],
 };
+
+/** Como a moeda costuma vir escrita. `$` sozinho não diz qual é: vale a da organização. */
+const SIMBOLOS: Record<string, string | null> = { "": null, $: null, R$: "BRL", US$: "USD", U$S: "USD" };
+
+/** Código ISO, `null` (a moeda da organização) ou `undefined` quando não dá para saber. */
+function lerMoeda(texto: string): string | null | undefined {
+  const m = texto.toUpperCase();
+  return m in SIMBOLOS ? SIMBOLOS[m] : /^[A-Z]{3}$/.test(m) ? m : undefined;
+}
 
 function normalizarCabecalho(texto: string): string {
   return texto
@@ -74,6 +84,8 @@ export interface LinhaDeLead {
   title: string;
   description: string | null;
   value_cents: number | null;
+  /** Código ISO, ou nulo para usar a moeda da organização. */
+  currency: string | null;
   /** Já em E.164, ou nulo quando a célula não era um telefone. */
   telefone: string | null;
   nome_do_contato: string | null;
@@ -159,6 +171,16 @@ export function lerPlanilhaDeLeads(
       continue;
     }
 
+    const currency = lerMoeda(valor("moeda"));
+    if (currency === undefined) {
+      // Gravar o número em outra moeda é pior do que não gravar.
+      erros.push({
+        linha: numeroNaPlanilha,
+        motivo: _t("moeda não reconhecida (") + `"${valor("moeda")}"` + ")" + _t(" — use o código, ex.: ARS ou USD"),
+      });
+      continue;
+    }
+
     const telefoneTexto = valor("telefone");
     const telefone = telefoneTexto === "" ? null : normalizaTelefone(telefoneTexto);
     if (telefoneTexto !== "" && telefone === null) {
@@ -182,6 +204,7 @@ export function lerPlanilhaDeLeads(
       title,
       description: valor("descricao") || null,
       value_cents,
+      currency,
       telefone,
       nome_do_contato: nomeDoContato || null,
       email: emailTexto.includes("@") ? emailTexto : null,

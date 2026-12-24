@@ -128,6 +128,12 @@ export function ImportContactsDialog({ open, onOpenChange }: Props) {
                 )}
               </div>
 
+              {resumo.colunas_ignoradas.length > 0 && (
+                <p className="text-sm text-muted-foreground">
+                  {t("Colunas que não reconheci:")} {resumo.colunas_ignoradas.join(", ")}
+                </p>
+              )}
+
               {resumo.errors.length > 0 && (
                 <div className="max-h-48 space-y-1 overflow-y-auto rounded-md border border-border p-2 text-sm">
                   {resumo.errors.map((err) => (

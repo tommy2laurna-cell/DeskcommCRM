@@ -1,3 +1,4 @@
+// @vitest-environment node
 /**
  * Catraca: `followup_stale` não pode voltar a ser SQLSTATE 40001.
  *

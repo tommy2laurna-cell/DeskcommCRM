@@ -14,6 +14,7 @@ export interface ImportContactsResult {
   total_linhas: number;
   imported: number;
   skipped_duplicates: number;
+  colunas_ignoradas: string[];
   errors: Array<{ linha: number; motivo: string }>;
 }
 

@@ -7997,6 +7997,8 @@ export const DICIONARIO: Traducoes = {
   },
   "sem nome do negócio nem do contato": { es: "sin nombre del negocio ni del contacto" },
   "valor não reconhecido (": { es: "valor no reconocido (" },
+  "moeda não reconhecida (": { es: "moneda no reconocida (" },
+  " — use o código, ex.: ARS ou USD": { es: " — usá el código, ej.: ARS o USD" },
   " — escreva assim: 1.200,00": { es: " — escribilo así: 1.200,00" },
   "telefone não reconhecido (": { es: "teléfono no reconocido (" },
   " — o negócio entrou sem contato": { es: " — el negocio entró sin contacto" },

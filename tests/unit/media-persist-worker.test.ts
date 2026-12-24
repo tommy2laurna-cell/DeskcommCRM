@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const uploadMock = vi.fn();
@@ -103,6 +104,14 @@ describe("persistMessageMedia", () => {
       "emit_event",
       expect.objectContaining({ p_event_type: "media.derive_requested", p_entity_id: "msg1" }),
     );
+  });
+
+  it("reprocessar após reinício não duplica arquivo nem evento", async () => {
+    expect((await persistMessageMedia(eventRow())).status).toBe("ok");
+    messageRow.media_storage_path = "org1/conv1/msg1.jpg";
+    expect((await persistMessageMedia(eventRow())).status).toBe("skipped");
+    expect(uploadMock).toHaveBeenCalledTimes(1);
+    expect(rpcMock).toHaveBeenCalledTimes(1);
   });
 
   it("pula mensagem já persistida (idempotência)", async () => {

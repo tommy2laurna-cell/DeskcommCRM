@@ -14,6 +14,7 @@ import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { digitosDeBusca } from "@/lib/channels/phone-variants";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import {
@@ -68,8 +69,15 @@ export async function GET(req: NextRequest): Promise<Response> {
     // termo com vírgula quebraria a expressão inteira em duas condições soltas.
     const termo = q.q.replace(/[%,()]/g, " ").trim();
     if (termo) {
+      // Lo guardado es E.164: un teléfono escrito con espacios, guiones o 15 se busca por dígitos.
+      const digitos = /^[\d\s()+.-]+$/.test(q.q) ? digitosDeBusca(q.q) : [];
       query = query.or(
-        `captured_name.ilike.%${termo}%,captured_phone.ilike.%${termo}%,captured_email.ilike.%${termo}%`,
+        [
+          `captured_name.ilike.%${termo}%`,
+          `captured_phone.ilike.%${termo}%`,
+          `captured_email.ilike.%${termo}%`,
+          ...digitos.map((d) => `captured_phone.ilike.%${d}%`),
+        ].join(","),
       );
     }
   }

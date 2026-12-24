@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
 
 import { podarArquivoDeWebhooks } from "@/lib/channels/retencao-do-arquivo";
