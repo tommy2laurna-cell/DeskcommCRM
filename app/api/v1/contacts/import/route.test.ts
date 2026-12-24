@@ -21,6 +21,7 @@ interface Resumo {
   total_linhas: number;
   imported: number;
   skipped_duplicates: number;
+  colunas_ignoradas: string[];
   errors: Array<{ linha: number; motivo: string }>;
 }
 
@@ -59,10 +60,10 @@ function banco(opcoes: {
   return { tentativas, rpc };
 }
 
-async function importar(linhas: string[]): Promise<Resumo> {
+async function importar(linhas: string[], cabecalho = "nome,telefone,email"): Promise<Resumo> {
   const form = new FormData();
   form.set("file", new File(
-    [["nome,telefone,email", ...linhas].join("\n")],
+    [[cabecalho, ...linhas].join("\n")],
     "contatos.csv",
     { type: "text/csv" },
   ));
@@ -106,7 +107,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     const db = banco();
     const resumo = await importar(linhas);
 
-    expect(resumo).toEqual({ total_linhas: 3, imported: 1, skipped_duplicates: 2, errors: [] });
+    expect(resumo).toEqual({ total_linhas: 3, imported: 1, skipped_duplicates: 2, colunas_ignoradas: [], errors: [] });
     expect(db.tentativas).toHaveLength(1);
     expect(db.tentativas[0]).toMatchObject({
       organization_id: ORG, created_by_user_id: USER, source: "import_csv",
@@ -121,6 +122,15 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     }));
   });
 
+  it.each([
+    { caso: "con filas importadas", telefone: PHONE, imported: 1 },
+    { caso: "sin ninguna fila válida", telefone: "abc", imported: 0 },
+  ])("informa las columnas que no usó $caso", async ({ telefone, imported }) => {
+    banco();
+    const resumo = await importar([`1,Ana,${telefone},cliente vieja`], "id,nombre,telefono,notas");
+    expect(resumo).toMatchObject({ imported, colunas_ignoradas: ["id", "notas"] });
+  });
+
   it("uma linha rejeitada pelo schema não impede a próxima com o mesmo telefone", async () => {
     const db = banco();
     const resumo = await importar([
@@ -129,7 +139,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     ]);
 
     expect(resumo).toEqual({
-      total_linhas: 2, imported: 1, skipped_duplicates: 0,
+      total_linhas: 2, imported: 1, skipped_duplicates: 0, colunas_ignoradas: [],
       errors: [{ linha: 2, motivo: expect.any(String) }],
     });
     expect(db.tentativas).toHaveLength(1);
@@ -142,7 +152,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     const resumo = await importar([`Primeira,${PHONE},`, `Segunda,${PHONE},`]);
 
     expect(resumo).toEqual({
-      total_linhas: 2, imported: 1, skipped_duplicates: 0,
+      total_linhas: 2, imported: 1, skipped_duplicates: 0, colunas_ignoradas: [],
       errors: [{ linha: 2, motivo: "Falha de gravação" }],
     });
     expect(db.tentativas).toHaveLength(2);
@@ -159,7 +169,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
       `Nova,${PHONE},nova@example.com`,
     ]);
 
-    expect(resumo).toEqual({ total_linhas: 2, imported: 1, skipped_duplicates: 1, errors: [] });
+    expect(resumo).toEqual({ total_linhas: 2, imported: 1, skipped_duplicates: 1, colunas_ignoradas: [], errors: [] });
     expect(db.tentativas).toHaveLength(1);
     expect(db.tentativas[0]).toMatchObject({ name: "Nova", email: "nova@example.com" });
   });
@@ -168,7 +178,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     const db = banco({ existentes: [{ phone_number: PHONE }] });
     const resumo = await importar([`Ana,${PHONE},`, `Ana,${PHONE},`]);
 
-    expect(resumo).toEqual({ total_linhas: 2, imported: 0, skipped_duplicates: 2, errors: [] });
+    expect(resumo).toEqual({ total_linhas: 2, imported: 0, skipped_duplicates: 2, colunas_ignoradas: [], errors: [] });
     expect(db.tentativas).toHaveLength(0);
     expect(db.rpc).not.toHaveBeenCalled();
   });
@@ -177,7 +187,7 @@ describe("POST /api/v1/contacts/import — desfecho por linha", () => {
     const db = banco({ falhas: [{ code: "23505", message: "Conflito" }, null] });
     const resumo = await importar([`Ana,${PHONE},`, "Bia,+5521999998888,"]);
 
-    expect(resumo).toEqual({ total_linhas: 2, imported: 1, skipped_duplicates: 1, errors: [] });
+    expect(resumo).toEqual({ total_linhas: 2, imported: 1, skipped_duplicates: 1, colunas_ignoradas: [], errors: [] });
     expect(db.tentativas).toHaveLength(2);
     expect(db.rpc).toHaveBeenCalledTimes(1);
   });

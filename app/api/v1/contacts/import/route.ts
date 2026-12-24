@@ -51,6 +51,7 @@ interface ImportSummary {
   total_linhas: number;
   imported: number;
   skipped_duplicates: number;
+  colunas_ignoradas: string[];
   errors: LinhaErro[];
 }
 
@@ -163,6 +164,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       total_linhas: dataRows.length,
       imported: 0,
       skipped_duplicates: 0,
+      colunas_ignoradas: mapeado.ignoradas,
       errors,
     };
     return ok(resumo, { requestId });
@@ -304,6 +306,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     total_linhas: dataRows.length,
     imported,
     skipped_duplicates: skippedDuplicates,
+    colunas_ignoradas: mapeado.ignoradas,
     errors,
   };
   return ok(resumo, { requestId });
