@@ -14,7 +14,7 @@ const raiz = new URL("../../../", import.meta.url).pathname.replace(/^\/([A-Za-z
 const arg = (n, def) => { const i = process.argv.indexOf(`--${n}`); return i >= 0 ? process.argv[i + 1] : def; };
 const flag = (n) => process.argv.includes(`--${n}`);
 
-const SALIDA = arg("salida", join(homedir(), "OneDrive/Escritorio/_turno-noche/capturas/antes/conectado"));
+const SALIDA = arg("salida", join(tmpdir(), "demo-conectado", "capturas"));
 const PUERTO_APP = Number(arg("puerto-app", 3100));
 const PUERTO_DB = Number(arg("puerto-db", 54321));
 const ORGS_A_CAPTURAR = arg("orgs", "nautica").split(",").map((s) => ORGS.find((o) => o.slug.startsWith(s)) ?? (() => { throw new Error(`org desconocida: ${s}`); })());

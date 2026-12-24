@@ -30,7 +30,7 @@ export interface ModeloDoCatalogo {
 }
 
 /**
- * Decisión de Tomi (24/12/2026): con OpenRouter el agente arranca en DeepSeek V4.1 Flash. Solo existe en ese catálogo,
+ * Decisión de LRN (24/12/2026): con OpenRouter el agente arranca en DeepSeek V4.1 Flash. Solo existe en ese catálogo,
  * así que con Anthropic, OpenAI o Google no cambia nada. Tiene que tener precio en `agent-engine/edge/llm/pricing.ts`:
  * sin precio, el tope de gasto en modo «bloquear» no corta.
  */

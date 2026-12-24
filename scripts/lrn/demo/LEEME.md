@@ -34,7 +34,7 @@ node scripts/lrn/demo/capturas.mjs
 Hace, en este orden: levanta el Supabase falso → levanta `next dev` → abre Chromium (el `chromium_headless_shell-*` más nuevo que haya en
 `~/AppData/Local/ms-playwright`, no descarga nada) → entra con una sesión ficticia → captura → **apaga todo** (el Chromium, `next dev` y el falso).
 
-Salida por defecto: `~/OneDrive/Escritorio/_turno-noche/capturas/antes/conectado/<pantalla>-<oscuro|claro>-<1440|390>.png`.
+Salida por defecto: `%TEMP%\demo-conectado\capturas\<pantalla>-<oscuro|claro>-<1440|390>.png`.
 El informe por captura (HTTP, ruta final, título, pantalla de error, avisos de desarrollo) queda en `%TEMP%\demo-conectado\informe.json`;
 los logs, en `%TEMP%\demo-conectado\{supabase-falso.log,next-dev.log}`.
 
