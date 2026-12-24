@@ -107,13 +107,15 @@ async function upsertSocialContact(
   const existente = await buscar();
   if (existente) return existente;
 
+  // La columna `social_identity` la genera Postgres a partir de esta clave: nunca se escribe directo.
+  const metadata = { social_identity: identity, social_username: msg.social?.username ?? null };
   const { data, error } = await admin
     .from("contacts")
     .insert({
       organization_id: organizationId,
       source: msg.platform,
       display_name: msg.identity.displayName ?? msg.social?.username ?? null,
-      source_metadata: { social_identity: identity, social_username: msg.social?.username ?? null },
+      source_metadata: metadata,
     })
     .select("id")
     .maybeSingle();
