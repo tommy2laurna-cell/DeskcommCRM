@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -17,6 +18,7 @@ vi.mock("@/lib/escalacao/atendimento-manual", () => ({ pausarIaPorAtendimentoMan
 vi.mock("@/lib/audit", () => ({ audit: vi.fn(async () => {}) }));
 vi.mock("@/lib/logger", () => ({ logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() } }));
 
+import { handleInboundWebhook } from "@/lib/channels/inbound";
 import { aplicarEdicaoZernio, ingestZernioInbound } from "@/lib/channels/zernio/ingest";
 
 type Linha = Record<string, unknown>;
@@ -220,6 +222,25 @@ describe.each([
     expect(updates).not.toContain("contacts");
   });
 
+  it("o status não altera um WhatsApp com o mesmo id externo", async () => {
+    const id = "mesmo-id";
+    banco.messages.push({ organization_id: "org-1", channel_session_id: "s-wa", external_id: id, status: "sent" });
+    await ingerir(sessao, { ...dm(rede, { platformMessageId: id }), event: "message.read" });
+    expect(banco.messages[0]!.status).toBe("sent");
+  });
+
+  it.each(["outra", null])("não grava para conta %s, mesmo com assinatura válida", async (conta) => {
+    const rawBody = JSON.stringify({ ...dm(rede), account: { accountId: conta } });
+    const secret = "apenas-ficticio-para-teste";
+    const headers = new Headers({ "x-zernio-signature": createHmac("sha256", secret).update(rawBody).digest("hex") });
+    const r = await handleInboundWebhook(admin, {
+      session: { id: sessao, organization_id: "org-1", provider: "zernio", platform: rede, account_id: "propria" },
+      rawBody, headers, secret,
+    });
+    expect(r).toMatchObject({ ok: true, body: { status: "ignored" } });
+    expect([banco.contacts.length, banco.messages.length]).toEqual([1, 0]);
+  });
+
   it("sessão de outra plataforma ignora", async () => {
     for (const outra of ["s-wa", rede === "instagram" ? "s-fb" : "s-ig", "nao-existe"]) {
       expect(await ingerir(outra, dm(rede))).toEqual({ status: "ignored", reason: "evento_sem_interesse" });
@@ -275,6 +296,23 @@ describe("DM editada ou apagada", () => {
 });
 
 describe("controle: WhatsApp segue igual", () => {
+  it("uma thread de rede social não vira destino de WhatsApp", async () => {
+    banco.conversations.push({
+      id: "rede", organization_id: "org-1", contact_id: "social",
+      channel_session_id: "s-ig", provider_conversation_id: "thread-wa",
+    });
+    const r = await ingerir("s-wa", {
+      event: "message.received",
+      message: {
+        conversationId: "thread-wa", platform: "whatsapp", platformMessageId: "wamid.2",
+        direction: "incoming", text: "hola", sender: { phoneNumber: "+5491100000000" },
+      },
+    });
+    expect(r.status).toBe("ingested");
+    expect(r.conversationId).not.toBe("rede");
+    expect(banco.messages[0]!.contact_id).toBe("contato-wa");
+  });
+
   it("1 despacho de IA e a fila de follow-up acelerada", async () => {
     await ingerir("s-wa", {
       event: "message.received",

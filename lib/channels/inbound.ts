@@ -27,6 +27,7 @@ import {
   saudeDoEvento,
 } from "./zernio/avisos";
 import { aplicarEdicaoZernio, ingestZernioInbound } from "./zernio/ingest";
+import { ehRedeSocial } from "./rede-social";
 import { lerEnvelopeZernio } from "./zernio/envelope";
 import { parseZernioEdicao, verifyZernioSignature } from "./zernio/webhook";
 import type { ChannelProvider } from "./types";
@@ -34,11 +35,15 @@ import type { ChannelProvider } from "./types";
 /** Curto demais para ser segredo — placeholder ou lixo de decrypt. */
 const MIN_SECRET_LEN = 16;
 
+export const INBOUND_ACCOUNT_COLUMNS = "platform, account_id:zernio_account_id";
+
 export interface InboundWebhookInput {
   session: {
     id: string;
     organization_id: string;
     provider: string;
+    platform?: string;
+    account_id?: string | null;
     /** Como o operador chama esta conexão. Entra no título do aviso: com dois
      *  números ligados, "WhatsApp fora do ar" não diz QUAL. */
     display_name?: string | null;
@@ -129,6 +134,15 @@ async function zernioInbound(
     };
   }
   const payload = leitura.envelope;
+  // A assinatura identifica o emissor, não a conta. Nunca aceitar uma DM de
+  // outra conta, nem editar uma mensagem ou atualizar a saúde pelo token errado.
+  if (ehRedeSocial(input.session.platform) || ehRedeSocial(payload.message?.platform)) {
+    const contas = [payload.account?.accountId, payload.account?.id, payload.accountId]
+      .filter((id) => id != null);
+    if (!input.session.account_id || !contas.length || contas.some((id) => id !== input.session.account_id)) {
+      return { ok: true, body: { status: "ignored", reason: "conta_nao_corresponde" } };
+    }
+  }
 
   // ─── O que a plataforma decide sozinha ───────────────────────────────────
   //
