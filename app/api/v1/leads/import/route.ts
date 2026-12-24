@@ -131,10 +131,12 @@ export async function POST(req: NextRequest): Promise<Response> {
   if ("erro" in lido) {
     return fail("validation_failed", lido.erro, 422, { requestId });
   }
-  if (lido.leads.length > CSV_MAX_DATA_ROWS) {
+  // Una fila que entró con aviso está en las dos listas: se cuenta una vez.
+  const totalLinhas = new Set([...lido.leads, ...lido.erros].map((l) => l.linha)).size;
+  if (totalLinhas > CSV_MAX_DATA_ROWS) {
     return fail(
       "validation_failed",
-      `${t("A planilha tem")} ${lido.leads.length} ${t("linhas; o limite é")} ${CSV_MAX_DATA_ROWS} ${t("por importação.")}`,
+      `${t("A planilha tem")} ${totalLinhas} ${t("linhas; o limite é")} ${CSV_MAX_DATA_ROWS} ${t("por importação.")}`,
       422,
       { requestId },
     );
@@ -177,8 +179,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const resumo: ResumoDaImportacao = {
-    // Una fila que entró con aviso está en las dos listas: se cuenta una vez.
-    total_linhas: new Set([...lido.leads, ...lido.erros].map((l) => l.linha)).size,
+    total_linhas: totalLinhas,
     criados: 0,
     contatos_criados: 0,
     erros: [...lido.erros],

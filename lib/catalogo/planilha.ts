@@ -117,7 +117,7 @@ export interface ResultadoDaLeitura {
 /** "12", "12 un", "1.200" e "3,00" são inteiros; "1,5", "-3" e "abc" não: `null`, sem adivinhar. */
 function lerQuantidade(texto: string): number | null {
   if (texto === "") return 0;
-  const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,]0{1,2})?(?:\s*[^\d\s.,].*)?$/.exec(texto);
+  const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,]0{1,2})?(?:\s+[^\d\s.,].*)?$/.exec(texto);
   return m ? Number(m[1]!.replace(/\./g, "")) : null;
 }
 

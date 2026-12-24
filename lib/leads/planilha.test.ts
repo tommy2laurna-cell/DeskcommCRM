@@ -98,10 +98,10 @@ describe("oportunidades exportadas por el CRM Base", () => {
     expect(lido.colunasIgnoradas).toEqual(["id", "contacto_id", "etapa", "monto_centavos"]);
   });
 
-  it("un correo sin arroba no desaparece callado: la oportunidad entra y se avisa", () => {
-    const lido = lerPlanilhaDeLeads("titulo;correo\nWeb;ana\n");
+  it.each(["ana", "ana@", "@ejemplo.com"])("el correo ilegible «%s» no se guarda ni desaparece callado", (correo) => {
+    const lido = lerPlanilhaDeLeads(`titulo;correo\nWeb;${correo}\n`);
     if ("erro" in lido) throw new Error(lido.erro);
     expect(lido.leads[0]).toMatchObject({ title: "Web", email: null });
-    expect(lido.erros).toEqual([{ linha: 2, motivo: expect.stringContaining('"ana"') }]);
+    expect(lido.erros).toEqual([{ linha: 2, motivo: expect.stringContaining(`"${correo}"`) }]);
   });
 });

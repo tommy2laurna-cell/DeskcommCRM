@@ -7626,7 +7626,7 @@ export const DICIONARIO: Traducoes = {
   "atualizados": { es: "actualizados" },
   "linhas na planilha": { es: "líneas en la planilla" },
   "Não usei estas colunas:": { es: "No usé estas columnas:" },
-  "Linhas que não entraram:": { es: "Líneas que no entraron:" },
+  "Linhas para revisar:": { es: "Líneas para revisar:" },
   "…e mais": { es: "…y más" },
   "Código": { es: "Código" },
   "Preço de venda": { es: "Precio de venta" },

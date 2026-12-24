@@ -198,7 +198,7 @@ export function lerPlanilhaDeLeads(
     }
 
     const emailTexto = valor("email");
-    const email = emailTexto.includes("@") ? emailTexto : null;
+    const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTexto) ? emailTexto : null;
     if (emailTexto !== "" && email === null) {
       // Mesmo trato do telefone: a linha entra, e o que ficou de fora se avisa.
       erros.push({

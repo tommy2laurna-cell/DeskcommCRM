@@ -399,6 +399,15 @@ describe("POST /api/v1/leads/import", () => {
     expect(altas[1]!.currency).toBeUndefined(); // vale la de la organización
   });
 
+  it("501 filas con error también pasan el tope de 500", async () => {
+    sessao("agent");
+    fazerSupabase(null);
+    const { POST } = await import("@/app/api/v1/leads/import/route");
+    const res = await POST(pedido("nome,valor\n" + "Ana,abc\n".repeat(501)));
+    expect(res.status).toBe(422);
+    expect(createLeadHandler).not.toHaveBeenCalled();
+  });
+
   it("viewer não importa", async () => {
     sessao("viewer");
     fazerSupabase(null);

@@ -155,7 +155,7 @@ describe("lerPlanilha — encabezados en español", () => {
     expect([r.produtos[0]!.quantidade, r.erros.length]).toEqual([n, 0]);
   });
 
-  it.each(["1,5", "-3", "abc"])("cantidad «%s» no se adivina: entra con 0 y se avisa", (celda) => {
+  it.each(["1,5", "-3", "abc", "12abc"])("cantidad «%s» no se adivina: entra con 0 y se avisa", (celda) => {
     const r = lerPlanilha(`Nombre;Precio;Stock\nMate;1500,00;${celda}`);
     if ("erro" in r) throw new Error(r.erro);
     expect(r.produtos[0]!.quantidade).toBe(0);
