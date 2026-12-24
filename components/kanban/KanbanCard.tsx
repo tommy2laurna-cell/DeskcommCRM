@@ -3,6 +3,7 @@ import { Draggable } from "@hello-pangea/dnd";
 import type { MouseEvent } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
+import { formatCentsCorto, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
 import { resolveCardState, stageAgeLabel, type CardInput } from "@/lib/kanban/card-state";
 import { KanbanCardActions } from "./KanbanCardActions";
@@ -49,28 +50,12 @@ interface KanbanCardProps {
   onOpen?: (leadId: string) => void;
 }
 
-function formatBRL(cents: number | null, currency: string | null): string | null {
-  if (cents == null) return null;
-  const code = currency ?? "BRL";
-  try {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: code,
-      maximumFractionDigits: 0,
-    }).format(cents / 100);
-  } catch {
-    return `${(cents / 100).toFixed(2)} ${code}`;
-  }
-}
-
 /**
- * O card do Kanban — orçamento FIXO: 5 elementos, 3 faixas, altura constante.
+ * O card do Kanban — 5 elementos em até 3 faixas.
  *
- * As alturas são reservadas em vez de derivadas do conteúdo: título sempre
- * ocupa 2 linhas, valor sempre ocupa a sua linha (com "—" quando não há valor),
- * e a faixa do agente existe mesmo vazia. É isso que faz o board continuar
- * legível quando score, próxima ação e alerta chegarem — o card não cresce com
- * dados, ele TROCA de estado.
+ * Já não se reserva altura para o que não está: o título ocupa 1 ou 2 linhas
+ * conforme o texto, e a faixa do agente só existe quando há algo (proposta,
+ * esfriando, score). O valor mantém a sua linha (com "—" quando não há valor).
  *
  * Cor só aparece na borda esquerda, e só quando o estado pede (Lei C).
  */
@@ -87,7 +72,7 @@ export function KanbanCard({
   onOpen,
 }: KanbanCardProps) {
   const t = useT();
-  const value = formatBRL(card.valueCents, card.currency);
+  const value = card.valueCents == null ? null : formatCentsCorto(card.valueCents, card.currency ?? MOEDA_PADRAO);
   const state = resolveCardState(card, t);
   const age = stageAgeLabel(card.hoursInStage, t);
 
@@ -147,7 +132,7 @@ export function KanbanCard({
           title={card.tags.length > 0 ? `Tags: ${card.tags.join(", ")}` : undefined}
           className={cn(
             "group relative overflow-hidden rounded-md border border-border bg-surface",
-            "py-2.5 pl-3 pr-3 shadow-xs transition-colors",
+            "px-4 py-2.5 shadow-xs transition-colors",
             "hover:border-border-strong",
             snapshot.isDragging && "rotate-1 shadow-md ring-1 ring-accent/40",
             isSelected && "ring-2 ring-accent",
@@ -181,13 +166,9 @@ export function KanbanCard({
           {/* ① identidade — altura FIXA de 2 linhas, com ou sem texto longo. */}
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-1 items-start gap-1.5">
-              {/* A largura é SEMPRE reservada (`h-4 w-4` num wrapper que não
-                  some), só a tinta é condicional: o card tem orçamento fixo de
-                  altura e largura, e uma caixa que aparece no hover EMPURRANDO
-                  o título faria o quadro inteiro tremer com o mouse. Some por
-                  opacidade, nunca por `hidden`. `focus:opacity-100` no próprio
-                  input: uma caixa invisível e tabulável seria armadilha de
-                  teclado. */}
+              {/* La casilla NO reserva lugar con el mouse: aparece superpuesta al pasar o enfocar (ver las clases). Antes se
+                  reservaba `h-4 w-4` para que no temblara el título, y quedaba una sangría vacía en cada tarjeta.
+                  `focus:opacity-100`: una casilla invisible y tabulable sería trampa de teclado. */}
               <input
                 type="checkbox"
                 checked={Boolean(isSelected)}
@@ -204,9 +185,11 @@ export function KanbanCard({
                 className={cn(
                   "mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
                   "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
-                  isSelected || isSelecting
-                    ? "opacity-100"
-                    : "opacity-0 group-hover:opacity-100",
+                  // Con mouse, y sin selección viva, la casilla NO reserva lugar: se superpone al margen izquierdo de la
+                  // tarjeta solo al pasar el mouse o enfocar. Con selección viva (o en el toque, donde no hay hover) va en
+                  // el flujo y siempre visible: ahí todas las tarjetas cambian a la vez, así que nada tiembla.
+                  !(isSelected || isSelecting) &&
+                    "[@media(hover:hover)]:absolute [@media(hover:hover)]:left-0.5 [@media(hover:hover)]:top-3 [@media(hover:hover)]:z-10 [@media(hover:hover)]:h-3.5 [@media(hover:hover)]:w-3.5 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100",
                 )}
               />
               {card.canonicalTag && (
@@ -226,7 +209,7 @@ export function KanbanCard({
                   acessibilidade; deixar só onKeyDown daria uma ação que existe
                   e NÃO É DESCOBERTA por leitor de tela. O título como button
                   atende mouse, teclado e leitor sem desfazer a decisão antiga. */}
-              <h3 className="line-clamp-2 h-10 text-sm font-medium leading-5 text-text">
+              <h3 className="line-clamp-2 text-sm font-medium leading-5 text-text">
                 <button
                   type="button"
                   onClick={(e) => {
@@ -247,7 +230,7 @@ export function KanbanCard({
           </div>
 
           {/* ② valor — altura reservada mesmo sem valor, senão o card encolhe. */}
-          <div className="mt-1 flex h-5 items-center justify-between gap-2">
+          <div className="mt-1 flex min-h-5 items-center justify-between gap-2">
             <p
               className={cn(
                 "text-xs font-medium leading-5 tabular-nums",
@@ -260,6 +243,7 @@ export function KanbanCard({
           </div>
 
           {/* ③ a linha do agente — um slot, três estados, nunca três blocos. */}
+          {state.slot.type !== "idle" && (
           <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o
@@ -297,6 +281,7 @@ export function KanbanCard({
               />
             )}
           </div>
+          )}
 
           {/* A última mensagem, com atalho para o inbox. Fica ANTES do rodapé
               de dono/tempo porque é conteúdo do negócio, não metadado do card —

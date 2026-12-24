@@ -1,6 +1,6 @@
 // Demo local del CRM contra un Supabase FALSO (en memoria, solo 127.0.0.1) + capturas con Playwright.
 //   node scripts/lrn/demo/capturas.mjs [--salida <carpeta>] [--orgs nautica,estetica,ferreteria]
-//                                      [--solo <fragmento-de-ruta>] [--rapido] [--reusar] [--mantener]
+//                                      [--tema <archivo.json>] [--solo <fragmento-de-ruta>] [--rapido] [--reusar] [--mantener]
 // Levanta: (1) Supabase falso :54321, (2) `next dev` :3100. Al terminar los apaga. No lee archivos de entorno.
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, mkdirSync, writeFileSync, readdirSync, existsSync, openSync } from "node:fs";
@@ -19,6 +19,8 @@ const PUERTO_APP = Number(arg("puerto-app", 3100));
 const PUERTO_DB = Number(arg("puerto-db", 54321));
 const ORGS_A_CAPTURAR = arg("orgs", "nautica").split(",").map((s) => ORGS.find((o) => o.slug.startsWith(s)) ?? (() => { throw new Error(`org desconocida: ${s}`); })());
 const SOLO = arg("solo", "");
+const ARCHIVO_TEMA = arg("tema", "");
+const TEMA_ORG = ARCHIVO_TEMA ? JSON.parse(readFileSync(ARCHIVO_TEMA, "utf8")) : null;
 const BASE = `http://127.0.0.1:${PUERTO_APP}`;
 const RAPIDO = flag("rapido"); // solo 1440 oscuro: para iterar
 const VIEWPORTS = RAPIDO ? [{ ancho: 1440, alto: 900 }] : [{ ancho: 1440, alto: 900 }, { ancho: 390, alto: 844 }];
@@ -108,7 +110,7 @@ process.on("SIGINT", async () => { await apagar(); process.exit(130); });
 
 const informe = [];
 try {
-  db = await iniciarServidor({ puerto: PUERTO_DB, raiz, log: logDb });
+  db = await iniciarServidor({ puerto: PUERTO_DB, raiz, log: logDb, tema: TEMA_ORG });
   console.log(`[demo] Supabase falso en 127.0.0.1:${PUERTO_DB}`);
 
   const logApp = join(dirTmp, "next-dev.log");
@@ -165,7 +167,24 @@ try {
           });
           // Falla real = la pantalla cayó al error boundary de la app.
           reg.errorDev = await pag.evaluate(() => (/Algo salió mal|Application error|Internal Server Error/.test(document.body.innerText) ? document.body.innerText.slice(0, 200) : null));
-          await pag.addStyleTag({ content: "nextjs-portal{display:none!important}" });
+          // Desbordes: la página no puede scrollear de costado (una tabla con scroll propio es válida).
+          reg.desborde = await pag.evaluate(() => {
+            const d = document.documentElement;
+            return d.scrollWidth > window.innerWidth ? `${d.scrollWidth}>${window.innerWidth}` : null;
+          });
+          // Texto visible con letras que el español no usa (ç ã õ): portugués que se coló sin traducir.
+          reg.posiblePortugues = await pag.evaluate(() => {
+            const vistos = new Set();
+            const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+            for (let n = w.nextNode(); n; n = w.nextNode()) {
+              const e = n.parentElement;
+              if (!e || ["SCRIPT", "STYLE", "NEXTJS-PORTAL"].includes(e.tagName) || !e.getClientRects().length) continue;
+              const tx = (n.textContent ?? "").trim();
+              if (/[çãõ]/i.test(tx)) vistos.add(tx.slice(0, 80));
+            }
+            return [...vistos].slice(0, 15);
+          });
+          await pag.addStyleTag({ content: "nextjs-portal{display:none!important} .tsqd-parent-container,.tsqd-open-btn-container,[class*='tsqd-']{display:none!important}" });
           await pag.screenshot({ path: join(SALIDA, archivo) });
         } catch (e) {
           reg.fallo = String(e.message ?? e).split("\n")[0];
@@ -174,7 +193,7 @@ try {
         reg.erroresConsola = errores.length;
         reg.ms = Date.now() - t0;
         informe.push(reg);
-        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.fallo ? " " + reg.fallo : ""}`);
+        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.fallo ? " " + reg.fallo : ""}`);
       }
       await ctx.close();
     }

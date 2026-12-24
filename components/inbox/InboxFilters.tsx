@@ -186,7 +186,7 @@ export function InboxFilters({ value, onChange }: Props) {
     <div className="border-b border-border bg-background">
       <div className="space-y-2 px-3 pt-3 pb-2">
         <div className="flex items-center gap-2">
-          <div className="relative min-w-0 flex-1">
+          <div className="relative min-w-0 w-full flex-1">
             <MagnifyingGlass
               size={15}
               weight="regular"
@@ -207,18 +207,19 @@ export function InboxFilters({ value, onChange }: Props) {
               aria-label={t("Buscar conversas")}
             />
           </div>
-          {/* Botão pressionável em vez de Switch: o filtro vive na mesma linha
-              da busca, e o Switch com rótulo pedia uma linha inteira só para
-              si numa coluna de 280px. */}
+        </div>
+        {/* A busca ocupa a linha inteira (antes dividia 280px com dois botões e ficava aplastada). Os dois filtros
+            rápidos vão numa linha própria, como botões pressionáveis em vez de Switch. */}
+        <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors [@media(pointer:coarse)]:h-11",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.onlyUnread
-                ? "border-accent bg-accent text-accent-foreground"
+                ? "border-accent/50 bg-accent-soft text-accent"
                 : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
             )}
           >
@@ -230,10 +231,10 @@ export function InboxFilters({ value, onChange }: Props) {
             data-testid="filtro-sin-responder"
             onClick={() => onChange({ ...value, sinResponder: !value.sinResponder })}
             className={cn(
-              "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
+              "h-8 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors [@media(pointer:coarse)]:h-11",
               "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               value.sinResponder
-                ? "border-accent bg-accent text-accent-foreground"
+                ? "border-accent/50 bg-accent-soft text-accent"
                 : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
             )}
           >
@@ -313,9 +314,9 @@ export function InboxFilters({ value, onChange }: Props) {
       <Tabs
         value={value.tab}
         onValueChange={(v) => onChange({ ...value, tab: v as InboxTab })}
-        className="px-3"
+        className="px-2"
       >
-        <TabsList className="h-auto w-full justify-between gap-2 rounded-none bg-transparent p-0 [scrollbar-width:none]">
+        <TabsList className="h-auto w-full justify-start gap-2.5 rounded-none bg-transparent p-0 [scrollbar-width:none]">
           {tabs.map((tab) => {
             const meta = INBOX_TABS.find((t) => t.value === tab)!;
             const count = countFor[tab];
@@ -323,7 +324,9 @@ export function InboxFilters({ value, onChange }: Props) {
               <TabsTrigger
                 key={tab}
                 value={tab}
-                className="-mb-px shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
+                // Las pestañas filtran la lista: no hay panel propio al que apuntar (aria-controls huérfano).
+                aria-controls={undefined}
+                className="-mb-px shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-[11px] font-medium text-text-muted [@media(pointer:coarse)]:min-h-11 data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none"
               >
                 {t(meta.label)}
                 {typeof count === "number" && count > 0 && (

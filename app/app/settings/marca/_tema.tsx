@@ -29,6 +29,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { derivarTema, variablesDeVista, type Correccion, type SalidaDelTema } from "@/lib/branding/tema/derivar";
 import {
   aObjeto,
@@ -60,8 +61,10 @@ interface Props {
   readonly semillaDaPilha: string | null;
 }
 
-const SELECT =
-  "flex h-10 w-full rounded-sm border border-border bg-bg px-3 py-2 text-sm text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500";
+const RANGO =
+  "h-1.5 w-full cursor-pointer appearance-none rounded-full bg-border-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 " +
+  "[&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-bg [&::-webkit-slider-thumb]:bg-accent " +
+  "[&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-bg [&::-moz-range-thumb]:bg-accent";
 
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "O tema tem campos fora do formato esperado.",
@@ -72,7 +75,7 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   nao_gravou: "A alteração não chegou ao banco — nada foi mudado. Tente de novo.",
 };
 
-/** Un grupo de opciones cerradas: radios nativos (teclado y lector de pantalla gratis). */
+/** Un grupo de opciones cerradas: control segmentado sobre radios nativos ocultos (teclado y lector de pantalla gratis). */
 function Opciones<T extends string>({
   nombre,
   leyenda,
@@ -89,15 +92,33 @@ function Opciones<T extends string>({
   return (
     <fieldset className="space-y-1.5">
       <legend className="text-sm font-medium text-text">{leyenda}</legend>
-      <div className="flex flex-wrap gap-x-4 gap-y-1.5">
+      <div className="flex flex-wrap gap-1 rounded-md border border-border bg-bg p-1">
         {opciones.map(([v, rotulo]) => (
-          <label key={v} className="flex cursor-pointer items-center gap-2 text-sm text-text-muted">
-            <input type="radio" name={nombre} value={v} checked={valor === v} onChange={() => onChange(v)} className="h-4 w-4 accent-[var(--color-accent)]" />
-            {rotulo}
+          <label key={v} className="relative min-w-0 flex-1 cursor-pointer">
+            <input type="radio" name={nombre} value={v} checked={valor === v} onChange={() => onChange(v)} className="peer sr-only" />
+            <span className="flex min-h-8 items-center justify-center rounded-sm px-2.5 text-center text-sm text-text-muted transition-colors duration-150 hover:text-text peer-checked:bg-accent-soft peer-checked:font-medium peer-checked:text-accent peer-focus-visible:ring-2 peer-focus-visible:ring-accent-500">
+              {rotulo}
+            </span>
           </label>
         ))}
       </div>
     </fieldset>
+  );
+}
+
+/** Lista de fuentes con el desplegable del producto (no el nativo del navegador). */
+function ElegirFuente({ id, valor, onChange }: { id: string; valor: Fuente; onChange: (f: Fuente) => void }) {
+  return (
+    <Select value={valor} onValueChange={(v) => onChange(v as Fuente)}>
+      <SelectTrigger id={id} className="h-10">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {FUENTES.map((f) => (
+          <SelectItem key={f} value={f}>{TIPOGRAFIAS[f].nombre}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
   );
 }
 
@@ -275,8 +296,6 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
     toast.success(t("Tema importado. Confira a prévia e salve."));
   }
 
-  const FUENTE_ROTULO = (f: Fuente) => TIPOGRAFIAS[f].nombre;
-
   return (
     <section className="max-w-6xl space-y-4" aria-labelledby="titulo-tema">
       <div>
@@ -316,7 +335,7 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
 
           <div className="space-y-2">
             <Label htmlFor="tema_matiz">{t("Matiz dos cinzas")}: {borrador.colores.grises.matiz}°</Label>
-            <input id="tema_matiz" type="range" min={0} max={359} step={1} value={borrador.colores.grises.matiz} onChange={(e) => poner((b) => ({ ...b, colores: { ...b.colores, grises: { ...b.colores.grises, matiz: Number(e.target.value) } } }))} className="w-full accent-[var(--color-accent)]" />
+            <input id="tema_matiz" type="range" min={0} max={359} step={1} value={borrador.colores.grises.matiz} onChange={(e) => poner((b) => ({ ...b, colores: { ...b.colores, grises: { ...b.colores.grises, matiz: Number(e.target.value) } } }))} className={RANGO} />
           </div>
           <Opciones<Tinte> nombre="tema_tinte" leyenda={t("Tinta dos cinzas")} valor={borrador.colores.grises.tinte} opciones={[["nulo", t("Nenhuma")], ["leve", t("Leve")], ["medio", t("Média")], ["fuerte", t("Forte")]]} onChange={(v) => poner((b) => ({ ...b, colores: { ...b.colores, grises: { ...b.colores.grises, tinte: v } } }))} />
 
@@ -337,15 +356,11 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <Label htmlFor="tema_titulos">{t("Fonte dos títulos")}</Label>
-              <select id="tema_titulos" className={SELECT} value={borrador.tipografia.titulos} onChange={(e) => poner((b) => ({ ...b, tipografia: { ...b.tipografia, titulos: e.target.value as Fuente } }))}>
-                {FUENTES.map((f) => <option key={f} value={f}>{FUENTE_ROTULO(f)}</option>)}
-              </select>
+              <ElegirFuente id="tema_titulos" valor={borrador.tipografia.titulos} onChange={(f) => poner((b) => ({ ...b, tipografia: { ...b.tipografia, titulos: f } }))} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="tema_texto">{t("Fonte do texto")}</Label>
-              <select id="tema_texto" className={SELECT} value={borrador.tipografia.texto} onChange={(e) => poner((b) => ({ ...b, tipografia: { ...b.tipografia, texto: e.target.value as Fuente } }))}>
-                {FUENTES.map((f) => <option key={f} value={f}>{FUENTE_ROTULO(f)}</option>)}
-              </select>
+              <ElegirFuente id="tema_texto" valor={borrador.tipografia.texto} onChange={(f) => poner((b) => ({ ...b, tipografia: { ...b.tipografia, texto: f } }))} />
             </div>
           </div>
           <Opciones<Tamano> nombre="tema_tamano" leyenda={t("Tamanho do texto")} valor={borrador.tipografia.tamano} opciones={[["chico", t("Pequeno")], ["normal", t("Normal")], ["grande", t("Grande")]]} onChange={(v) => poner((b) => ({ ...b, tipografia: { ...b.tipografia, tamano: v } }))} />
@@ -353,10 +368,11 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
           <Opciones<Forma> nombre="tema_forma" leyenda={t("Forma dos cantos")} valor={borrador.forma} opciones={[["recta", t("Reta")], ["suave", t("Suave")], ["redonda", t("Redonda")]]} onChange={(v) => poner((b) => ({ ...b, forma: v }))} />
           <Opciones<Densidad> nombre="tema_densidad" leyenda={t("Densidade")} valor={borrador.densidad} opciones={[["compacta", t("Compacta")], ["normal", t("Normal")], ["amplia", t("Ampla")]]} onChange={(v) => poner((b) => ({ ...b, densidad: v }))} />
           <Opciones<Superficie> nombre="tema_superficie" leyenda={t("Superfície")} valor={borrador.superficie} opciones={[["vidrio", t("Vidro")], ["solida", t("Sólida")], ["contorno", t("Contorno")]]} onChange={(v) => poner((b) => ({ ...b, superficie: v }))} />
+          <Opciones<Modo> nombre="tema_modo" leyenda={t("Começa no modo")} valor={borrador.modo} opciones={[["oscuro", t("Modo escuro")], ["claro", t("Modo claro")]]} onChange={(v) => poner((b) => ({ ...b, modo: v }))} />
           <Opciones<Fondo> nombre="tema_fondo" leyenda={t("Fundo")} valor={borrador.fondo} opciones={[["luces", t("Luzes")], ["liso", t("Liso")], ["trama", t("Trama")]]} onChange={(v) => poner((b) => ({ ...b, fondo: v }))} />
         </Card>
 
-        <div className="space-y-3">
+        <div className="space-y-3 lg:sticky lg:top-16 lg:self-start">
           <div className="grid gap-3 xl:grid-cols-2">
             <VistaPrevia tema={borrador} salida={salida} modo="oscuro" />
             <VistaPrevia tema={borrador} salida={salida} modo="claro" />

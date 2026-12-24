@@ -7,6 +7,7 @@ import { UsageFilters, type UsageFiltersAgent } from "@/components/ai/UsageFilte
 import { UsageChart } from "@/components/ai/UsageChart";
 import { formatCentsUSD } from "@/lib/money";
 import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 interface Props {
   agents: UsageFiltersAgent[];
@@ -64,6 +65,7 @@ function ChartSkeletons() {
 
 export function UsageDashboardClient({ agents, initial }: Props) {
   const t = useT();
+  const tagDoIdioma = useTagDeIdioma();
   const searchParams = useSearchParams();
 
   const filters: AiUsageFilters = {
@@ -99,7 +101,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             />
             <StatCard
               label={t("Passaram para uma pessoa")}
-              value={`${(q.data.totals.handoff_rate * 100).toFixed(2)}%`}
+              value={`${(q.data.totals.handoff_rate * 100).toLocaleString(tagDoIdioma, { maximumFractionDigits: 1 })} %`}
               hint={t("quanto mais alto, mais a IA precisou de ajuda")}
             />
             {/*

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { ArrowRight, CaretDoubleLeft, CaretDoubleRight, CaretDown, Gear } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
@@ -67,6 +67,29 @@ export function SidebarContent({
       // Storage bloqueado (aba privada) — fica tudo aberto, que é o padrão.
     }
   }, []);
+  // Sombra de borde en el menú cuando hay más para desplazar (antes «Ver todo en Análisis» quedaba cortado sin aviso).
+  const navRef = useRef<HTMLElement>(null);
+  const [desborde, setDesborde] = useState({ arriba: false, abajo: false });
+  const medirDesborde = useCallback(() => {
+    const el = navRef.current;
+    if (!el) return;
+    const arriba = el.scrollTop > 2;
+    const abajo = el.scrollTop + el.clientHeight < el.scrollHeight - 2;
+    setDesborde((d) => (d.arriba === arriba && d.abajo === abajo ? d : { arriba, abajo }));
+  }, []);
+  useEffect(() => {
+    const el = navRef.current;
+    if (!el) return;
+    medirDesborde();
+    const ro = new ResizeObserver(medirDesborde);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [medirDesborde, gruposFechados, collapsed]);
+  const sombraDelMenu = [
+    desborde.arriba && "inset 0 10px 8px -8px color-mix(in srgb, var(--color-text) 28%, transparent)",
+    desborde.abajo && "inset 0 -10px 8px -8px color-mix(in srgb, var(--color-text) 28%, transparent)",
+  ].filter(Boolean).join(", ");
+
   function toggleGrupo(id: string) {
     setGruposFechados((prev) => {
       const next = new Set(prev);
@@ -119,7 +142,7 @@ export function SidebarContent({
     <>
       <div
         className={cn(
-          "flex h-14 items-center border-b px-4",
+          "flex h-12 items-center border-b px-4",
           collapsed ? "justify-center" : "justify-start",
         )}
       >
@@ -214,7 +237,13 @@ export function SidebarContent({
         o PR: cada linha custa 32px (28px de altura + 4px de `space-y-1`), e
         trocar N destinos do menu por um único link de hub devolve (N-1)×32px.
       */}
-      <nav className="flex-1 space-y-2 overflow-y-auto p-2" aria-label={t("Navegação principal")}>
+      <nav
+        ref={navRef}
+        onScroll={medirDesborde}
+        style={sombraDelMenu ? { boxShadow: sombraDelMenu } : undefined}
+        className="flex-1 space-y-2 overflow-y-auto p-2 transition-shadow duration-150"
+        aria-label={t("Navegação principal")}
+      >
         {grupos.map(({ group, items }) => {
           const tituloId = `nav-grupo-${group.id}`;
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
@@ -266,7 +295,7 @@ export function SidebarContent({
                           className={cn(
                             "relative flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
                             isActive
-                              ? "bg-accent text-accent-foreground"
+                              ? "bg-accent-soft font-medium text-accent"
                               : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                             collapsed && "justify-center px-2",
                           )}
@@ -292,7 +321,7 @@ export function SidebarContent({
                         className={cn(
                           "flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
                           pathname === group.hub.href
-                            ? "bg-accent text-accent-foreground"
+                            ? "bg-accent-soft font-medium text-accent"
                             : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
                           collapsed && "justify-center px-2",
                         )}
@@ -318,7 +347,7 @@ export function SidebarContent({
             className={cn(
               "mb-1 flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
               pathname.startsWith(rodape.href)
-                ? "bg-accent text-accent-foreground"
+                ? "bg-accent-soft font-medium text-accent"
                 : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
               collapsed && "justify-center px-2",
             )}

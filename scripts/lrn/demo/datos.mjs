@@ -150,7 +150,7 @@ function construir(org, idx) {
   const lista = id("lista", 1);
   add("smart_lists", { id: lista, organization_id: O, name: "Clientes recientes", filters: { tags: ["cliente"] }, created_by_user_id: USUARIO.id, created_at: iso(-20), updated_at: iso(-2) });
   add("smart_lists", { id: id("lista", 2), organization_id: O, name: "Contactos nuevos", filters: { tags: ["nuevo"] }, created_by_user_id: USUARIO.id, created_at: iso(-15), updated_at: iso(-2) });
-  add("campaigns", { id: id("campana", 1), organization_id: O, name: "Novedades de fin de año", list_id: lista, channel_session_id: canalId, template_name: "novedades_fin_de_anio", template_language: "es", template_category: "MARKETING", template_values: {}, status: "draft", total_recipients: 4, total_sent: 0, total_excluded: 0, total_error: 0, created_by_user_id: USUARIO.id, created_at: iso(-2), updated_at: iso(-2) });
+  add("campaigns", { id: id("campana", 1), organization_id: O, name: "Novedades de fin de año", list_id: lista, channel_session_id: canalId, template_name: "novedades_fin_de_anio", template_language: "es", template_category: "MARKETING", template_values: {}, status: "borrador", total_recipients: 4, total_sent: 0, total_excluded: 0, total_error: 0, created_by_user_id: USUARIO.id, created_at: iso(-2), updated_at: iso(-2) });
 
   // agentes de IA
   const agente = id("agente", 1), version = id("agente-v", 1);

@@ -85,7 +85,7 @@ export function TarefasClient({ podeEditar }: { podeEditar: boolean }) {
             value={situacao}
             onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}
           >
-            <SelectTrigger className="h-9 w-[168px] text-xs">
+            <SelectTrigger className="h-9 w-[168px] text-xs" aria-label={t("Situação")}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -177,6 +177,7 @@ export function TarefasClient({ podeEditar }: { podeEditar: boolean }) {
           aoAlternarConcluida={alternarConcluida}
           aoEditar={abrirEdicao}
           aoApagar={(tarefa) => apagarTarefa(tarefa.id)}
+          aoCriar={() => abrirNova()}
         />
       )}
 

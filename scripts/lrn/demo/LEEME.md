@@ -48,6 +48,7 @@ oscuro y claro. El tema se fija con `localStorage["deskcomm-theme"]`.
 |---|---|
 | `--salida <carpeta>` | Dónde guardar los PNG. |
 | `--orgs nautica,estetica,ferreteria` | Negocios a capturar (por defecto solo `nautica`). Con más de uno, el archivo lleva el slug del negocio delante. |
+| `--tema <archivo.json>` | Pone ese tema (contrato de `TEMAS.md`) en `organizations.settings.branding.tema` de los negocios de prueba. |
 | `--solo <texto>` | Solo las pantallas cuya ruta o nombre contenga el texto (ojo: en Git Bash no empieces con `/`, que lo convierte en ruta de Windows). |
 | `--rapido` | Solo 1440 oscuro (para iterar). |
 | `--sin-extras` | Sin las pantallas de detalle. |

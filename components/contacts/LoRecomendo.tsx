@@ -38,7 +38,7 @@ export function LoRecomendo({ contactId, podeEditar }: { contactId: string; pode
   const ref = q.data?.data.referred_by ?? null;
   return (
     <div>
-      <dt className="text-xs uppercase text-muted-foreground">{t("Quem indicou")}</dt>
+      <dt className="text-xs text-muted-foreground">{t("Quem indicou")}</dt>
       <dd className="mt-1 flex flex-wrap items-center gap-2">
         <span>{ref ? ref.nombre || "—" : "—"}</span>
         {podeEditar && (

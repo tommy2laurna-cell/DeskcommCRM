@@ -3,6 +3,8 @@ import { useCallback, useMemo, useState } from "react";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
 import { useT } from "@/hooks/i18n/useT";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/empty";
+import { Kanban } from "@phosphor-icons/react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useBoard } from "@/hooks/kanban/useBoard";
 import { useMoveCard } from "@/hooks/kanban/useMoveCard";
@@ -280,9 +282,12 @@ export function KanbanBoard({
 
   if (data.stages.length === 0) {
     return (
-      <Card className="m-4 p-6 text-sm text-text-muted">
-        {t("Nenhum lead nesta pipeline ainda.")}
-      </Card>
+      <EmptyState
+        icon={Kanban}
+        headline={t("Nenhum lead nesta pipeline ainda.")}
+        subcopy={t("Os leads aparecem aqui assim que alguém escreve ou você cria o primeiro.")}
+        primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
+      />
     );
   }
 
@@ -303,7 +308,7 @@ export function KanbanBoard({
             {ordenPorPuntaje ? t("Ordenado por puntaje") : t("Ordenar por puntaje")}
           </button>
         </div>
-      <div className="flex min-h-0 flex-1 gap-3 overflow-x-auto p-4">
+      <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-4 p-4 sm:snap-none">
         {data.stages.map((stage) => (
           <StageColumn
             key={stage.id}

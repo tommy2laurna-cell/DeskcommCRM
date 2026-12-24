@@ -11,6 +11,27 @@ import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
 import { FUENTE_OFICIAL_DE_TARIFAS, MENSAJE_SIN_TARIFA } from "@/lib/campaigns/costo";
 import { useT } from "@/lib/i18n/IdiomaProvider";
+import { EmptyState } from "@/components/empty";
+import { Megaphone } from "@/lib/ui/icons";
+
+/** El banco guarda el estado en una palabra técnica; la pantalla lo dice en cristiano. Lo desconocido se muestra tal cual. */
+const ESTADO_DE_CAMPANA: Record<string, string> = {
+  draft: "Rascunho",
+  borrador: "Rascunho",
+  confirmada: "Confirmada",
+  confirmed: "Confirmada",
+  enviando: "Enviando",
+  sending: "Enviando",
+  completada: "Concluída",
+  completed: "Concluída",
+  enviada: "Concluída",
+  sent: "Concluída",
+  cancelada: "Cancelada",
+  cancelled: "Cancelada",
+  canceled: "Cancelada",
+  fallida: "Com falha",
+  failed: "Com falha",
+};
 
 interface Campana {
   id: string;
@@ -39,6 +60,7 @@ export function CampanasClient({ isAdmin }: { isAdmin: boolean }) {
   const t = useT();
   const [campanas, setCampanas] = React.useState<Campana[]>([]);
   const [op, setOp] = React.useState<Opciones | null>(null);
+  const [formAbierto, setFormAbierto] = React.useState(false);
   const [nome, setNome] = React.useState("");
   const [lista, setLista] = React.useState("");
   const [sesion, setSesion] = React.useState("");
@@ -85,6 +107,7 @@ export function CampanasClient({ isAdmin }: { isAdmin: boolean }) {
         template_language: language,
       });
       setNome("");
+      setFormAbierto(false);
       await carregar();
     } catch (err) {
       showApiError(err);
@@ -130,9 +153,14 @@ export function CampanasClient({ isAdmin }: { isAdmin: boolean }) {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2" data-testid="campanas-root">
-      <div className="flex flex-col gap-6">
-        <form onSubmit={criar} className="flex flex-col gap-3 rounded-lg border p-4">
+    <div className="flex max-w-3xl flex-col gap-6" data-testid="campanas-root">
+      <div className="flex items-center justify-end gap-3">
+        {!formAbierto && (
+          <Button onClick={() => setFormAbierto(true)}>{t("Nova campanha")}</Button>
+        )}
+      </div>
+      {formAbierto && (
+        <form onSubmit={criar} className="flex max-w-xl flex-col gap-3 rounded-lg border p-4" aria-label={t("Nova campanha")}>
           <div>
             <Label htmlFor="camp-nome">{t("Nome da campanha")}</Label>
             <Input id="camp-nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
@@ -166,52 +194,27 @@ export function CampanasClient({ isAdmin }: { isAdmin: boolean }) {
               ))}
             </select>
           </div>
-          <Button type="submit">{t("Criar rascunho")}</Button>
+          <div className="flex gap-2">
+            <Button type="submit">{t("Criar rascunho")}</Button>
+            <Button type="button" variant="ghost" onClick={() => setFormAbierto(false)}>{t("Cancelar")}</Button>
+          </div>
         </form>
-
-        {isAdmin && (
-          <form onSubmit={guardarTarifa} className="flex flex-col gap-3 rounded-lg border p-4" data-testid="tarifa-form">
-            <strong>{t("Tarifa vigente da Meta")}</strong>
-            <p className="text-sm text-muted-foreground">
-              {t("Cada país tem a sua tarifa nas rate cards descarregáveis de")}{" "}
-              <a className="underline" href={FUENTE_OFICIAL_DE_TARIFAS} target="_blank" rel="noreferrer">
-                {FUENTE_OFICIAL_DE_TARIFAS}
-              </a>
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              <div>
-                <Label htmlFor="tf-mkt">{t("Preço por mensagem de marketing")}</Label>
-                <Input id="tf-mkt" type="number" step="any" min="0" value={tarifa.marketing} onChange={(e) => setTarifa({ ...tarifa, marketing: e.target.value })} required />
-              </div>
-              <div>
-                <Label htmlFor="tf-util">{t("Preço por mensagem de utilidade")}</Label>
-                <Input id="tf-util" type="number" step="any" min="0" value={tarifa.utility} onChange={(e) => setTarifa({ ...tarifa, utility: e.target.value })} required />
-              </div>
-              <div>
-                <Label htmlFor="tf-moneda">{t("Moeda (ex.: USD)")}</Label>
-                <Input id="tf-moneda" value={tarifa.moneda} onChange={(e) => setTarifa({ ...tarifa, moneda: e.target.value })} required />
-              </div>
-              <div>
-                <Label htmlFor="tf-desde">{t("Vigente desde")}</Label>
-                <Input id="tf-desde" type="date" value={tarifa.vigente_desde} onChange={(e) => setTarifa({ ...tarifa, vigente_desde: e.target.value })} required />
-              </div>
-            </div>
-            <div>
-              <Label htmlFor="tf-fuente">{t("Fonte (URL)")}</Label>
-              <Input id="tf-fuente" type="url" value={tarifa.fuente_url} onChange={(e) => setTarifa({ ...tarifa, fuente_url: e.target.value })} required />
-            </div>
-            <Button type="submit">{t("Guardar tarifa")}</Button>
-          </form>
-        )}
-      </div>
+      )}
 
       <div className="flex flex-col gap-3">
-        {campanas.length === 0 && <p className="text-sm text-muted-foreground">{t("Nenhuma campanha ainda.")}</p>}
+        {campanas.length === 0 && (
+          <EmptyState
+            icon={Megaphone}
+            headline="Nenhuma campanha ainda."
+            subcopy="Uma campanha manda uma mensagem aprovada pela Meta a uma lista de contatos."
+            primary={!formAbierto ? { label: t("Nova campanha"), onClick: () => setFormAbierto(true) } : undefined}
+          />
+        )}
         {campanas.map((c) => (
           <div key={c.id} className="rounded-lg border p-3" data-testid="campana-item">
             <div className="flex items-center justify-between gap-2">
               <strong>{c.name}</strong>
-              <span className="text-xs uppercase text-muted-foreground">{c.status}</span>
+              <span className="text-xs text-muted-foreground">{t(ESTADO_DE_CAMPANA[c.status] ?? c.status)}</span>
             </div>
             <p className="text-sm text-muted-foreground">
               {t("Enviadas")}: {c.total_sent} / {c.total_recipients} · {t("Excluídas")}: {c.total_excluded} · {t("Erros")}: {c.total_error}
@@ -255,6 +258,43 @@ export function CampanasClient({ isAdmin }: { isAdmin: boolean }) {
           </div>
         ))}
       </div>
+
+        {isAdmin && (
+          <details className="max-w-xl rounded-lg border p-4">
+            <summary className="cursor-pointer text-sm font-medium">{t("Tarifa vigente da Meta")}</summary>
+          <form onSubmit={guardarTarifa} className="mt-3 flex flex-col gap-3" data-testid="tarifa-form">
+            <p className="text-sm text-muted-foreground">
+              {t("Cada país tem a sua tarifa nas rate cards descarregáveis de")}{" "}
+              <a className="underline" href={FUENTE_OFICIAL_DE_TARIFAS} target="_blank" rel="noreferrer">
+                {FUENTE_OFICIAL_DE_TARIFAS}
+              </a>
+            </p>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <Label htmlFor="tf-mkt">{t("Preço por mensagem de marketing")}</Label>
+                <Input id="tf-mkt" type="number" step="any" min="0" value={tarifa.marketing} onChange={(e) => setTarifa({ ...tarifa, marketing: e.target.value })} required />
+              </div>
+              <div>
+                <Label htmlFor="tf-util">{t("Preço por mensagem de utilidade")}</Label>
+                <Input id="tf-util" type="number" step="any" min="0" value={tarifa.utility} onChange={(e) => setTarifa({ ...tarifa, utility: e.target.value })} required />
+              </div>
+              <div>
+                <Label htmlFor="tf-moneda">{t("Moeda (ex.: USD)")}</Label>
+                <Input id="tf-moneda" value={tarifa.moneda} onChange={(e) => setTarifa({ ...tarifa, moneda: e.target.value })} required />
+              </div>
+              <div>
+                <Label htmlFor="tf-desde">{t("Vigente desde")}</Label>
+                <Input id="tf-desde" type="date" value={tarifa.vigente_desde} onChange={(e) => setTarifa({ ...tarifa, vigente_desde: e.target.value })} required />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="tf-fuente">{t("Fonte (URL)")}</Label>
+              <Input id="tf-fuente" type="url" value={tarifa.fuente_url} onChange={(e) => setTarifa({ ...tarifa, fuente_url: e.target.value })} required />
+            </div>
+            <Button type="submit">{t("Guardar tarifa")}</Button>
+          </form>
+          </details>
+        )}
     </div>
   );
 }

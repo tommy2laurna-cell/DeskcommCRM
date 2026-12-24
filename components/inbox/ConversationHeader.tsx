@@ -3,9 +3,10 @@ import { useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { JanelaSelo } from "@/components/inbox/JanelaSelo";
-import { Phone, ArrowRight } from "@/lib/ui/icons";
+import { Phone, ArrowRight, DotsThree } from "@/lib/ui/icons";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useReleaseConversation } from "@/hooks/inbox/useReleaseConversation";
@@ -20,7 +21,7 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { OwnerBadge } from "@/components/kanban/OwnerBadge";
 import { comandoDaConversa, ROTULO_DO_MOTIVO } from "@/lib/inbox/comando-da-conversa";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
-import { SnoozeButton } from "@/components/inbox/SnoozeButton";
+import { SnoozeMenu } from "@/components/inbox/SnoozeButton";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
@@ -201,19 +202,22 @@ export function ConversationHeader({ conversation }: Props) {
         )}
       </div>
 
-      {/* `shrink-0` saiu daqui: era ele que impunha o piso de largura. Agora a
-          barra pode encolher e quebrar internamente, e os botões continuam
-          todos visíveis e clicáveis — só que em duas linhas quando preciso. */}
+      {/* `shrink-0` saiu daqui: era ele que impunha o piso de largura. Agora a barra pode encolher e quebrar.
+
+          UMA ação principal, até duas secundárias e o resto em «Mais» (antes eram sete botões iguais):
+            · sem dono        → principal «Assumir»; secundárias «Transferir» e «Fechar»
+            · com dono        → principal «Fechar»; secundária «Transferir»
+            · encerrada       → principal «Reabrir»
+          Nada some: «Mais» está sempre à vista e guarda Liberar, Lembrar, o interruptor do automático, Arquivar e Ver contato.
+          Os `data-testid` das ações do automático seguem os de antes: `escalacao-ciclo` os procura. */}
       <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-        {isOpen && (
+        {isOpen && !encerrada && (
           <Button
             size="sm"
             variant="default"
             disabled={claim.isPending}
-            // O rótulo NÃO muda (é contrato: `inbox-header-nao-trava` e o
-            // dicionário de espanhol o citam). O que faltava era a consequência
-            // dita: desde a 0173 assumir também para o atendimento automático, e
-            // um botão que muda duas coisas precisa anunciar as duas.
+            // O rótulo NÃO muda (é contrato: `inbox-header-nao-trava` e o dicionário de espanhol o citam). O que
+            // faltava era a consequência dita: desde a 0173 assumir também para o atendimento automático.
             title={t("Você passa a responder esta conversa e o atendimento automático para aqui.")}
             onClick={() =>
               claim.mutate({
@@ -225,40 +229,16 @@ export function ConversationHeader({ conversation }: Props) {
             {t("Assumir")}
           </Button>
         )}
-        {isMineAssigned && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={release.isPending}
-            onClick={() => release.mutate({ conversation_id: conversation.id })}
-          >
-            {t("Liberar")}
-          </Button>
-        )}
-        {/* O INTERRUPTOR. Um botão, dois rótulos, um slot.
-            Fica ANTES de transferir/fechar porque é a ação que a pessoa procura
-            quando terminou o que tinha para fazer aqui.
-
-            Dois botões lado a lado foi medido e recusado: a barra de ações já
-            estourou a caixa útil de 392px em 1280px uma vez (ver o comentário no
-            topo do JSX), e um botão a mais custa ~85px — o cabeçalho ganharia uma
-            segunda fileira justo na largura mais apertada. Os dois estados são
-            mutuamente exclusivos, então nunca precisam existir juntos.
-
-            O `data-testid` do lado de VOLTA é o mesmo de antes: `escalacao-ciclo`
-            o clica, e rótulo/testid visível é contrato. */}
+        {/* O INTERRUPTOR DE VOLTA fica À VISTA (secundária) sempre que há algo a devolver: saber quem responde e poder
+            devolver é o central desta tela. Mesmo `data-testid` de antes: `escalacao-ciclo` o clica. */}
         {podeDevolver && (
           <Button
             size="sm"
             variant="outline"
             disabled={retomar.isPending}
             data-testid="devolver-ao-automatico"
-            // O ALCANCE DA VOLTA NÃO É SEMPRE O MESMO, e a tela precisa dizer qual é.
-            //
-            // `devolverAtendimentoAoAgente` limpa `contacts.force_human`, que é do
-            // CLIENTE e não desta conversa: quando foi ela que travou, o clique
-            // religa o automático para TODAS as conversas daquela pessoa. Um botão
-            // que às vezes faz mais do que o nome promete precisa dizer quando.
+            // O ALCANCE DA VOLTA NÃO É SEMPRE O MESMO: `devolverAtendimentoAoAgente` limpa `contacts.force_human`, que é
+            // do CLIENTE — quando foi ele que travou, o clique religa o automático para TODAS as conversas dele.
             title={
               motivo === "contato_travado"
                 ? t("Religa o atendimento automático para este cliente — vale para todas as conversas dele.")
@@ -269,36 +249,15 @@ export function ConversationHeader({ conversation }: Props) {
             {retomar.isPending ? t("Devolvendo...") : t("Devolver ao automático")}
           </Button>
         )}
-        {podePausar && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={pausar.isPending}
-            data-testid="pausar-o-automatico"
-            // `podePausar` já exige dono != null, então este botão NUNCA aparece
-            // sem dono — prometer "você assume" aqui seria prometer o que a rota
-            // não faz: com dono, ela só cala, nunca rouba a conversa de quem a tem.
-            title={t("O atendimento automático para nesta conversa. O dono não muda.")}
-            onClick={() => pausar.mutate({ conversation_id: conversation.id })}
-          >
-            {pausar.isPending ? t("Pausando...") : t("Pausar o automático")}
-          </Button>
-        )}
         {!encerrada && (
           <Button size="sm" variant="outline" onClick={() => setReassignOpen(true)}>
             {t("Transferir")}
           </Button>
         )}
         {!encerrada && (
-          <SnoozeButton
-            conversationId={conversation.id}
-            snoozeUntil={conversation.snooze_until ?? null}
-          />
-        )}
-        {!encerrada && (
           <Button
             size="sm"
-            variant="outline"
+            variant={isOpen ? "outline" : "default"}
             disabled={close.isPending}
             onClick={() => {
               if (confirm(t("Fechar esta conversa?"))) {
@@ -309,66 +268,83 @@ export function ConversationHeader({ conversation }: Props) {
             {t("Fechar")}
           </Button>
         )}
-        {encerrada && <Button size="sm" variant="outline" disabled={reopen.isPending}
-          onClick={() => reopen.mutate({ conversation_id: conversation.id, expected_revision: conversation.service_revision })}>
-          {t("Reabrir")}
-        </Button>}
-        {/* ARQUIVAR (#923): tira da frente sem destruir.
-            A conversa já arquivada não mostra o botão — arquivar duas vezes não
-            é um gesto que exista, e o botão só reapareceria como um clique que
-            não muda nada. Fechada E resolvida mostram: são exatamente as que se
-            quer mandar para o arquivo depois de encerradas, e é o caminho que
-            faz a aba "Arquivadas" deixar de ser uma pasta morta.
-            A permissão é a mesma de fechar (a rota `/conversations/[id]` é
-            `requireSupportWrite`): quem pode encerrar, pode arquivar. */}
-        {status !== "archived" && (
+        {encerrada && (
           <Button
             size="sm"
-            variant="ghost"
-            disabled={arquivar.isPending}
-            onClick={() => {
-              // A confirmação precisa dizer o que ACONTECE, e o que acontece
-              // depende do estado. `fn_conversation_set_status` trata
-              // `archived` como terminal: encerra o atendimento (grava
-              // `service_closed_at`, incrementa a revisão) e, com isso, desfaz
-              // a pausa do automático. Um atendente que leia "arquivar = tirar
-              // da vista, volto depois" encerraria o atendimento sem saber — e
-              // o robô voltaria a responder no próximo "oi" do cliente.
-              const aviso = encerrada
-                ? t("Arquivar esta conversa?")
-                : t(
-                    "Arquivar encerra este atendimento e guarda a conversa no histórico. Se o cliente escrever de novo, ela volta. Arquivar?",
-                  );
-              if (confirm(aviso)) {
-                arquivar.mutate({
-                  conversation_id: conversation.id,
-                  expected_revision: conversation.service_revision,
-                });
-              }
-            }}
+            variant="default"
+            disabled={reopen.isPending}
+            onClick={() => reopen.mutate({ conversation_id: conversation.id, expected_revision: conversation.service_revision })}
           >
-            {arquivar.isPending ? t("Arquivando...") : t("Arquivar")}
+            {t("Reabrir")}
           </Button>
         )}
-        {/* `xl:hidden` porque a partir de 1280px o painel lateral de CRM entra
-            na tela — e ele já tem um "Ver contato", para o MESMO contato, a um
-            palmo de distância. Duas portas idênticas na mesma tela não são
-            redundância inofensiva: são a linha a mais que empurrava a barra de
-            ações para uma segunda fileira justo na largura mais apertada.
-            Medido: sem a duplicata, os botões voltam a caber em UMA linha em
-            1280px.
-
-            Abaixo de 1280 o painel não existe, e aí esta é a única porta para o
-            contato — por isso a condição é a mesma do painel, e não um valor
-            escolhido à parte. Não é esconder ação; é não repeti-la. */}
-        {c?.id && (
-          <Button asChild size="sm" variant="ghost" className="xl:hidden">
-            <Link href={`/app/contacts/${c.id}`} className="flex items-center gap-1">
-              {t("Ver contato")}
-              <ArrowRight size={12} weight="regular" aria-hidden />
-            </Link>
-          </Button>
-        )}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" variant="outline" className="gap-1" aria-label={t("Mais ações")}>
+              <DotsThree size={16} weight="bold" aria-hidden />
+              {t("Mais")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="min-w-56">
+            {isMineAssigned && (
+              <DropdownMenuItem disabled={release.isPending} onClick={() => release.mutate({ conversation_id: conversation.id })}>
+                {t("Liberar")}
+              </DropdownMenuItem>
+            )}
+            {podePausar && (
+              <DropdownMenuItem
+                disabled={pausar.isPending}
+                data-testid="pausar-o-automatico"
+                // `podePausar` já exige dono != null: com dono a rota só cala, nunca rouba a conversa de quem a tem.
+                title={t("O atendimento automático para nesta conversa. O dono não muda.")}
+                onClick={() => pausar.mutate({ conversation_id: conversation.id })}
+              >
+                {pausar.isPending ? t("Pausando...") : t("Pausar o automático")}
+              </DropdownMenuItem>
+            )}
+            {!encerrada && (
+              <SnoozeMenu
+                conversationId={conversation.id}
+                snoozeUntil={conversation.snooze_until ?? null}
+              />
+            )}
+            {/* ARQUIVAR (#923): tira da frente sem destruir. A conversa já arquivada não mostra o item. Fechada E
+                resolvida mostram: são as que se quer mandar ao arquivo depois de encerradas. A permissão é a mesma de
+                fechar (a rota `/conversations/[id]` é `requireSupportWrite`). */}
+            {status !== "archived" && (
+              <DropdownMenuItem
+                disabled={arquivar.isPending}
+                onClick={() => {
+                  // A confirmação diz o que ACONTECE, e isso depende do estado: `archived` é terminal — encerra o
+                  // atendimento (grava `service_closed_at`, incrementa a revisão) e desfaz a pausa do automático.
+                  const aviso = encerrada
+                    ? t("Arquivar esta conversa?")
+                    : t(
+                        "Arquivar encerra este atendimento e guarda a conversa no histórico. Se o cliente escrever de novo, ela volta. Arquivar?",
+                      );
+                  if (confirm(aviso)) {
+                    arquivar.mutate({
+                      conversation_id: conversation.id,
+                      expected_revision: conversation.service_revision,
+                    });
+                  }
+                }}
+              >
+                {arquivar.isPending ? t("Arquivando...") : t("Arquivar")}
+              </DropdownMenuItem>
+            )}
+            {/* `xl:hidden`: a partir de 1280px o painel de CRM entra na tela com o seu próprio «Ver contato» para o MESMO
+                contato. Abaixo de 1280 o painel não existe e esta é a única porta para o contato. */}
+            {c?.id && (
+              <DropdownMenuItem asChild className="xl:hidden">
+                <Link href={`/app/contacts/${c.id}`} className="flex items-center gap-1">
+                  {t("Ver contato")}
+                  <ArrowRight size={12} weight="regular" aria-hidden />
+                </Link>
+              </DropdownMenuItem>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
       <ReassignDialog
         conversationId={conversation.id}

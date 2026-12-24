@@ -114,13 +114,13 @@ export function FilterBar({ filters, onChange, leads }: FilterBarProps) {
   const tagLabel = filters.tag ?? t("Tag: todas");
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
+    <div className="flex items-center gap-2 overflow-x-auto pb-1 [&>*]:shrink-0">
       <Input
         type="search"
         placeholder={t("Buscar por título…")}
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
-        className="h-9 w-full sm:w-64"
+        className="h-9 w-56 sm:w-64"
       />
 
       <DropdownMenu>

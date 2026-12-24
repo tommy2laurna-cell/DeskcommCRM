@@ -20,6 +20,8 @@ import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { listarConexoesCaidas, type ConexaoCaida } from "@/lib/channels/health";
 import { VoiceCallProvider } from "@/components/voice/VoiceCallContext";
 import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
+import { temaDeSettings } from "@/lib/branding/tema/esquema";
+import { ModoInicialDelTema } from "./_modo-inicial";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await loadAuthUser();
@@ -53,6 +55,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let cssDaOrganizacao: string | null = null;
   /** `data-*` del contenedor de la organización (tema: superficie, fondo, rótulos). Vacío sin tema. */
   let atributosDaOrganizacao: Record<string, string> = {};
+  /** `modo` del tema: con cuál se empieza si la persona nunca eligió. `null` sin tema (rige el de siempre: oscuro). */
+  let modoInicial: "light" | "dark" | null = null;
 
   // EPIC-02: gate /app/* on completed onboarding.
   // EPIC-11: gate /app/* on org not being suspended (S-11.08).
@@ -141,6 +145,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     const saida = salidaDeLaMarcaDeLaOrganizacion(orgRow?.settings ?? null, marca);
     cssDaOrganizacao = saida.css;
     atributosDaOrganizacao = saida.attrs;
+    const temaDaOrg = temaDeSettings(orgRow?.settings ?? null);
+    if (temaDaOrg) modoInicial = temaDaOrg.modo === "claro" ? "light" : "dark";
 
     // Desce para o menu CAMPO A CAMPO, e só o campo que a organização definiu.
     // Sem a condição por campo, `marca.name` seria o nome da instalação (ou o
@@ -217,6 +223,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       */}
       <div data-marca-org="" className="contents" {...atributosDaOrganizacao}>
         <EstiloDaMarcaDaOrganizacao css={cssDaOrganizacao} />
+        {modoInicial ? <ModoInicialDelTema modo={modoInicial} /> : null}
         <ImpersonateBanner impersonating={impersonating} />
         <ConexaoCaidaBanner caidas={conexoesCaidas} />
         {needsMfaGate ? (

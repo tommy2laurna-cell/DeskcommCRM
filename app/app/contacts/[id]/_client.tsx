@@ -7,7 +7,6 @@ import { detallesDeOrigen } from "@/lib/captar/origen";
 import { useState } from "react";
 import { format } from "date-fns";
 import { ShieldCheck, PencilSimple } from "@/lib/ui/icons";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -26,9 +25,20 @@ import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { DialButton } from "@/components/voice/DialButton";
 import { LoRecomendo } from "@/components/contacts/LoRecomendo";
+import { OportunidadesDelContacto } from "@/components/contacts/OportunidadesDelContacto";
 
 interface Props {
   contactId: string;
+}
+
+/** Un dato de la ficha: rótulo chico en gris y el valor debajo. */
+function Dato({ rotulo, children, testId }: { rotulo: string; children: React.ReactNode; testId?: string }) {
+  return (
+    <div>
+      <dt className="text-xs text-muted-foreground">{rotulo}</dt>
+      <dd className="mt-0.5" data-testid={testId}>{children}</dd>
+    </div>
+  );
 }
 
 export function ContactDetailClient({ contactId }: Props) {
@@ -99,9 +109,10 @@ export function ContactDetailClient({ contactId }: Props) {
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             {contact.tags.map((t) => (
-              <Badge key={t} variant="neutral">
+              <span key={t} className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-text-subtle" aria-hidden />
                 {t}
-              </Badge>
+              </span>
             ))}
             {contact.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
             {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
@@ -118,12 +129,8 @@ export function ContactDetailClient({ contactId }: Props) {
         )}
       </header>
 
-      <ConversaNoDossie conversa={contact.conversa} />
-
-      {/* ANTES das abas, e não dentro de uma delas: é o único conteúdo desta
-          tela que PEDE uma ação. Enterrado numa aba, viraria pendência que só
-          quem já sabe que existe encontra — e a fila deixaria de ser fila.
-          Some sozinho quando não há nada aguardando. */}
+      {/* ANTES del resto, y no dentro de una pestaña: es el único contenido de esta pantalla que PIDE una acción. Enterrado
+          en una pestaña sería una pendencia que solo encuentra quien ya sabe que existe. Se va solo cuando no hay nada. */}
       {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
         <PropostasDeDado
           contactId={contactId}
@@ -132,90 +139,34 @@ export function ContactDetailClient({ contactId }: Props) {
         />
       )}
 
-      <Tabs defaultValue="overview">
-        <TabsList>
-          <TabsTrigger value="overview">{t("Visão geral")}</TabsTrigger>
-          <TabsTrigger value="timeline">Timeline</TabsTrigger>
-          {isAdmin && <TabsTrigger value="lgpd">LGPD</TabsTrigger>}
-        </TabsList>
-
-        <TabsContent value="overview" className="mt-4">
-          <Card className="p-4">
-            <dl className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Nome")}</dt>
-                <dd className="mt-1">{contact.name ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Nome")} · WhatsApp</dt>
-                <dd className="mt-1">{contact.display_name ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Email</dt>
-                <dd className="mt-1">{contact.email ?? "—"}</dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Telefone")}</dt>
-                <dd className="mt-1">
-                  {contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Origem")}</dt>
-                <dd className="mt-1">{contact.source}</dd>
-              </div>
+      {/* La ficha, en el orden en que se usa: datos y conversación a la izquierda con la línea de tiempo debajo;
+          las oportunidades a la derecha. Antes eran pestañas con media pantalla vacía. */}
+      <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="min-w-0 space-y-8">
+          <section aria-labelledby="ficha-datos">
+            <h2 id="ficha-datos" className="text-sm font-semibold text-text">{t("Dados")}</h2>
+            <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+              <Dato rotulo={t("Nome")}>{contact.name ?? "—"}</Dato>
+              <Dato rotulo={`${t("Nome")} · WhatsApp`}>{contact.display_name ?? "—"}</Dato>
+              <Dato rotulo="Email">{contact.email ?? "—"}</Dato>
+              <Dato rotulo={t("Telefone")}>{contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}</Dato>
+              <Dato rotulo={t("Origem")}>{contact.source}</Dato>
               {detallesDeOrigen(contact.source_metadata).map(([rotulo, valor]) => (
-                <div key={rotulo}>
-                  <dt className="text-xs uppercase text-muted-foreground">{t(rotulo)}</dt>
-                  <dd className="mt-1" data-testid={`origen-${rotulo}`}>{valor}</dd>
-                </div>
+                <Dato key={rotulo} rotulo={t(rotulo)} testId={`origen-${rotulo}`}>{valor}</Dato>
               ))}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Última atividade")}</dt>
-                <dd className="mt-1">
-                  {contact.last_activity_at
-                    ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", {
-                        locale: localeDaData,
-                      })
-                    : "—"}
-                </dd>
-              </div>
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">{t("Criado em")}</dt>
-                <dd className="mt-1">
-                  {format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}
-                </dd>
-              </div>
-              {/*
-                Escondido quando nulo, em vez de mostrar "—": aqui a ausência não
-                é dado faltando, é "ainda não é cliente". Um travessão nesta
-                linha leria como falha de cadastro. E escondido com a regra
-                "Clientes pela agenda" desligada: a data está congelada.
-              */}
+              <Dato rotulo={t("Última atividade")}>
+                {contact.last_activity_at
+                  ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })
+                  : "—"}
+              </Dato>
+              <Dato rotulo={t("Criado em")}>{format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}</Dato>
+              {/* Escondido quando nulo, em vez de «—»: aquí la ausencia no es dato faltante, es «todavía no es cliente».
+                  Y escondido con la regla «Clientes pela agenda» apagada: la fecha está congelada. */}
               {clientesLigado && contact.first_service_at && (
-                <div>
-                  <dt className="text-xs uppercase text-muted-foreground">
-                    {t("Cliente desde")}
-                  </dt>
-                  <dd className="mt-1">
-                    {format(new Date(contact.first_service_at), "dd/MM/yyyy", {
-                      locale: localeDaData,
-                    })}
-                  </dd>
-                </div>
+                <Dato rotulo={t("Cliente desde")}>
+                  {format(new Date(contact.first_service_at), "dd/MM/yyyy", { locale: localeDaData })}
+                </Dato>
               )}
-              <div>
-                <dt className="text-xs uppercase text-muted-foreground">Tags</dt>
-                <dd className="mt-1 flex flex-wrap gap-1">
-                  {contact.tags.length === 0
-                    ? "—"
-                    : contact.tags.map((t) => (
-                        <Badge key={t} variant="neutral">
-                          {t}
-                        </Badge>
-                      ))}
-                </dd>
-              </div>
               <LoRecomendo
                 contactId={contactId}
                 podeEditar={
@@ -225,40 +176,49 @@ export function ContactDetailClient({ contactId }: Props) {
                 }
               />
             </dl>
-          </Card>
-        </TabsContent>
+          </section>
 
-        <TabsContent value="timeline" className="mt-4">
-          <TimelineView contactId={contactId} />
-        </TabsContent>
+          <ConversaNoDossie conversa={contact.conversa} />
 
-        {isAdmin && (
-          <TabsContent value="lgpd" className="mt-4">
-            <Card className="space-y-4 p-4">
-              <div>
-                <h2 className="text-lg font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
-                <p className="mt-1 text-sm text-muted-foreground">
+          <section aria-labelledby="ficha-linea">
+            <h2 id="ficha-linea" className="mb-3 text-sm font-semibold text-text">{t("Linha do tempo")}</h2>
+            <TimelineView contactId={contactId} />
+          </section>
+        </div>
+
+        <aside className="min-w-0 space-y-8">
+          <section aria-labelledby="ficha-oportunidades">
+            <h2 id="ficha-oportunidades" className="mb-1 text-sm font-semibold text-text">{t("Oportunidades")}</h2>
+            <OportunidadesDelContacto contactId={contactId} />
+          </section>
+
+          {isAdmin && (
+            <details className="text-sm">
+              <summary className="cursor-pointer text-xs font-medium text-text-muted">LGPD</summary>
+              <div className="mt-3 space-y-3">
+                <h2 className="text-sm font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
+                <p className="text-sm text-muted-foreground">
                   {t(
                     "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",
                   )}
                 </p>
+                {contact.is_anonymized ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t("Este contato já foi anonimizado")}
+                    {contact.anonymized_at &&
+                      ` em ${format(new Date(contact.anonymized_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })}`}
+                    .
+                  </p>
+                ) : (
+                  <Button variant="destructive" onClick={() => setAnonOpen(true)}>
+                    {t("Anonimizar contato")}
+                  </Button>
+                )}
               </div>
-              {contact.is_anonymized ? (
-                <p className="text-sm text-muted-foreground">
-                  {t("Este contato já foi anonimizado")}
-                  {contact.anonymized_at &&
-                    ` em ${format(new Date(contact.anonymized_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })}`}
-                  .
-                </p>
-              ) : (
-                <Button variant="destructive" onClick={() => setAnonOpen(true)}>
-                  {t("Anonimizar contato")}
-                </Button>
-              )}
-            </Card>
-          </TabsContent>
-        )}
-      </Tabs>
+            </details>
+          )}
+        </aside>
+      </div>
 
       <EditContactDialog
         contact={contact}

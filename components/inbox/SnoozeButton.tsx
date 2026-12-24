@@ -5,6 +5,9 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Clock } from "@/lib/ui/icons";
@@ -66,5 +69,37 @@ export function SnoozeButton({ conversationId, snoozeUntil, disabled }: Props) {
         )}
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+/** «Lembrar» como submenú dentro de «Mais» del encabezado de la conversación (mismas opciones que `SnoozeButton`). */
+export function SnoozeMenu({ conversationId, snoozeUntil }: Pick<Props, "conversationId" | "snoozeUntil">) {
+  const t = useT();
+  const { snooze, cancel } = useSnoozeConversation();
+  const isActive = isSnoozeActive(snoozeUntil);
+  const isPending = snooze.isPending || cancel.isPending;
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger disabled={isPending}>
+        <Clock size={12} weight="regular" aria-hidden />
+        {isActive ? t("Lembrete ativo") : t("Lembrar")}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        {isActive ? (
+          <DropdownMenuItem onClick={() => cancel.mutate({ conversation_id: conversationId })}>
+            {t("Cancelar lembrete")}
+          </DropdownMenuItem>
+        ) : (
+          DURATIONS.map((d) => (
+            <DropdownMenuItem
+              key={d.hours}
+              onClick={() => snooze.mutate({ conversation_id: conversationId, duration_hours: d.hours })}
+            >
+              {t(d.label)}
+            </DropdownMenuItem>
+          ))
+        )}
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }

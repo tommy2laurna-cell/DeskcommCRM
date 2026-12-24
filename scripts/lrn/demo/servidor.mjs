@@ -43,8 +43,11 @@ function usuarioAuth() {
   };
 }
 
-export function iniciarServidor({ puerto = 54321, raiz, log = null } = {}) {
-  const motor = new Motor(cargarEsquema(raiz), crearDatos());
+export function iniciarServidor({ puerto = 54321, raiz, log = null, tema = null } = {}) {
+  const datos = crearDatos();
+  // `tema`: objeto del contrato de temas; va en organizations.settings.branding.tema de todos los negocios de prueba.
+  if (tema) for (const o of datos.organizations) o.settings = { ...o.settings, branding: { ...(o.settings?.branding ?? {}), tema } };
+  const motor = new Motor(cargarEsquema(raiz), datos);
   Object.assign(motor.rpc, rpcs(motor));
   Object.assign(motor.calc, calculados());
   const estado = { orgId: ORGS[0].id, reqs: 0 };
@@ -76,6 +79,11 @@ export function iniciarServidor({ puerto = 54321, raiz, log = null } = {}) {
       if (url.pathname === "/__demo/org" && req.method === "POST") {
         const { orgId } = JSON.parse(cuerpo);
         estado.orgId = orgId;
+        return json(200, { ok: true });
+      }
+      if (url.pathname === "/__demo/tema" && req.method === "POST") { // pone (u objeto vacío = saca) el tema en todos los negocios
+        const t = JSON.parse(cuerpo || "null");
+        for (const o of motor.db.organizations) { const { tema: _, ...resto } = o.settings?.branding ?? {}; o.settings = { ...o.settings, branding: t ? { ...resto, tema: t } : resto }; }
         return json(200, { ok: true });
       }
       if (url.pathname === "/__demo/resumen") {

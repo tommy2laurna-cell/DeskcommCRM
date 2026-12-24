@@ -198,6 +198,15 @@ export function formatCents(cents: number, moeda: string): string {
 }
 
 /**
+ * `formatCents` sin los ",00" cuando el monto es redondo: «$ 45.000» en vez de «$ 45.000,00». Es el único formato de monto
+ * del tablero del embudo (tarjeta y total de la columna).
+ */
+export function formatCentsCorto(cents: number, moeda: string): string {
+  const completo = formatCents(cents, moeda);
+  return (cents ?? 0) % 100 === 0 ? completo.replace(/[.,]00(?=\D*$)/, "") : completo;
+}
+
+/**
  * As moedas que o produto SERVE — e servir quer dizer três coisas juntas: o
  * seletor da organização a oferece, o schema a aceita, e `formatCents` sabe
  * escrevê-la na convenção de quem a usa.

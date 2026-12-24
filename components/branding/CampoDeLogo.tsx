@@ -272,8 +272,11 @@ export function CampoDeLogo({
               const arquivo = e.target.files?.[0];
               if (arquivo) void enviar(arquivo);
             }}
-            className="max-w-xs text-sm file:mr-3 file:cursor-pointer file:rounded-sm file:border file:border-border file:bg-surface-elevated file:px-3 file:py-1.5 file:text-sm"
+            className="sr-only"
           />
+          <Button type="button" variant="secondary" onClick={() => entrada.current?.click()} disabled={enviando}>
+            {logoGravado ? t("Trocar logo") : t("Escolher arquivo")}
+          </Button>
           {logoGravado ? (
             <Button type="button" variant="outline" onClick={() => void remover()} disabled={enviando}>
               {t("Remover")}
