@@ -80,13 +80,13 @@ describe("recorrido real del cron de recordatorios", () => {
     const res = await llamar();
     expect((await res.json()).data).toMatchObject({ examinados: 1, enviados: 1, pulados: 0 });
     expect(h.send).toHaveBeenCalledTimes(1);
-    const [, ctx, entrada] = h.send.mock.calls[0];
+    const [, ctx, entrada] = h.send.mock.calls[0]!;
     expect(ctx).toMatchObject({ organization_id: ORG_A, requestId: "agenda-reminder:ap-1" });
     expect(entrada).toMatchObject({ conversation_id: "conv-1", type: "text" });
     expect(entrada.body).toContain("Rosa");
     expect(entrada.body).toContain("Control de rutina");
     expect(entrada.body).toContain("09:30"); // 12:30 UTC en Buenos Aires
-    expect(db.tables.calendar_appointments[0]).toMatchObject({ reminder_sent_offsets_minutes: [60] });
+    expect(db.tables.calendar_appointments![0]).toMatchObject({ reminder_sent_offsets_minutes: [60] });
     expect(h.audit).toHaveBeenCalledTimes(1);
   });
 
@@ -125,7 +125,7 @@ describe("recorrido real del cron de recordatorios", () => {
     h.admin = db;
     expect((await (await llamar()).json()).data.motivos).toEqual({ fora_da_janela: 1 });
     expect(h.send).not.toHaveBeenCalled();
-    expect(db.tables.calendar_appointments[0].reminder_sent_offsets_minutes).toBeNull();
+    expect(db.tables.calendar_appointments![0]!.reminder_sent_offsets_minutes).toBeNull();
   });
 
   it("si el envío falla: queda como error y NO se sella (se reintenta)", async () => {
@@ -134,7 +134,7 @@ describe("recorrido real del cron de recordatorios", () => {
     h.admin = db;
     const res = await llamar();
     expect((await res.json()).data).toMatchObject({ enviados: 0, motivos: { erro_no_envio: 1 } });
-    expect(db.tables.calendar_appointments[0].reminder_sent_offsets_minutes).toBeNull();
+    expect(db.tables.calendar_appointments![0]!.reminder_sent_offsets_minutes).toBeNull();
     expect(h.audit).not.toHaveBeenCalled();
   });
 

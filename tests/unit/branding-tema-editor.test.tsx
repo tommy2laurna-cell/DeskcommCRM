@@ -11,7 +11,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-li
 const refreshMock = vi.fn();
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: refreshMock }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
-const accion = vi.fn(async (_tema: unknown): Promise<any> => ({ ok: true }));
+const accion = vi.fn(async (_tema: unknown): Promise<unknown> => ({ ok: true }));
 vi.mock("@/app/actions/settings/updateTemaDaOrganizacao", () => ({ updateTemaDaOrganizacao: (t: unknown) => accion(t) }));
 
 import { EditorDeTema } from "@/app/app/settings/marca/_tema";
@@ -72,7 +72,7 @@ describe("EditorDeTema", () => {
     expect(salvar.disabled).toBe(false);
     fireEvent.click(salvar);
     await waitFor(() => expect(accion).toHaveBeenCalledTimes(1));
-    const mandado = accion.mock.calls[0][0] as any;
+    const mandado = accion.mock.calls[0]![0];
     expect(mandado).toMatchObject({ formato: 1, nombre: "Astillero", forma: "suave", colores: { acento: "#0f5c73" }, logo: null });
     await waitFor(() => expect(refreshMock).toHaveBeenCalled());
   });
@@ -130,7 +130,7 @@ describe("EditorDeTema", () => {
     const entrada = document.querySelector('input[type="file"]') as HTMLInputElement;
     const subir = async (contenido: string) => {
       const f = new File([contenido], "tema.json", { type: "application/json" });
-      (f as any).text = async () => contenido;
+      Object.defineProperty(f, "text", { value: async () => contenido });
       fireEvent.change(entrada, { target: { files: [f] } });
     };
     await subir(JSON.stringify({ formato: 1, forma: "x", densidad: "y", colores: { acento: "rojo" } }));
@@ -149,8 +149,7 @@ describe("EditorDeTema", () => {
 
   it("Exportar descarga el JSON del esquema", () => {
     const crear = vi.fn(() => "blob:x");
-    (URL as any).createObjectURL = crear;
-    (URL as any).revokeObjectURL = vi.fn();
+    Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
     const clic = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
     montar(aObjeto({ ...defecto(), nombre: "Astillero Demo" }));
     fireEvent.click(screen.getByRole("button", { name: "Exportar" }));

@@ -188,6 +188,7 @@ describe("un valor malicioso no llega a la salida", () => {
   };
 
   it("en cada campo del tema: la importación lo rechaza y la lectura lo descarta", () => {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON suelto de prueba: se le meten formas inválidas a propósito
     const campos: [string, (t: Record<string, any>) => void][] = [
       ["modo", (t) => (t.modo = MALO)],
       ["acento", (t) => (t.colores.acento = MALO)],

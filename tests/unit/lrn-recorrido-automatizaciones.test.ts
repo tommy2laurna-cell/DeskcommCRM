@@ -98,14 +98,14 @@ describe("recorrido real de automatizaciones", () => {
       expect.stringContaining('"tags":["nuevo"]'),
       expect.stringContaining('"owner_user_id":"u1"'),
     ]);
-    expect(db.tables.crm_leads[0]).toMatchObject({ tags: ["nuevo"], owner_user_id: "u1" });
+    expect(db.tables.crm_leads![0]).toMatchObject({ tags: ["nuevo"], owner_user_id: "u1" });
     expect(db.tables.automation_rule_runs).toEqual([
       expect.objectContaining({
         organization_id: ORG_A, rule_id: "r1", event_id: "ev-1", status: "success",
         actions_result: [expect.objectContaining({ type: "add_tag", status: "success" }), expect.objectContaining({ type: "assign_owner", status: "success" })],
       }),
     ]);
-    expect(db.tables.automation_rules[0]).toMatchObject({ run_count: 1 });
+    expect(db.tables.automation_rules![0]).toMatchObject({ run_count: 1 });
     expect(audit).not.toHaveBeenCalled(); // el éxito no infla la auditoría
   });
 
@@ -114,7 +114,7 @@ describe("recorrido real de automatizaciones", () => {
     const r = await runAutomationForEvent(db.client, evento());
     expect(r).toMatchObject({ status: "ok", detail: "no_rules" });
     expect(db.tables.automation_rule_runs).toBeUndefined();
-    expect(db.tables.crm_leads[0]).toMatchObject({ tags: [] });
+    expect(db.tables.crm_leads![0]).toMatchObject({ tags: [] });
   });
 
   it("condición que no se cumple: no corre nada", async () => {
@@ -129,7 +129,7 @@ describe("recorrido real de automatizaciones", () => {
     const db = fakeDb(seedBase([regla({ organization_id: ORG_B, actions: ACCIONES })]));
     const r = await runAutomationForEvent(db.client, evento());
     expect(r).toMatchObject({ status: "ok", detail: "no_rules" });
-    expect(db.tables.crm_leads.map((l) => l.tags)).toEqual([[], []]);
+    expect(db.tables.crm_leads!.map((l) => l.tags)).toEqual([[], []]);
     expect(db.tables.automation_rule_runs).toBeUndefined();
   });
 
@@ -153,7 +153,7 @@ describe("recorrido real de automatizaciones", () => {
 
     // y si el motor igual se ejecutara de nuevo, la etiqueta (idempotente) no se repite
     await runAutomationForEvent(db.client, evento());
-    expect(db.tables.crm_leads[0].tags).toEqual(["nuevo"]);
+    expect(db.tables.crm_leads![0]!.tags).toEqual(["nuevo"]);
   });
 
   it("acción que falla queda registrada, las demás siguen y la corrida queda parcial con auditoría", async () => {
@@ -166,7 +166,7 @@ describe("recorrido real de automatizaciones", () => {
     ] })]));
     const r = await runAutomationForEvent(db.client, evento());
     expect(r.status).toBe("ok"); // el evento se consume igual: la falla queda en la corrida, no en el drain
-    const [run] = db.tables.automation_rule_runs;
+    const [run] = db.tables.automation_rule_runs! as [Row, ...Row[]];
     expect(run.status).toBe("partial");
     expect(run.actions_result).toEqual([
       expect.objectContaining({ type: "assign_owner", status: "failed", error: "invalid_owner" }),
@@ -174,15 +174,15 @@ describe("recorrido real de automatizaciones", () => {
       expect.objectContaining({ type: "no_existe", status: "failed", error: "unknown_action" }),
       expect.objectContaining({ type: "add_tag", status: "success" }),
     ]);
-    expect(db.tables.crm_leads[0]).toMatchObject({ tags: ["nuevo"] });
-    expect(db.tables.crm_leads[0]).not.toHaveProperty("owner_user_id");
+    expect(db.tables.crm_leads![0]).toMatchObject({ tags: ["nuevo"] });
+    expect(db.tables.crm_leads![0]).not.toHaveProperty("owner_user_id");
     expect(audit).toHaveBeenCalledWith(expect.objectContaining({ organizationId: ORG_A, metadata: expect.objectContaining({ status: "partial" }) }));
   });
 
   it("si todas las acciones fallan la corrida queda failed", async () => {
     const db = fakeDb(seedBase([regla({ actions: [{ type: "assign_owner", config: { user_id: "fantasma" } }] })]));
     await runAutomationForEvent(db.client, evento());
-    expect(db.tables.automation_rule_runs[0]).toMatchObject({
+    expect(db.tables.automation_rule_runs![0]).toMatchObject({
       status: "failed", actions_result: [expect.objectContaining({ error: "user_not_in_org" })],
     });
   });

@@ -21,13 +21,13 @@ function db() {
       queries.push({ sql, values });
       return { rows: [{ id: "call-1" }] };
     }),
-  } as never;
+  };
 }
 
 describe("recorrido real del agente con provider falso", () => {
   it("ejecuta el seam, obtiene texto y registra la llamada sin red", async () => {
     const database = db();
-    const r = await runModelCall(database, { budgetEnforcement: "off" }, {
+    const r = await runModelCall(database as never, { budgetEnforcement: "off" }, {
       tenantId: "org-a", messages: [{ role: "user", content: "Hola" }], purpose: "agent_turn",
     }, { registry: createFakeRegistry(undefined, { text: "Respuesta de prueba" }) });
     expect(r.result.text).toBe("Respuesta de prueba");
@@ -44,7 +44,7 @@ describe("recorrido real del agente con provider falso", () => {
       modelId: "modelo-prueba",
       doGenerate: async () => { throw error; },
     }) as never;
-    const r = runModelCall(database, { budgetEnforcement: "off" }, {
+    const r = runModelCall(database as never, { budgetEnforcement: "off" }, {
       tenantId: "org-a", messages: [{ role: "user", content: "Hola" }],
     }, { registry: { fake: factory } });
     await expect(r).rejects.toThrow("provider caído");

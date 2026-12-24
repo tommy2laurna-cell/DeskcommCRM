@@ -36,7 +36,7 @@ function cargarSW(clientes: Cliente[]) {
   // El SW usa event.waitUntil(promesa): lo capturamos para esperar a que termine.
   const disparar = async (tipo: string, evento: Record<string, unknown>) => {
     let pendiente: Promise<unknown> = Promise.resolve();
-    listeners[tipo]({ ...evento, waitUntil: (p: Promise<unknown>) => { pendiente = p; } });
+    listeners[tipo]!({ ...evento, waitUntil: (p: Promise<unknown>) => { pendiente = p; } });
     await pendiente;
   };
   return { disparar, showNotification, openWindow };

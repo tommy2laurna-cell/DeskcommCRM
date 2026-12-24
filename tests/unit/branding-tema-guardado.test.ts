@@ -9,9 +9,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  * el SQL real coincidan lo vigilan `tests/invariants/marca-*.test.ts`, que necesitan Postgres y NO corrieron.
  */
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- JSON suelto de prueba: se le meten formas inválidas a propósito
 type Settings = Record<string, any>;
 const bd = new Map<string, Settings>();
-const llamadas: { fn: string; args: any }[] = [];
+const llamadas: { fn: string; args: Settings }[] = [];
 
 /** Modelo de la 0158: `p_marca || {logo_path}`; `null` = limpiar (conserva el logo si hay). */
 function fnDefinirMarca(settings: Settings, pMarca: Record<string, unknown> | null): Settings {
@@ -75,7 +76,7 @@ describe("guardar el tema conserva nombre, color y logo (y las demás claves de 
     expect(a.branding).toMatchObject({ app_name: "Acme", accent_hex: "#2563eb", logo_path: `${ORG_A}/logo.png`, tema: TEMA });
     expect(a.visibility_mode).toBe("own");
     // y lo que se mandó NO lleva `logo_path`: la función SQL lo preserva sola
-    expect(llamadas[0].args.p_marca).not.toHaveProperty("logo_path");
+    expect(llamadas[0]!.args.p_marca).not.toHaveProperty("logo_path");
   });
 
   it("guardar nombre y color conserva el tema", async () => {
