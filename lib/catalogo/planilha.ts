@@ -22,13 +22,13 @@ import { precoParaCentavos } from "@/lib/schemas/produtos";
 
 /** Como cada coluna pode vir escrita. A primeira forma é a que a gente sugere. */
 const COLUNAS: Record<string, readonly string[]> = {
-  codigo: ["codigo", "código", "sku", "ref", "referencia", "referência", "cod"],
-  nome: ["nome", "produto", "descricao", "descrição", "titulo", "título", "item"],
-  preco: ["preco", "preço", "valor", "preco de venda", "preço de venda", "venda"],
-  custo: ["custo", "preco de custo", "preço de custo", "compra"],
+  codigo: ["codigo", "código", "sku", "ref", "referencia", "referência", "cod", "cod articulo"],
+  nome: ["nome", "produto", "descricao", "descrição", "titulo", "título", "item", "nombre", "producto", "descripcion"],
+  preco: ["preco", "preço", "valor", "preco de venda", "preço de venda", "venda", "precio", "precio de venta", "precio venta", "importe", "pvp"],
+  custo: ["custo", "preco de custo", "preço de custo", "compra", "costo", "precio de costo", "precio costo"],
   marca: ["marca", "fabricante"],
-  categoria: ["categoria", "tipo", "departamento"],
-  quantidade: ["quantidade", "estoque", "qtd", "qtde", "qty"],
+  categoria: ["categoria", "tipo", "departamento", "rubro"],
+  quantidade: ["quantidade", "estoque", "qtd", "qtde", "qty", "cantidad", "stock", "existencias"],
 };
 
 function normalizarCabecalho(texto: string): string {

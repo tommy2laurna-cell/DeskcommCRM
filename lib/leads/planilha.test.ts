@@ -69,3 +69,32 @@ describe("lerPlanilhaDeLeads — mensagens de erro passam por t()", () => {
     expect(resultado.erros[0]!.motivo).toBe('valor não reconhecido ("abc") — escreva assim: 1.200,00');
   });
 });
+
+describe("oportunidades exportadas por el CRM Base", () => {
+  it.each([
+    ["USD", "USD"], ["usd", "USD"], ["U$S", "USD"], ["R$", "BRL"], ["$", null], ["", null],
+  ])("moneda %j se lee como %j", (celda, esperada) => {
+    const lido = lerPlanilhaDeLeads(`titulo;monto;moneda\nWeb;1000,00;${celda}\n`);
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.erros).toEqual([]);
+    expect(lido.leads[0]).toMatchObject({ value_cents: 100000, currency: esperada });
+  });
+
+  it("una moneda que no se entiende rechaza la fila: no se guarda el monto en otra moneda", () => {
+    const lido = lerPlanilhaDeLeads("titulo;monto;moneda\nWeb;1000,00;dólares\nOtra;5,00;ARS\n");
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.leads.map((l) => l.title)).toEqual(["Otra"]);
+    expect(lido.erros).toEqual([{ linha: 2, motivo: expect.stringContaining('"dólares"') }]);
+  });
+
+  it("conserva título, contacto y monto, y avisa qué columnas no usa", () => {
+    const lido = lerPlanilhaDeLeads(
+      "\uFEFFid;contacto_id;contacto;titulo;etapa;monto;monto_centavos;moneda\r\n" +
+        "1;7;Ana Prueba;Web institucional;Propuesta;150000,50;15000050;ARS\r\n",
+    );
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.erros).toEqual([]);
+    expect(lido.leads[0]).toMatchObject({ title: "Web institucional", nome_do_contato: "Ana Prueba", value_cents: 15000050 });
+    expect(lido.colunasIgnoradas).toEqual(["id", "contacto_id", "etapa", "monto_centavos"]);
+  });
+});

@@ -244,6 +244,7 @@ export async function POST(req: NextRequest): Promise<Response> {
           description: linha.description,
           contact_id: contactId,
           value_cents: linha.value_cents,
+          currency: linha.currency ?? undefined,
           tags: linha.tags,
           source: linha.source,
         },
