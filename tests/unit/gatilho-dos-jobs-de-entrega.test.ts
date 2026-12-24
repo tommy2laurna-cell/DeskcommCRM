@@ -65,6 +65,12 @@ const DIR = join(process.cwd(), ".github/workflows");
  */
 const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string }> = {
   // --- a cadeia que leva o conserto até a VPS ---------------------------------
+  "importar-base.yml::importar-dos-veces": {
+    condicao: null,
+    efeito:
+      "Importador del CRM Base contra Postgres real (ensayo, corte a la mitad, aislamiento, efectos, " +
+      "segunda corrida). Sin él, la promesa de pasar los datos del cliente queda sin medir.",
+  },
   "seguir.yml::recetas": {
     condicao: null,
     efeito: "Journey de las recetas (prender, turno, reloj, envío); sin él el motor de recetas queda sin medir.",
