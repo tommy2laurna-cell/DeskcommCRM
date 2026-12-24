@@ -189,6 +189,12 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
   },
 
   // --- fora da cadeia de entrega ---------------------------------------------
+  "ensayo-instalacion.yml::ensayo": {
+    condicao: null,
+    efeito:
+      "Instala, reinicia, repite, actualiza y vuelve atrás con install.sh/update.sh en un Ubuntu limpio. " +
+      "Pulado, un kit que no instala llega al VPS del cliente.",
+  },
   "aislamiento.yml::aislamiento": {
     condicao: null,
     efeito:
