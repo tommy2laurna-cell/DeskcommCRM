@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 /**
  * A TRAVESSIA API → HOOK DA AGENDA — os NOMES dos campos, sob gate.
  *
