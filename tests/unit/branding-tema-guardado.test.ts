@@ -1,3 +1,5 @@
+import { isDeepStrictEqual } from "node:util";
+
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -41,9 +43,12 @@ vi.mock("@/lib/supabase/admin", () => ({
     from: () => ({
       select: () => ({ eq: (_c: string, id: string) => ({ maybeSingle: async () => ({ data: bd.has(id) ? { settings: bd.get(id) } : null, error: null }) }) }),
     }),
-    rpc: async (fn: string, args: { p_org: string; p_actor: string; p_marca: Record<string, unknown> | null }) => {
+    rpc: async (fn: string, args: { p_org: string; p_actor: string; p_marca: Record<string, unknown> | null; p_leido: unknown }) => {
       llamadas.push({ fn, args });
       if (!bd.has(args.p_org)) return { data: 0, error: null };
+      // Modelo de la 0303: lo que leyó la pantalla contra lo que hay ahora.
+      if (!isDeepStrictEqual(args.p_leido, brandingActual(bd.get(args.p_org))))
+        return { data: null, error: { code: "P0001", message: "marca_cambio_mientras_tanto" } };
       bd.set(args.p_org, fnDefinirMarca(bd.get(args.p_org)!, args.p_marca));
       return { data: 1, error: null };
     },
@@ -52,7 +57,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 
 import { updateMarcaDaOrganizacao } from "@/app/actions/settings/updateMarcaDaOrganizacao";
 import { updateTemaDaOrganizacao } from "@/app/actions/settings/updateTemaDaOrganizacao";
-import { marcaConNombreYColor, marcaConTema } from "@/lib/branding/tema/guardado";
+import { brandingActual, brandingLeido, marcaConNombreYColor, marcaConTema } from "@/lib/branding/tema/guardado";
 import { aObjeto, defecto } from "@/lib/branding/tema/esquema";
 import { salidaDeLaMarcaDeLaOrganizacion, resolverMarcaDaOrganizacao } from "@/lib/branding/organizacao";
 
@@ -67,6 +72,19 @@ beforeEach(() => {
   sesion = { userId: "u-admin", orgId: ORG_A, role: "admin" };
   bd.set(ORG_A, { visibility_mode: "own", branding: { app_name: "Acme", accent_hex: "#2563eb", logo_path: `${ORG_A}/logo.png` } });
   bd.set(ORG_B, { visibility_mode: "all", branding: { app_name: "Otra", accent_hex: "#dc2626" } });
+});
+
+describe("dos administradores a la vez", () => {
+  it("el segundo recibe el aviso y no pisa lo del primero, en las dos acciones", async () => {
+    const visto = brandingLeido(bd.get(ORG_A));
+    expect(await updateMarcaDaOrganizacao({ app_name: "Primera", accent_hex: null }, visto)).toEqual({ ok: true });
+    const antes = structuredClone(bd.get(ORG_A));
+    expect(await updateTemaDaOrganizacao(TEMA, visto)).toEqual({ ok: false, error: "branding_conflict" });
+    expect(await updateMarcaDaOrganizacao({ app_name: "Segunda", accent_hex: null }, visto)).toEqual({ ok: false, error: "branding_conflict" });
+    expect(await updateTemaDaOrganizacao(TEMA, "no es json")).toEqual({ ok: false, error: "branding_conflict" });
+    expect(bd.get(ORG_A)).toEqual(antes);
+    expect(await updateTemaDaOrganizacao(TEMA, brandingLeido(antes))).toEqual({ ok: true });
+  });
 });
 
 describe("guardar el tema conserva nombre, color y logo (y las demás claves de settings)", () => {

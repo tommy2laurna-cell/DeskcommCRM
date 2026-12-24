@@ -8435,6 +8435,10 @@ export type Database = {
         Args: { p_actor: string; p_marca: Json; p_org: string }
         Returns: number
       }
+      fn_definir_marca_si_no_cambio: {
+        Args: { p_actor: string; p_leido: Json; p_marca: Json; p_org: string }
+        Returns: number
+      }
       fn_encrypt_oauth: { Args: { plaintext: string }; Returns: string }
       fn_estampar_atribuicao_de_anuncio: {
         Args: { p_contact: string; p_metadata: Json; p_platform: string }
