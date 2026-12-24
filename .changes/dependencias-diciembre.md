@@ -1,6 +1,6 @@
 ---
 impacto: nada_mudou
-secao: seguranca
+secao: corrigido
 titulo: Duas dependências com aviso grave corrigidas
 ---
 
