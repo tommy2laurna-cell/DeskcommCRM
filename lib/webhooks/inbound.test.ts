@@ -60,6 +60,11 @@ describe("verifyInboundSignature", () => {
     expect(verifyInboundSignature(body, "abc", secret)).toBe(false));
 });
 
+it("formulario en español: nombre, teléfono y correo llegan a su campo", () => {
+  const m = mapInboundPayload({ Nombre: "Ana", "Teléfono": "11 5555-0101", Correo: "ana@ejemplo.test" });
+  expect(m).toMatchObject({ name: "Ana", phone: "+5491155550101", email: "ana@ejemplo.test", custom_fields: {} });
+});
+
 describe("normalizePhoneBR — Argentina (+54 9)", () => {
   // Todas as grafias de um mesmo celular de Buenos Aires.
   it.each([

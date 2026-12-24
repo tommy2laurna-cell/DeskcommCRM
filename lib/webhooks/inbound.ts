@@ -13,9 +13,9 @@ export interface FieldMap {
 }
 
 const DEFAULT_FIELD_MAP: Required<FieldMap> = {
-  name: ["name", "nome", "full_name", "fullname"],
-  phone: ["phone", "telefone", "whatsapp", "celular", "phone_number", "tel"],
-  email: ["email", "e-mail", "mail"],
+  name: ["name", "nome", "full_name", "fullname", "nombre", "nombre_completo", "nombre y apellido"],
+  phone: ["phone", "telefone", "whatsapp", "celular", "phone_number", "tel", "telefono", "teléfono", "movil", "móvil"],
+  email: ["email", "e-mail", "mail", "correo", "correo electronico", "correo electrónico"],
 };
 
 export interface MappedLead {
