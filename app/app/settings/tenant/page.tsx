@@ -53,7 +53,7 @@ export default async function TenantSettingsPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Organização", idioma)}</h1>
         <p className="text-sm text-muted-foreground">
-          {traduzir("Dados da empresa, retenção de mídia, DPO. Admin only.", idioma)}
+          {traduzir("Dados da empresa, retenção de arquivos e contato de privacidade. Só para administradores.", idioma)}
         </p>
       </header>
       {row && (

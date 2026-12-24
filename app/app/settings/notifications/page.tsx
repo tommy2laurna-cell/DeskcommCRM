@@ -58,7 +58,7 @@ export default async function NotificationsPage() {
       {pushPronto ? (
         <Card
           data-testid="push-status-pronto"
-          className="border-warning/40 bg-warning-bg p-4 text-sm"
+          className="max-w-3xl p-4 text-sm"
         >
           {t(
             "Email ainda não está disponível. In-app (toast) e Push (Chrome) já funcionam para as cinco categorias, inclusive com a aba fechada.",
@@ -67,11 +67,13 @@ export default async function NotificationsPage() {
       ) : (
         <Card
           data-testid="push-status-faltando-chaves"
-          className="border-warning/40 bg-warning-bg p-4 text-sm"
+          className="max-w-3xl border-warning/40 bg-warning-bg p-4 text-sm"
         >
           <p className="font-medium">
             {t("Nesta instalação, os avisos só aparecem com o site aberto.")}
           </p>
+          <details className="mt-2">
+          <summary className="cursor-pointer text-xs font-medium">{t("Como ativar também com o site fechado")}</summary>
           <p className="mt-2 text-muted-foreground">
             {/* ⚠️ Sem o nome do produto aqui, e não por estilo: a instalação é
                 white-label e `tests/unit/branding.test.ts` varre `app/` atrás de
@@ -89,6 +91,7 @@ export default async function NotificationsPage() {
             <code>VAPID_PUBLIC_KEY</code> {t("e")} <code>VAPID_PRIVATE_KEY</code>.{" "}
             {t("Email ainda não está disponível.")}
           </p>
+          </details>
         </Card>
       )}
 

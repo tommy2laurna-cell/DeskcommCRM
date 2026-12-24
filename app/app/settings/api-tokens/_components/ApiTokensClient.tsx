@@ -121,7 +121,7 @@ export function ApiTokensClient({ header }: { header?: { title: string; descript
                 <TableHead>{t("Nome")}</TableHead>
                 <TableHead>{t("Prefixo")}</TableHead>
                 <TableHead>{t("Escopos")}</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("Expira")}</TableHead>
                 <TableHead className="w-[120px]" />
               </TableRow>
@@ -179,7 +179,7 @@ export function ApiTokensClient({ header }: { header?: { title: string; descript
           <DialogHeader>
             <DialogTitle>{t("Criar novo token")}</DialogTitle>
             <DialogDescription>
-              {t("O plaintext será mostrado apenas uma vez.")}
+              {t("O token aparece uma única vez. Copie antes de fechar.")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={onCreate} className="space-y-4">

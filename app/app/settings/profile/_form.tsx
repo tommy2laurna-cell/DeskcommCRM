@@ -79,7 +79,7 @@ export function ProfileForm({
           <Label htmlFor="email">{t("Email")}</Label>
           <Input id="email" value={email} disabled />
           <p className="text-xs text-muted-foreground">
-            {t("Trocar email — em breve.")}
+            {t("O email de acesso não se troca por aqui.")}
           </p>
         </div>
         <div className="space-y-2">
@@ -91,7 +91,7 @@ export function ProfileForm({
             maxLength={120}
           />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="locale">{t("Idioma")}</Label>
             <Select value={locale} onValueChange={(v) => setLocale(v as Locale)}>
@@ -140,7 +140,7 @@ export function ProfileForm({
             onChange={(e) => setAvatarUrl(e.target.value)}
           />
           <p className="text-xs text-muted-foreground">
-            {t("Upload de arquivo — em breve. Cole uma URL pública.")}
+            {t("Cole o endereço de uma imagem pública.")}
           </p>
         </div>
         <div className="flex sm:justify-end">

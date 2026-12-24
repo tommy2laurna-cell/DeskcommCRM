@@ -612,7 +612,7 @@ export const DICIONARIO: Traducoes = {
   },
   "ex: Sem orçamento, Concorrente": { es: "ej.: Sin presupuesto, Competencia" },
   "Adicionados ao set padrão. Cada pipeline pode ter seus próprios motivos.": {
-    es: "Se agregan al conjunto predeterminado. Cada pipeline puede tener sus propios motivos.",
+    es: "Se agregan al conjunto predeterminado. Cada embudo puede tener sus propios motivos.",
   },
   "Informações pessoais. Email só pode ser trocado em breve.": {
     es: "Información personal. El email solo se puede cambiar próximamente.",
@@ -1720,7 +1720,7 @@ export const DICIONARIO: Traducoes = {
   "Catálogo": { es: "Catálogo" },
   Fonte: { es: "Fuente" },
   "Mostrar citações da resposta": { es: "Mostrar citas de la respuesta" },
-  "Perguntas frequentes do tenant.": { es: "Preguntas frecuentes del tenant." },
+  "Perguntas frequentes do tenant.": { es: "Preguntas frecuentes de tu empresa." },
   "Documento PDF de políticas (troca, devolução, privacidade).": {
     es: "Documento PDF de políticas (cambios, devoluciones, privacidad).",
   },
@@ -1771,10 +1771,10 @@ export const DICIONARIO: Traducoes = {
   },
   "Placeholders": { es: "Placeholders" },
   "Inserir": { es: "Insertar" },
-  "Vocabulário do tenant para 'lead' (ex: cliente)": { es: "Vocabulario del tenant para 'lead' (ej: cliente)" },
-  "Vocabulário do tenant para 'deal' (ex: pedido)": { es: "Vocabulario del tenant para 'deal' (ej: pedido)" },
-  "Vocabulário do tenant para 'won' (ex: pago)": { es: "Vocabulario del tenant para 'won' (ej: pagado)" },
-  "Vocabulário do tenant para 'lost' (ex: cancelado)": { es: "Vocabulario del tenant para 'lost' (ej: cancelado)" },
+  "Vocabulário do tenant para 'lead' (ex: cliente)": { es: "Cómo le dice tu empresa para 'lead' (ej: cliente)" },
+  "Vocabulário do tenant para 'deal' (ex: pedido)": { es: "Cómo le dice tu empresa para 'deal' (ej: pedido)" },
+  "Vocabulário do tenant para 'won' (ex: pago)": { es: "Cómo le dice tu empresa para 'won' (ej: pagado)" },
+  "Vocabulário do tenant para 'lost' (ex: cancelado)": { es: "Cómo le dice tu empresa para 'lost' (ej: cancelado)" },
   "Nome do contato em atendimento": { es: "Nombre del contacto en atención" },
   "Locale do contato (ex: pt-BR)": { es: "Locale del contacto (ej: pt-BR)" },
   "Últimas N mensagens da conversa": { es: "Últimos N mensajes de la conversación" },
@@ -5911,7 +5911,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Convite inválido ou expirado": { es: "Invitación inválida o vencida" },
   "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao admin do tenant.": {
-    es: "Este enlace no es válido o ya pasó la ventana de 24h. Pedí una nueva invitación al admin del tenant.",
+    es: "Este enlace no es válido o ya pasó la ventana de 24h. Pedí una nueva invitación a quien administra la organización.",
   },
   "Você foi convidado": { es: "Fuiste invitado" },
   "Para aceitar o convite como": { es: "Para aceptar la invitación como" },
@@ -5942,7 +5942,7 @@ export const DICIONARIO: Traducoes = {
   "Tipo: todos": { es: "Tipo: todos" },
   "Anonimização cliente": { es: "Anonimización cliente" },
   "Solicitação dados": { es: "Solicitud de datos" },
-  "Anonimização tenant": { es: "Anonimización tenant" },
+  "Anonimização tenant": { es: "Anonimización de la organización" },
   "SLA: todos": { es: "SLA: todos" },
   "Alerta": { es: "Alerta" },
   "solicitação": { es: "solicitud" },
@@ -5987,10 +5987,10 @@ export const DICIONARIO: Traducoes = {
   "Ao confirmar, todos os dados pessoais do titular serão anonimizados (irreversível). O histórico de timestamps é preservado.": {
     es: "Al confirmar, todos los datos personales del titular serán anonimizados (irreversible). El historial de timestamps se conserva.",
   },
-  "Aprovar anonimização (tenant)": { es: "Aprobar anonimización (tenant)" },
-  "Aprovar anonimização de tenant": { es: "Aprobar anonimización de tenant" },
+  "Aprovar anonimização (tenant)": { es: "Aprobar anonimización de la organización" },
+  "Aprovar anonimização de tenant": { es: "Aprobar anonimización de la organización" },
   "Ao confirmar, todos os dados pessoais do tenant serão anonimizados (irreversível). Esta ação afeta todos os contatos do tenant.": {
-    es: "Al confirmar, todos los datos personales del tenant serán anonimizados (irreversible). Esta acción afecta a todos los contactos del tenant.",
+    es: "Al confirmar, todos los datos personales de la organización serán anonimizados (irreversible). Esta acción afecta a todos los contactos de la organización.",
   },
   "Aprovação registrada — request mudou para processing": {
     es: "Aprobación registrada — la solicitud pasó a processing",
@@ -6064,7 +6064,7 @@ export const DICIONARIO: Traducoes = {
   "Revogar acesso": { es: "Revocar acceso" },
   "você": { es: "vos" },
   "perderá acesso ao tenant. Esta ação pode ser desfeita reconvidando o membro.": {
-    es: "perderá acceso al tenant. Esta acción se puede deshacer reinvitando al miembro.",
+    es: "perderá acceso a la organización. Esta acción se puede deshacer reinvitando al miembro.",
   },
   "Acesso revogado.": { es: "Acceso revocado." },
   "Manual (atendente puxa da fila)": { es: "Manual (el agente toma de la cola)" },
@@ -7185,7 +7185,7 @@ export const DICIONARIO: Traducoes = {
   "Parâmetro 'escopo' inválido.": { es: "Parámetro 'escopo' inválido." },
   "Parâmetros inválidos.": { es: "Parámetros inválidos." },
   "payload fora do contrato do canal": { es: "payload fuera del contrato del canal" },
-  "Permissão insuficiente. Requer role >= manager.": { es: "Permiso insuficiente. Requiere role >= manager." },
+  "Permissão insuficiente. Requer role >= manager.": { es: "Permiso insuficiente. Hace falta ser gerente o administrador." },
   "phone_number_id, waba_id e token são obrigatórios": { es: "phone_number_id, waba_id y token son obligatorios" },
   "Pipeline não encontrado.": { es: "Pipeline no encontrado." },
   "provar a chave requer papel de administrador": { es: "probar la clave requiere rol de administrador" },
@@ -8174,7 +8174,7 @@ export const DICIONARIO: Traducoes = {
     es: "no conseguí leer este archivo como texto: los bytes no forman Markdown ni texto puro. Guardá el material en UTF-8 (o ANSI) y envialo de nuevo — si el archivo no es de texto, enviá PDF.",
   },
   "Não é possível desativar o agent default da organização.": { es: "No es posible desactivar el agent default de la organización." },
-  "Não é possível revogar o último admin do tenant.": { es: "No es posible revocar al último admin del tenant." },
+  "Não é possível revogar o último admin do tenant.": { es: "No es posible revocar al último admin de la organización." },
   "O WhatsApp (WAHA) não está configurado neste ambiente (faltam WAHA_API_BASE_URL e/ou WAHA_API_KEY) — sem ele o número não pode ser desconectado do aparelho.": { es: "El WhatsApp (WAHA) no está configurado en este ambiente (faltan WAHA_API_BASE_URL y/o WAHA_API_KEY) — sin él el número no puede ser desconectado del aparato." },
   "O WhatsApp (WAHA) não está configurado neste ambiente: faltam WAHA_API_BASE_URL e/ou WAHA_API_KEY. Configure-as e tente de novo.": { es: "El WhatsApp (WAHA) no está configurado en este ambiente: faltan WAHA_API_BASE_URL y/o WAHA_API_KEY. Configuralas e intentá de nuevo." },
   "O cabeçalho aceita imagem JPG ou PNG.": { es: "El encabezado acepta imagen JPG o PNG." },
@@ -8342,7 +8342,7 @@ export const DICIONARIO: Traducoes = {
   "A IA não gerou um rascunho.": { es: "La IA no generó un borrador." },
   "Erro ao gerar rascunho.": { es: "Error al generar borrador." },
   "Não é possível rebaixar o último admin do tenant.": {
-    es: "No es posible degradar al último admin del tenant.",
+    es: "No es posible degradar al último admin de la organización.",
   },
   "Já é membro desta organização.": { es: "Ya es miembro de esta organización." },
 
@@ -9580,6 +9580,20 @@ export const DICIONARIO: Traducoes = {
   "saída": { es: "salida" },
   "envio": { es: "envío" },
   "recebimento": { es: "recepción" },
+  "Operador de IA": { es: "Operador de IA" },
+  "Quem trabalha aqui, com que função, e como o atendimento se divide.": { es: "Quién trabaja acá, con qué rol, y cómo se reparte la atención." },
+  "A cobrança do seu plano.": { es: "El cobro de tu plan." },
+  "Sem faturas por aqui": { es: "Sin facturas por acá" },
+  "Esta tela ainda não mostra planos nem faturas.": { es: "Esta pantalla no muestra planes ni facturas." },
+  "Seus dados pessoais e como você vê o sistema.": { es: "Tus datos personales y cómo ves el sistema." },
+  "O email de acesso não se troca por aqui.": { es: "El email de acceso no se cambia desde acá." },
+  "Cole o endereço de uma imagem pública.": { es: "Pegá la dirección de una imagen pública." },
+  "Encerre a sessão em todos os aparelhos onde você entrou:": { es: "Cerrá la sesión en todos los dispositivos donde entraste:" },
+  "Dados da empresa, retenção de arquivos e contato de privacidade. Só para administradores.": { es: "Datos de la empresa, cuánto se guardan los archivos y contacto de privacidad. Solo administradores." },
+  "Email do responsável por dados": { es: "Email del responsable de datos" },
+  ", vocabulário, campos próprios e motivos de perda": { es: ", vocabulario, campos propios y motivos de pérdida" },
+  "O token aparece uma única vez. Copie antes de fechar.": { es: "El token se ve una sola vez. Copialo antes de cerrar." },
+  "Como ativar também com o site fechado": { es: "Cómo activarlos también con el sitio cerrado" },
 };
 
 /**
