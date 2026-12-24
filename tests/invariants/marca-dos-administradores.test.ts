@@ -65,9 +65,11 @@ describe("fn_definir_marca_si_no_cambio", () => {
     sembrar();
     const primera = conexion(`begin; ${guardar('{"app_name":"Primera"}', INICIAL)} select pg_sleep(3); commit;`);
     // La segunda arranca cuando la primera ya tiene la fila tomada.
-    for (let i = 0; i < 50; i += 1) {
-      if (lastLine(sql(`select count(*) from pg_stat_activity where query like '%pg_sleep(3)%' and wait_event='PgSleep';`)) !== "0") break;
+    let tomada = false;
+    for (let i = 0; i < 50 && !tomada; i += 1) {
+      tomada = lastLine(sql(`select count(*) from pg_stat_activity where wait_event='PgSleep';`)) !== "0";
     }
+    expect(tomada, "la primera conexión tiene que seguir abierta").toBe(true);
     await expect(conexion(guardar('{"tema":{"nombre":"Segunda"}}', INICIAL))).rejects.toThrow(/marca_cambio_mientras_tanto/);
     await primera;
     expect(branding()).toEqual({ app_name: "Primera", logo_path: LOGO });
