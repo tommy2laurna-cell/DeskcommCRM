@@ -164,7 +164,7 @@ step() {
 # pedindo ajuda): primeiros 6 e últimos 4.
 mascara() {
   local v="$1"
-  if [ "${#v}" -le 14 ]; then printf '%s' "••••••"; else printf '%s…%s' "${v:0:6}" "${v: -4}"; fi
+  printf '%s' "•••••• (${#v} caracteres)"
 }
 
 moldura() {
