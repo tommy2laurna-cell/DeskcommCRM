@@ -1203,6 +1203,9 @@ fi
 #
 # Resolvido no REMOTO porque o clone é `--depth 1` e não traz tag nenhuma.
 VERSAO_ALVO="$(ultima_versao_publicada "$REPO_URL")"
+# Segunda corrida: si este servidor ya tiene versión fija, no hace falta resolver otra.
+YA_FIJADA="$(tag_da_imagem "$(valor_do_env .env APP_IMAGE)")"
+case "$YA_FIJADA" in latest|main|stable) YA_FIJADA="" ;; esac
 
 # A tag do git é condição NECESSÁRIA, não suficiente: ela nasce minutos antes
 # das imagens, e `deskcomm-worker`/`deskcomm-scheduler` só passaram a existir
@@ -1216,6 +1219,13 @@ VERSAO_ALVO="$(ultima_versao_publicada "$REPO_URL")"
 # solução.
 if [ -n "$VERSAO_ALVO" ] && trio_publicado "$VERSAO_ALVO"; then
   : # o caminho normal: as três publicadas na última versão
+elif [ -z "${CRM_ACEPTA_CANAL_MOVIL:-}$YA_FIJADA" ] && { [ -z "$VERSAO_ALVO" ] || trio_publicado "stable"; }; then
+  # Un canal móvil cambia solo: nadie sabe después qué versión corre el cliente.
+  # Se frena ANTES de la entrevista; quien lo quiera igual lo pide por su nombre.
+  c_red "✖ No pude fijar una versión: ${VERSAO_ALVO:-no encontré ninguna} todavía no tiene las tres imágenes publicadas, o no hay red."
+  c_red "  Esperá unos minutos, revisá la conexión y volvé a correr el instalador. No se cambió nada."
+  c_dim "  Solo para pruebas, con un canal que cambia solo: CRM_ACEPTA_CANAL_MOVIL=1"
+  exit 1
 elif trio_publicado "stable"; then
   c_ylw "⚠ A versão ${VERSAO_ALVO:-mais recente} ainda não tem as três imagens publicadas."
   c_ylw "  Instalando pelo canal 'stable' (a última versão completa)."

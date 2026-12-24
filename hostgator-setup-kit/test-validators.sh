@@ -1728,11 +1728,11 @@ rodar() {
   if [ $# -ge 4 ]; then
     printf '%s' "$4" > "$VPS_RAIZ/respostas.txt"
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" CRONTAB_SANDBOX="$CRONTAB_SANDBOX" \
-      SUPABASE_ACCESS_TOKEN= \
+      SUPABASE_ACCESS_TOKEN= CRM_ACEPTA_CANAL_MOVIL="${CRM_ACEPTA_CANAL_MOVIL-1}" \
       bash "$VPS_RAIZ/$script" $flags <"$VPS_RAIZ/respostas.txt" 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   else
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" CRONTAB_SANDBOX="$CRONTAB_SANDBOX" \
-      SUPABASE_ACCESS_TOKEN= \
+      SUPABASE_ACCESS_TOKEN= CRM_ACEPTA_CANAL_MOVIL="${CRM_ACEPTA_CANAL_MOVIL-1}" \
       bash "$VPS_RAIZ/$script" $flags 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   fi
 }
@@ -2074,6 +2074,19 @@ case "$1" in
 esac
 exit 0
 STUB
+  # Sin versión resoluble se frena antes de tocar nada, salvo que ya haya una fija.
+  export CRM_ACEPTA_CANAL_MOVIL= REPO_URL="$TMP_PRIV/no-existe.git"
+  saida="$(rodar install.sh --yes)"
+  if ! printf '%s' "$saida" | grep -q "No pude fijar una versión" || grep -qE '^WORKER_IMAGE=' "$VPS_PROJ/.env"; then
+    printf '  ✗ sin versión fija el instalador siguió de largo\n'; exit 1
+  fi
+  saida="$(rodar install.sh --yes "APP_IMAGE='${IMG_NS}/deskcommcrm:1.10.0'")"
+  if printf '%s' "$saida" | grep -q "No pude fijar una versión" || ! grep -qE '^WORKER_IMAGE=.*:1\.10\.0' "$VPS_PROJ/.env"; then
+    printf '  ✗ un servidor con versión fija quedó bloqueado por no poder resolver otra\n'; exit 1
+  fi
+  unset CRM_ACEPTA_CANAL_MOVIL REPO_URL
+  printf '  ✓ sin versión fija frena sin tocar nada; con una ya fijada, sigue\n'
+
   export DUBLE_GHCR=403          # pacote existe mas está PRIVADO
   saida="$(rodar install.sh --yes)"
   unset DUBLE_GHCR

@@ -3,7 +3,7 @@
 # bueno pasa; cada cosa rota se nombra; la contraseña de la base nunca sale.
 set -uo pipefail
 RAIZ="$(cd "$(dirname "$0")/../.." && pwd)"
-W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
+W="$(mktemp -d)" || exit 1; trap 'rm -rf "$W"' EXIT
 mkdir "$W/bin"
 doble() { printf '#!/usr/bin/env bash\n%s\n' "$2" > "$W/bin/$1"; chmod +x "$W/bin/$1"; }
 doble uname  'echo "${ARQ:-x86_64}"'
