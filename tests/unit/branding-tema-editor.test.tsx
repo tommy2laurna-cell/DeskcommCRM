@@ -115,7 +115,7 @@ describe("EditorDeTema", () => {
     expect(accion).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: "Voltar ao de fábrica" }));
     fireEvent.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Voltar ao de fábrica" }));
-    await waitFor(() => expect(accion).toHaveBeenCalledWith(null));
+    await waitFor(() => expect(accion).toHaveBeenCalledWith(null, LEIDO));
     await waitFor(() => expect(vista("dark").style.getPropertyValue("--radius-md")).toBe(""));
   });
 
