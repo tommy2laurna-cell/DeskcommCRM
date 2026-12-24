@@ -141,4 +141,24 @@ describe("lerPlanilha — encabezados en español", () => {
     if ("erro" in r) throw new Error(r.erro);
     expect([r.produtos.length, r.erros.length]).toEqual([0, 2]);
   });
+
+  it("dos columnas de precio: vale la primera y la otra se informa", () => {
+    const r = lerPlanilha("Nombre;Precio;Importe\nMate;1500,00;99,00");
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]!.preco_cents).toBe(150000);
+    expect(r.colunasIgnoradas).toEqual(["Importe"]);
+  });
+
+  it.each([["7", 7], ["12 un", 12], ["1.200", 1200], ["3,00", 3], ["", 0]])("cantidad «%s» → %i", (celda, n) => {
+    const r = lerPlanilha(`Nombre;Precio;Stock\nMate;1500,00;${celda}`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect([r.produtos[0]!.quantidade, r.erros.length]).toEqual([n, 0]);
+  });
+
+  it.each(["1,5", "-3", "abc"])("cantidad «%s» no se adivina: entra con 0 y se avisa", (celda) => {
+    const r = lerPlanilha(`Nombre;Precio;Stock\nMate;1500,00;${celda}`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]!.quantidade).toBe(0);
+    expect(r.erros).toEqual([{ linha: 2, motivo: expect.stringContaining(`"${celda}"`) }]);
+  });
 });

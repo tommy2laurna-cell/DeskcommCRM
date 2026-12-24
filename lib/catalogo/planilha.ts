@@ -114,6 +114,13 @@ export interface ResultadoDaLeitura {
   colunasIgnoradas: string[];
 }
 
+/** "12", "12 un", "1.200" e "3,00" são inteiros; "1,5", "-3" e "abc" não: `null`, sem adivinhar. */
+function lerQuantidade(texto: string): number | null {
+  if (texto === "") return 0;
+  const m = /^(\d{1,3}(?:\.\d{3})+|\d+)(?:[.,]0{1,2})?(?:\s*[^\d\s.,].*)?$/.exec(texto);
+  return m ? Number(m[1]!.replace(/\./g, "")) : null;
+}
+
 export function lerPlanilha(
   conteudo: string,
   t?: (text: string) => string,
@@ -127,7 +134,7 @@ export function lerPlanilha(
   const colunasIgnoradas: string[] = [];
   cabecalho.forEach((titulo, i) => {
     const campo = campoDaColuna(titulo);
-    if (campo) mapa.set(i, campo);
+    if (campo && ![...mapa.values()].includes(campo)) mapa.set(i, campo);
     else if (titulo.trim() !== "") colunasIgnoradas.push(titulo.trim());
   });
 
@@ -213,7 +220,14 @@ export function lerPlanilha(
     // deixaria o catálogo inteiro invisível para o agente.
     const temColunaEstoque = campos.has("quantidade");
     const qtdTexto = valor("quantidade");
-    const quantidade = temColunaEstoque ? Number(qtdTexto.replace(/\D/g, "")) || 0 : 0;
+    const quantidade = lerQuantidade(qtdTexto);
+    if (quantidade === null) {
+      // O produto entra igual: estoque se corrige na tela, produto que falta não aparece.
+      erros.push({
+        linha: numeroNaPlanilha,
+        motivo: _t("estoque não reconhecido (") + `"${qtdTexto}"` + ")" + _t(" — o produto entrou com 0"),
+      });
+    }
 
     produtos.push({
       linha: numeroNaPlanilha,
@@ -223,7 +237,7 @@ export function lerPlanilha(
       custo_cents,
       ...(valor("marca") ? { marca: valor("marca") } : {}),
       ...(valor("categoria") ? { categoria: valor("categoria") } : {}),
-      quantidade,
+      quantidade: quantidade ?? 0,
       controla_estoque: temColunaEstoque,
     });
   }

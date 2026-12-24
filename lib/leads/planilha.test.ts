@@ -97,4 +97,11 @@ describe("oportunidades exportadas por el CRM Base", () => {
     expect(lido.leads[0]).toMatchObject({ title: "Web institucional", nome_do_contato: "Ana Prueba", value_cents: 15000050 });
     expect(lido.colunasIgnoradas).toEqual(["id", "contacto_id", "etapa", "monto_centavos"]);
   });
+
+  it("un correo sin arroba no desaparece callado: la oportunidad entra y se avisa", () => {
+    const lido = lerPlanilhaDeLeads("titulo;correo\nWeb;ana\n");
+    if ("erro" in lido) throw new Error(lido.erro);
+    expect(lido.leads[0]).toMatchObject({ title: "Web", email: null });
+    expect(lido.erros).toEqual([{ linha: 2, motivo: expect.stringContaining('"ana"') }]);
+  });
 });

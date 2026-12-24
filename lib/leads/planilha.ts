@@ -198,6 +198,15 @@ export function lerPlanilhaDeLeads(
     }
 
     const emailTexto = valor("email");
+    const email = emailTexto.includes("@") ? emailTexto : null;
+    if (emailTexto !== "" && email === null) {
+      // Mesmo trato do telefone: a linha entra, e o que ficou de fora se avisa.
+      erros.push({
+        linha: numeroNaPlanilha,
+        motivo:
+          _t("e-mail não reconhecido (") + `"${emailTexto}"` + ")" + _t(" — o negócio entrou sem e-mail"),
+      });
+    }
 
     leads.push({
       linha: numeroNaPlanilha,
@@ -207,7 +216,7 @@ export function lerPlanilhaDeLeads(
       currency,
       telefone,
       nome_do_contato: nomeDoContato || null,
-      email: emailTexto.includes("@") ? emailTexto : null,
+      email,
       tags: valor("etiquetas")
         .split(/[,;|]/)
         .map((t) => t.trim())

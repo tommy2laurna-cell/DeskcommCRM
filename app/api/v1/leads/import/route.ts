@@ -177,7 +177,8 @@ export async function POST(req: NextRequest): Promise<Response> {
   }
 
   const resumo: ResumoDaImportacao = {
-    total_linhas: lido.leads.length + lido.erros.length,
+    // Una fila que entró con aviso está en las dos listas: se cuenta una vez.
+    total_linhas: new Set([...lido.leads, ...lido.erros].map((l) => l.linha)).size,
     criados: 0,
     contatos_criados: 0,
     erros: [...lido.erros],
