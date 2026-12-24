@@ -121,3 +121,44 @@ describe("lerPlanilha — a recusa nomeia a coluna que falta", () => {
     expect(erro).not.toContain("de nombre");
   });
 });
+
+describe("lerPlanilha — encabezados en español", () => {
+  it.each(["Precio", "Precio de venta", "Precio venta", "Importe", "PVP"])("reconoce «%s» como precio de venta", (cabecera) => {
+    const r = lerPlanilha(`Nombre;${cabecera}\nMate;1.500,00`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]).toMatchObject({ nome: "Mate", preco_cents: 150000 });
+  });
+
+  it("lee una planilla argentina completa, con el signo $", () => {
+    const r = lerPlanilha("Cod artículo;Producto;Precio;Costo;Rubro;Stock\nM1;Mate;$ 1.500,00;900;Bazar;7");
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.erros).toHaveLength(0);
+    expect(r.produtos[0]).toMatchObject({ codigo: "M1", nome: "Mate", preco_cents: 150000, custo_cents: 90000, categoria: "Bazar" });
+  });
+
+  it("un precio en dólares se rechaza: no se guarda como pesos", () => {
+    const r = lerPlanilha("Nombre;Precio\nMate;U$S 100\nBombilla;US$ 100");
+    if ("erro" in r) throw new Error(r.erro);
+    expect([r.produtos.length, r.erros.length]).toEqual([0, 2]);
+  });
+
+  it("dos columnas de precio: vale la primera y la otra se informa", () => {
+    const r = lerPlanilha("Nombre;Precio;Importe\nMate;1500,00;99,00");
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]!.preco_cents).toBe(150000);
+    expect(r.colunasIgnoradas).toEqual(["Importe"]);
+  });
+
+  it.each([["7", 7], ["12 un", 12], ["1.200", 1200], ["3,00", 3], ["", 0]])("cantidad «%s» → %i", (celda, n) => {
+    const r = lerPlanilha(`Nombre;Precio;Stock\nMate;1500,00;${celda}`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect([r.produtos[0]!.quantidade, r.erros.length]).toEqual([n, 0]);
+  });
+
+  it.each(["1,5", "-3", "abc", "12abc"])("cantidad «%s» no se adivina: entra con 0 y se avisa", (celda) => {
+    const r = lerPlanilha(`Nombre;Precio;Stock\nMate;1500,00;${celda}`);
+    if ("erro" in r) throw new Error(r.erro);
+    expect(r.produtos[0]!.quantidade).toBe(0);
+    expect(r.erros).toEqual([{ linha: 2, motivo: expect.stringContaining(`"${celda}"`) }]);
+  });
+});

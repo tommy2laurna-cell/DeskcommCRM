@@ -382,6 +382,32 @@ describe("POST /api/v1/leads/import", () => {
     expect(vi.mocked(createLeadHandler).mock.calls[0]![2]).toMatchObject({ stage_id: ETAPA });
   });
 
+  it("CSV del CRM Base: el negocio llega con su moneda y vinculado a su contacto", async () => {
+    const { inseridos } = fazerSupabase(null);
+    const { POST } = await import("@/app/api/v1/leads/import/route");
+    const res = await POST(pedido(
+      "id;contacto;titulo;monto;moneda;telefono;email\n" +
+        "1;Ana Prueba;En dolares;1000,50;USD;11 5555-0101;ana@ejemplo.test\n" +
+        "2;Ana Prueba;Sin moneda;5,00;;11 5555-0101;ana@ejemplo.test",
+    ));
+
+    expect(res.status).toBe(200);
+    expect(inseridos).toEqual([expect.objectContaining({ display_name: "Ana Prueba", phone_number: "+5491155550101" })]);
+    const altas = vi.mocked(createLeadHandler).mock.calls.map((c) => c[2]);
+    expect(altas[0]).toMatchObject({ value_cents: 100050, currency: "USD", contact_id: "novo-1" });
+    expect(altas[1]).toMatchObject({ contact_id: "novo-1" });
+    expect(altas[1]!.currency).toBeUndefined(); // vale la de la organización
+  });
+
+  it("501 filas con error también pasan el tope de 500", async () => {
+    sessao("agent");
+    fazerSupabase(null);
+    const { POST } = await import("@/app/api/v1/leads/import/route");
+    const res = await POST(pedido("nome,valor\n" + "Ana,abc\n".repeat(501)));
+    expect(res.status).toBe(422);
+    expect(createLeadHandler).not.toHaveBeenCalled();
+  });
+
   it("viewer não importa", async () => {
     sessao("viewer");
     fazerSupabase(null);
