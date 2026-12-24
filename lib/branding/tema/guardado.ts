@@ -6,7 +6,7 @@
  * guardar el tema borra el nombre. Esto es puro (sin red ni Next) justamente para poder probarlo.
  *
  * La función SQL no valida claves: acepta cualquier objeto (solo mira `accent_hex`), así que `tema` pasa sin tocarla.
- * Queda una carrera si dos admins guardan a la vez: gana el último, solo dentro de `branding`.
+ * Si dos admins guardan a la vez, el segundo recibe `branding_conflict`: ver `brandingLeido` y la migración 0303.
  */
 
 type Obj = Record<string, unknown>;
@@ -18,6 +18,30 @@ export function brandingActual(settings: unknown): Obj {
   const { logo_path: _logo, ...resto } = settings.branding;
   void _logo;
   return resto;
+}
+
+/** Lo que la pantalla leyó, como texto opaco: vuelve con el guardado y la función SQL 0303 lo compara con la fila. */
+export const brandingLeido = (settings: unknown): string => JSON.stringify(brandingActual(settings));
+
+/** Conflicto que levanta `fn_definir_marca_si_no_cambio`. */
+export const esConflictoDeMarca = (error: { message: string }): boolean =>
+  error.message.includes("marca_cambio_mientras_tanto");
+
+/**
+ * La llamada SQL que guarda. Con `leido` compara contra lo que vio la pantalla; sin él (una pestaña abierta desde antes
+ * de actualizar) usa lo que se acaba de leer, que igual cubre dos guardados simultáneos.
+ */
+export function guardadoDeMarca(org: string, actor: string, settings: unknown, marca: Obj | null, leido?: string) {
+  let previo: unknown = brandingActual(settings);
+  if (leido !== undefined) {
+    try {
+      previo = JSON.parse(leido);
+    } catch {
+      // Un texto que no es JSON no es lo que mandó la pantalla: nunca coincide.
+      previo = { ilegible: true };
+    }
+  }
+  return ["fn_definir_marca_si_no_cambio", { p_org: org, p_actor: actor, p_marca: marca, p_leido: previo }] as const;
 }
 
 const vacio = (v: unknown) => v === undefined || v === null || v === "";

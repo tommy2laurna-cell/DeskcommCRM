@@ -44,6 +44,8 @@ import { marcaDaOrganizacaoSchema } from "@/lib/schemas/settings";
 import { useT } from "@/hooks/i18n/useT";
 
 interface Props {
+  /** `brandingLeido` de lo que se muestra: vuelve con el guardado para no pisar a otro administrador. */
+  readonly leido: string;
   /**
    * O que está gravado em `settings.branding` desta organização.
    *
@@ -74,6 +76,7 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   unauthenticated: "Sua sessão expirou. Entre de novo para salvar.",
   forbidden_tenant: "Não consegui identificar sua empresa. Recarregue a página.",
   forbidden_role: "Só quem administra esta empresa pode mudar a marca.",
+  branding_conflict: "Alguém mudou a marca enquanto isso. Recarregue a página para ver o que ficou salvo.",
   // A sessão está com um fator cadastrado mas não confirmado AGORA. Sem esta
   // linha o toast mostraria o código cru — a action passou a cobrar o segundo
   // fator, e o gate de MFA das telas não alcança Server Action.
@@ -120,7 +123,7 @@ function LinhaDeOrigem({ campo, valor }: { campo: string; valor: string }) {
   );
 }
 
-export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente }: Props) {
+export function FormularioDaMarcaDaOrganizacao({ leido, gravada, instalacao, ambiente }: Props) {
   const t = useT();
   const router = useRouter();
   const [nome, setNome] = useState(gravada.app_name ?? "");
@@ -231,7 +234,7 @@ export function FormularioDaMarcaDaOrganizacao({ gravada, instalacao, ambiente }
     }
 
     startTransition(async () => {
-      const resultado = await updateMarcaDaOrganizacao(lido.data);
+      const resultado = await updateMarcaDaOrganizacao(lido.data, leido);
       if (resultado.ok) {
         toast.success(t("Marca salva."));
         // O bloco de cor e o nome no menu são emitidos pelo LAYOUT de `/app`, e a
