@@ -1,0 +1,73 @@
+name: importar-base
+
+# Importador CRM Base → Conectado (lrn/importar-base) contra un Postgres de verdad:
+# Supabase local + baseline.sql. Prueba ensayo, corte a la mitad, aislamiento, efectos
+# secundarios y segunda corrida. Respalda la promesa «te pasamos tus datos y tu marca».
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/importar-base.yml"
+      - "lrn/importar-base/**"
+      - "lrn/scripts/importar-base*.ts"
+      - "lrn/scripts/fixture-base.ts"
+      - "lrn/fixtures/base-migraciones/**"
+      - "supabase/baseline.sql"
+      - "app/api/v1/cron/**"
+      - "lib/leads/risk-*.ts"
+      - "lib/branding/tema/esquema.ts"
+      - "lib/webhooks/inbound.ts"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  importar-dos-veces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/preparar-node
+        timeout-minutes: 5
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.117.0
+
+      - name: Subir Supabase local (sin la cadena de migrations)
+        run: |
+          mv supabase/migrations /tmp/migrations-off
+          mkdir -p supabase/migrations
+          supabase start
+
+      - name: Extensiones + baseline.sql
+        run: |
+          DB="postgresql://postgres:postgres@127.0.0.1:54322/postgres"
+          psql "$DB" -v ON_ERROR_STOP=1 -q <<'SQL'
+          create schema if not exists extensions;
+          create extension if not exists "uuid-ossp" with schema extensions;
+          create extension if not exists pgcrypto with schema extensions;
+          create extension if not exists vector with schema public;
+          create extension if not exists citext with schema public;
+          create extension if not exists pg_trgm with schema public;
+          SQL
+          psql "$DB" -v ON_ERROR_STOP=1 -q -f supabase/baseline.sql
+          IDS=$(docker ps -q --filter name=supabase_realtime)
+          [ -n "$IDS" ] && docker restart $IDS >/dev/null || true
+          sleep 10
+
+      - name: Importador contra Postgres
+        run: |
+          eval "$(supabase status -o env)"
+          export IMPORTAR_DB_URL="$DB_URL" IMPORTAR_SUPABASE_URL="$API_URL" IMPORTAR_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          pnpm exec vitest run --config lrn/importar-base/vitest.config.ts
+
+      - name: El comando de la guía, tal cual (ensayo)
+        run: |
+          psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -v ON_ERROR_STOP=1 -q -c \
+            "insert into public.organizations (slug, display_name, legal_name) values ('imp-guia', 'Ficticia', 'Ficticia')"
+          pnpm exec tsx lrn/scripts/fixture-base.ts /tmp/base-ficticia.sqlite
+          SUPABASE_DB_URL="postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+            pnpm exec tsx lrn/scripts/importar-base.ts /tmp/base-ficticia.sqlite --org imp-guia --salida /tmp/importar-salida
+          grep -q "ENSAYO" /tmp/importar-salida/informe-ensayo.md
