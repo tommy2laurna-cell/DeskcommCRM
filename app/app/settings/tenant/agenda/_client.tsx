@@ -226,7 +226,7 @@ export function TiposDeAgendamentoClient({
     setSalvando(true);
     try {
       await acao();
-      toast.success(mensagem);
+      toast.success(t(mensagem));
       // `refresh` e não estado local: quem sabe o que ficou gravado é o servidor.
       router.refresh();
       return true;
@@ -458,7 +458,7 @@ export function TiposDeAgendamentoClient({
                         )
                       }
                     >
-                      Desativar
+                      {t("Desativar")}
                     </Button>
                   ) : (
                     <Button
@@ -481,7 +481,7 @@ export function TiposDeAgendamentoClient({
                         )
                       }
                     >
-                      Reativar
+                      {t("Reativar")}
                     </Button>
                   )}
                 </span>
@@ -547,7 +547,7 @@ export function TiposDeAgendamentoClient({
                 }}
               >
                 <label className="flex flex-col gap-1 text-xs text-text-muted">
-                  Nome
+                  {t("Nome")}
                   <input
                     name="name"
                     defaultValue={tipo.name}

@@ -1,6 +1,7 @@
 // Demo local del CRM contra un Supabase FALSO (en memoria, solo 127.0.0.1) + capturas con Playwright.
 //   node scripts/lrn/demo/capturas.mjs [--salida <carpeta>] [--orgs nautica,estetica,ferreteria]
-//                                      [--tema <archivo.json>] [--solo <fragmento-de-ruta>] [--rapido] [--reusar] [--mantener]
+//                                      [--tema <archivo.json>] [--solo <fragmentos,separados,por,coma>] [--rapido] [--reusar] [--mantener]
+//                                      [--ancho 390|1440] [--tema-claro | --tema-oscuro]
 // Levanta: (1) Supabase falso :54321, (2) `next dev` :3100. Al terminar los apaga. No lee archivos de entorno.
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, mkdirSync, writeFileSync, readdirSync, existsSync, openSync } from "node:fs";
@@ -23,8 +24,11 @@ const ARCHIVO_TEMA = arg("tema", "");
 const TEMA_ORG = ARCHIVO_TEMA ? JSON.parse(readFileSync(ARCHIVO_TEMA, "utf8")) : null;
 const BASE = `http://127.0.0.1:${PUERTO_APP}`;
 const RAPIDO = flag("rapido"); // solo 1440 oscuro: para iterar
-const VIEWPORTS = RAPIDO ? [{ ancho: 1440, alto: 900 }] : [{ ancho: 1440, alto: 900 }, { ancho: 390, alto: 844 }];
-const TEMAS = RAPIDO ? [{ nombre: "oscuro", valor: "dark" }] : [{ nombre: "oscuro", valor: "dark" }, { nombre: "claro", valor: "light" }];
+const ANCHO = Number(arg("ancho", 0));
+const VIEWPORTS = [{ ancho: 1440, alto: 900 }, { ancho: 390, alto: 844 }]
+  .filter((v) => (ANCHO ? v.ancho === ANCHO : !RAPIDO || v.ancho === 1440));
+const TEMAS = [{ nombre: "oscuro", valor: "dark" }, { nombre: "claro", valor: "light" }]
+  .filter((t) => (flag("tema-claro") ? t.valor === "light" : flag("tema-oscuro") || RAPIDO ? t.valor === "dark" : true));
 
 // ---------- pantallas: salen de lib/navigation/catalogo.ts ----------
 function pantallas(org) {
@@ -44,7 +48,16 @@ function pantallas(org) {
       { href: `/app/ai/agents/${i.agente}`, nombre: "extra-agente-ficha" },
     );
   }
-  return lista.filter((p) => p.href.includes(SOLO) || p.nombre.includes(SOLO));
+  // Pantallas sin sesión: acceso, registro, invitación y errores (ver VEREDICTOS para lo que no abre acá).
+  if (!flag("sin-extras")) {
+    for (const [href, nombre] of [
+      ["/login", "acceso-entrar"], ["/login/forgot", "acceso-recuperar"], ["/login/reset", "acceso-clave-nueva"], ["/login/recovery", "acceso-codigo-recuperacion"],
+      ["/login/mfa", "acceso-segundo-factor"], ["/signup", "acceso-registro"], ["/team/accept-invite/demo", "acceso-invitacion"],
+      ["/403", "error-403"], ["/500", "error-500"], ["/503", "error-503"], ["/esta-pagina-no-existe", "error-404"],
+    ]) lista.push({ href, nombre, sinSesion: nombre.startsWith("acceso-") });
+  }
+  const trozos = SOLO.split(",");
+  return lista.filter((p) => trozos.some((x) => p.href.includes(x) || p.nombre.includes(x)));
 }
 
 // ---------- procesos ----------
@@ -138,8 +151,12 @@ try {
         { name: "active_org", value: org.id, url: BASE },
       ]);
       await ctx.addInitScript((t) => { try { localStorage.setItem("deskcomm-theme", t); } catch { /* */ } }, tema.valor);
-      const pag = await ctx.newPage();
+      const conSesion = await ctx.newPage();
+      const anonimo = await navegador.newContext({ viewport: { width: vp.ancho, height: vp.alto }, locale: "es-AR", colorScheme: tema.valor });
+      await anonimo.addInitScript((t) => { try { localStorage.setItem("deskcomm-theme", t); } catch { /* */ } }, tema.valor);
+      const sinSesion = await anonimo.newPage();
       for (const p of pantallas(org)) {
+        const pag = p.sinSesion ? sinSesion : conSesion;
         const sufijo = ORGS_A_CAPTURAR.length > 1 ? `${org.slug}-` : "";
         const archivo = `${sufijo}${p.nombre}-${tema.nombre}-${vp.ancho}.png`;
         const t0 = Date.now();
@@ -195,6 +212,7 @@ try {
         informe.push(reg);
         console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.fallo ? " " + reg.fallo : ""}`);
       }
+      await anonimo.close();
       await ctx.close();
     }
   }

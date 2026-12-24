@@ -6,6 +6,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -30,9 +31,10 @@ const TEMPLATES_KEY = ["message-templates"];
 interface Props {
   canShare: boolean;
   currentUserId: string;
+  header?: { title: string; description: string };
 }
 
-export function TemplatesClient({ canShare, currentUserId }: Props) {
+export function TemplatesClient({ canShare, currentUserId, header }: Props) {
   const t = useT();
   const { data: templates, isLoading } = useMessageTemplates();
   const qc = useQueryClient();
@@ -56,6 +58,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   if (isLoading) {
     return (
       <div className="space-y-2">
+        {header ? <PageHeader {...header} /> : null}
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-16 w-full" />
       </div>
@@ -64,11 +67,14 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
 
   return (
     <div className="space-y-4">
-      <div className="flex sm:justify-end">
-        <Button type="button" onClick={openNew} className="w-full sm:w-auto">
-          <Plus /> {t("Novo template")}
-        </Button>
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          <Button type="button" onClick={openNew}>
+            <Plus /> {t("Novo template")}
+          </Button>
+        }
+      />
       {!templates?.length ? (
         <p className="text-sm text-muted-foreground">{t("Nenhum template ainda.")}</p>
       ) : (

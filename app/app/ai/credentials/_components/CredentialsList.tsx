@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { Plus } from "@/lib/ui/icons";
 import { PROVEDORES } from "@/lib/ai/pontos/provedores";
 import { useCredentialsList, type CredentialRow, type Provider } from "@/hooks/ai/useCredentials";
@@ -14,6 +15,7 @@ interface Props {
   initialData: CredentialRow[];
   canWrite: boolean;
   usageMap: Record<string, number>;
+  header?: { title: string; description: string };
 }
 
 // Rótulo e ordem saem da lista única — provedor novo aparece na tela sem que
@@ -24,7 +26,7 @@ const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
 
 const PROVIDER_ORDER: Provider[] = PROVEDORES.map((p) => p.id);
 
-export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
+export function CredentialsList({ initialData, canWrite, usageMap, header }: Props) {
   const t = useT();
   const { data } = useCredentialsList({ initialData });
   const [addOpen, setAddOpen] = useState(false);
@@ -44,6 +46,7 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
   if (credentials.length === 0) {
     return (
       <>
+        {header ? <PageHeader {...header} /> : null}
         <Card className="flex flex-col items-center gap-3 p-10 text-center">
           <h2 className="font-medium">{t("Nenhuma chave cadastrada ainda")}</h2>
           <p className="max-w-md text-sm text-muted-foreground">
@@ -64,13 +67,16 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex sm:justify-end">
-        {canWrite && (
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          canWrite && (
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
+            </Button>
+          )
+        }
+      />
       {PROVIDER_ORDER.map((p) => {
         // `?? []` porque a lista de provedores pode crescer sem que exista
         // credencial daquele provedor — o agrupamento só tem chave para quem

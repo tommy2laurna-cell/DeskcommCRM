@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Dialog,
   DialogContent,
@@ -58,7 +59,7 @@ function useFormularios() {
 const select =
   "h-10 w-full rounded-sm border border-border bg-bg px-3 text-sm";
 
-export function CaptarClient() {
+export function CaptarClient({ header }: { header?: { title: string; description: string } } = {}) {
   const t = useT();
   const qc = useQueryClient();
   const { data, isLoading } = useFormularios();
@@ -75,11 +76,14 @@ export function CaptarClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <Button onClick={() => setEditando("nuevo")} data-testid="captar-nuevo">
-          {t("Novo formulário")}
-        </Button>
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          <Button onClick={() => setEditando("nuevo")} data-testid="captar-nuevo">
+            {t("Novo formulário")}
+          </Button>
+        }
+      />
 
       {isLoading ? null : formularios.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Você ainda não criou nenhum formulário.")}</p>

@@ -6,6 +6,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import {
   chaveQueryKey,
@@ -33,9 +34,10 @@ interface Props {
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
+  header?: { title: string; description: string };
 }
 
-export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
+export function AcervoClient({ initialSources, initialChave, agentes, header }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -70,19 +72,23 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        {...header}
+        action={
+          <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
+            <Plus className="mr-2 h-4 w-4" aria-hidden />
+            {t("Adicionar material")}
+          </Button>
+        }
+      />
+
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-text-muted">
-          {lista.length === 0
-            ? t("Nenhum material ainda.")
-            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
-        </p>
-        <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
-          <Plus className="mr-2 h-4 w-4" aria-hidden />
-          {t("Adicionar material")}
-        </Button>
-      </div>
+      <p className="text-sm text-text-muted">
+        {lista.length === 0
+          ? t("Nenhum material ainda.")
+          : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
+      </p>
 
       <NovoMaterialDialog
         aberto={novoAberto}

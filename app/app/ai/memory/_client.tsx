@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import * as React from "react";
 import { toast } from "sonner";
@@ -333,7 +334,7 @@ export function OrgMemoryClient({ initialState }: Props) {
             </DialogDescription>
           </DialogHeader>
           {versionDetail.isLoading ? (
-            <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+            <Carregando texto={t("Carregando…")} />
           ) : (
             <pre className="max-h-[50vh] overflow-y-auto whitespace-pre-wrap rounded-md border border-border bg-surface-elevated p-4 font-mono text-[13px]">
               {versionDetail.data?.content}

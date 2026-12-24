@@ -71,7 +71,7 @@ export function InviteForm() {
     <div className="grid gap-6 md:grid-cols-[1fr,2fr]">
       <form onSubmit={onSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="emails">Emails</Label>
+          <Label htmlFor="emails">{t("Emails")}</Label>
           <Textarea
             id="emails"
             value={emailsRaw}
@@ -81,7 +81,7 @@ export function InviteForm() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="role">Role</Label>
+          <Label htmlFor="role">{t("Função")}</Label>
           <Select value={role} onValueChange={(v) => setRole(v as Role)}>
             <SelectTrigger id="role">
               <SelectValue />

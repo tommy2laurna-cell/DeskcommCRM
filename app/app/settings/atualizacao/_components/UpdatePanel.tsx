@@ -1,4 +1,5 @@
 "use client";
+import { Carregando } from "@/components/ui/carregando";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
@@ -79,7 +80,7 @@ export function UpdatePanel() {
   if (!data) {
     return (
       <Layout>
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <Carregando texto={t("Carregando…")} />
       </Layout>
     );
   }
@@ -580,7 +581,7 @@ function DetalhesTecnicos({ texto }: { texto: string | undefined }) {
 function Layout({ titulo, children }: { titulo?: string; children: React.ReactNode }) {
   const t = useT();
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
+    <div className="flex max-w-2xl flex-col gap-6 p-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight">
           {titulo ?? t("Atualização do sistema")}

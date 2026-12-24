@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 /**
@@ -116,11 +117,11 @@ export function ExecucoesDeIa() {
   }
 
   if (!execucoes || !resumo) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return <Carregando texto={t("Carregando…")} className="p-6" />;
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="execucoes-de-ia">
+    <div className="w-full max-w-5xl p-6" data-testid="execucoes-de-ia">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t("Execuções de IA")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">

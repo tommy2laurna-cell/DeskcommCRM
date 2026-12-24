@@ -250,10 +250,10 @@ function ScheduleDialog({
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t("Cancelar")}
           </Button>
           <Button disabled={isPending} onClick={() => onSave(windows, timezone)}>
-            Salvar
+            {t("Salvar")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -311,13 +311,13 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Modo</Label>
+            <Label>{t("Modo")}</Label>
             <Select
               value={current.mode}
               disabled={!canManage}
               onValueChange={(v) => set({ mode: v as RoutingConfig["mode"] })}
             >
-              <SelectTrigger aria-label="Modo de roteamento">
+              <SelectTrigger aria-label={t("Modo de roteamento")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -346,7 +346,7 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="backoff">Backoff (s)</Label>
+            <Label htmlFor="backoff">{t("Espera entre tentativas (s)")}</Label>
             <Input
               id="backoff"
               type="number"
@@ -365,7 +365,7 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
               onClick={() => update.mutate(current, { onSuccess: () => setDraft(null) })}
               className="w-full sm:w-auto"
             >
-              Salvar
+              {t("Salvar")}
             </Button>
           </div>
         ) : null}
@@ -438,7 +438,7 @@ export function AttendantsClient({ canManage }: Props) {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Atendente")}</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("Carga")}</TableHead>
                 <TableHead>{t("Capacidade")}</TableHead>
                 <TableHead>{t("Horário")}</TableHead>
@@ -474,7 +474,7 @@ export function AttendantsClient({ canManage }: Props) {
                           max={1000}
                           defaultValue={capacity}
                           className="h-8 w-20"
-                          aria-label={`Capacidade de ${a.name}`}
+                          aria-label={`${t("Capacidade de")} ${a.name}`}
                           onBlur={(e) => {
                             const next = Number(e.target.value);
                             if (Number.isInteger(next) && next >= 1 && next !== capacity) {
@@ -494,7 +494,7 @@ export function AttendantsClient({ canManage }: Props) {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7"
-                            aria-label={`Editar horário de ${a.name}`}
+                            aria-label={`${t("Editar horário de")} ${a.name}`}
                             onClick={() => setScheduleFor(a)}
                           >
                             <Clock size={16} />
@@ -506,7 +506,7 @@ export function AttendantsClient({ canManage }: Props) {
                       <TableCell>
                         <Switch
                           checked={!!a.availability?.is_available}
-                          aria-label={`Disponibilidade de ${a.name}`}
+                          aria-label={`${t("Disponibilidade de")} ${a.name}`}
                           onCheckedChange={(v) =>
                             patch.mutate({ userId: a.userId, patch: { is_available: v } })
                           }

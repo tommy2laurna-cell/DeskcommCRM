@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -71,7 +72,7 @@ export function TeamInvitesClient({ canManage }: Props) {
   }
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+    return <Carregando texto={t("Carregando…")} />;
   }
   if (isError) {
     return <p className="text-sm text-destructive">{t("Erro ao carregar convites.")}</p>;
@@ -95,7 +96,7 @@ export function TeamInvitesClient({ canManage }: Props) {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("E-mail")}</TableHead>
-                <TableHead>Role</TableHead>
+                <TableHead>{t("Função")}</TableHead>
                 <TableHead>{t("Interface")}</TableHead>
                 <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("E-mail enviado")}</TableHead>

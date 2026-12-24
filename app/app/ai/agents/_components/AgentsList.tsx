@@ -4,6 +4,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { Robot, Plus } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useAgentsList } from "@/hooks/ai/useAgents";
@@ -15,9 +16,10 @@ import { deriveAgentStatus } from "./AgentStatusBadge";
 interface Props {
   initialData: AgentRow[];
   canWrite: boolean;
+  header?: { title: string; description: string };
 }
 
-export function AgentsList({ initialData, canWrite }: Props) {
+export function AgentsList({ initialData, canWrite, header }: Props) {
   const t = useT();
   const { data, isLoading } = useAgentsList({ initialData });
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -37,8 +39,18 @@ export function AgentsList({ initialData, canWrite }: Props) {
     });
   }, [agents, status, query, showArchived]);
 
+  const novoAgente = canWrite ? (
+    <Link href="/app/ai/agents/new">
+      <Button>
+        <Plus size={14} aria-hidden className="mr-2" /> {t("Novo agente")}
+      </Button>
+    </Link>
+  ) : null;
+
   if (!isLoading && agents.length === 0) {
     return (
+      <div className="flex flex-col gap-6">
+      {header ? <PageHeader {...header} /> : null}
       <Card className="flex flex-col items-center gap-3 p-10 text-center">
         <Robot size={36} aria-hidden className="text-muted-foreground" />
         <h2 className="font-medium">{t("Nenhum agent configurado")}</h2>
@@ -55,11 +67,13 @@ export function AgentsList({ initialData, canWrite }: Props) {
           </Link>
         )}
       </Card>
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
+      {header ? <PageHeader {...header} action={novoAgente} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AgentsListFilters
           status={status}
@@ -69,13 +83,7 @@ export function AgentsList({ initialData, canWrite }: Props) {
           showArchived={showArchived}
           onShowArchivedChange={setShowArchived}
         />
-        {canWrite && (
-          <Link href="/app/ai/agents/new">
-            <Button>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Novo agente")}
-            </Button>
-          </Link>
-        )}
+        {header ? null : novoAgente}
       </div>
 
       {filtered.length === 0 ? (

@@ -9534,6 +9534,22 @@ export const DICIONARIO: Traducoes = {
   "há 2 h": { es: "hace 2 h" },
   "para que se leia.": { es: "para que se lea." },
   "para que se leiam.": { es: "para que se lean." },
+  "ex.: meta-llama/llama-3.3-70b-instruct": { es: "ej.: meta-llama/llama-3.3-70b-instruct" },
+  "Emails": { es: "Correos" },
+  "Função": { es: "Rol" },
+  "Rótulo da regra": { es: "Etiqueta de la regla" },
+  "Comparação da regra": { es: "Comparación de la regla" },
+  "Texto da regra": { es: "Texto de la regla" },
+  "texto a casar": { es: "texto a buscar" },
+  "Remover regra": { es: "Quitar regla" },
+  "Adicionar regra": { es: "Agregar regla" },
+  "Espera entre tentativas (s)": { es: "Espera entre intentos (s)" },
+  "O vocabulário de etiquetas da empresa: onde cada uma é usada e como renomear, juntar ou excluir.": { es: "El vocabulario de etiquetas de tu empresa: dónde se usa cada una y cómo renombrarla, unirla o borrarla." },
+  "Tipo desativado.": { es: "Tipo desactivado." },
+  "Tipo reativado.": { es: "Tipo reactivado." },
+  "Tokens de API": { es: "Tokens de API" },
+  "Chaves para outro sistema conversar com o seu CRM. Cada token aparece uma única vez, na criação.": { es: "Claves para que otro sistema converse con tu CRM. Cada token se ve una sola vez, al crearlo." },
+  "Cada funil é um quadro com as etapas da sua venda.": { es: "Cada embudo es un tablero con las etapas de tu venta." },
 };
 
 /**
