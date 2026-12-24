@@ -52,7 +52,7 @@ describe("leitura do evento (Zernio)", () => {
     expect(
       parseZernioEdicao({
         event: "message.edited",
-        message: { platform: "instagram", platformMessageId: "x" },
+        message: { platform: "tiktok", platformMessageId: "x" },
       }),
     ).toBeNull();
   });

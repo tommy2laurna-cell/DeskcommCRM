@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
@@ -110,8 +111,8 @@ const admin = {
   }),
 } as never;
 
-import { ingestZernioInbound, waIdentityFrom } from "@/lib/channels/zernio/ingest";
-import { verifyZernioSignature } from "@/lib/channels/zernio/webhook";
+import { aplicarEdicaoZernio, ingestZernioInbound, waIdentityFrom } from "@/lib/channels/zernio/ingest";
+import { parseZernioEdicao, verifyZernioSignature } from "@/lib/channels/zernio/webhook";
 import { acceptsInboundWebhook, handleInboundWebhook } from "@/lib/channels/inbound";
 
 const evento = (msg: Record<string, unknown> = {}) => ({
@@ -482,5 +483,40 @@ describe("o carimbo da conversa — o elo que faltava", () => {
     });
     const carimbo = ops.find((o) => o.op === "fn_mark_conversation_message");
     expect(carimbo?.payload).toMatchObject({ p_direction: "outbound" });
+  });
+});
+
+describe("instagram e facebook ainda não entram na bandeja", () => {
+  const fixture = (rede: string) =>
+    (
+      JSON.parse(readFileSync(`tests/fixtures/zernio/${rede}-message-received.json`, "utf8")) as {
+        payload: { message: Record<string, unknown> } & Record<string, unknown>;
+      }
+    ).payload;
+
+  // `ops` vazio = nenhuma leitura, escrita ou RPC: sem contato, sem conversa,
+  // sem mensagem e sem evento que acorde IA, fluxo ou automação.
+  it.each(["instagram", "facebook"])("mensagem de %s não toca o banco", async (rede) => {
+    const p = fixture(rede);
+    // Com thread já conhecida e com âncora presente: os dois caminhos de entrada.
+    conversaExistente = { id: "conv-1", contact_id: "contact-1" };
+    for (const payload of [
+      p,
+      { ...p, message: { ...p.message, sender: { phoneNumber: "+5491100000000" } } },
+      { ...p, event: "message.sent", message: { ...p.message, direction: "outgoing" } },
+      { ...p, event: "message.delivered" },
+    ]) {
+      const r = await ingestZernioInbound(admin, { ...ENTRADA, payload });
+      expect(r).toEqual({ status: "ignored", reason: "evento_sem_interesse" });
+    }
+    expect(ops).toEqual([]);
+  });
+
+  it.each(["instagram", "facebook"])("edição e apagamento de %s não tocam o banco", async (rede) => {
+    for (const event of ["message.edited", "message.deleted"]) {
+      const edicao = parseZernioEdicao({ ...fixture(rede), event });
+      if (edicao) expect(await aplicarEdicaoZernio(admin, "org-1", edicao)).toBe("sem_alvo");
+    }
+    expect(ops).toEqual([]);
   });
 });

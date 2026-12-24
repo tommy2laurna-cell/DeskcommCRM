@@ -71,7 +71,9 @@ export async function ingestZernioInbound(
   input: { organizationId: string; channelSessionId: string; payload: unknown },
 ): Promise<ZernioIngestResult> {
   const msg = parseZernioInbound(input.payload);
-  if (!msg) return { status: "ignored", reason: "evento_sem_interesse" };
+  // Instagram e Facebook são lidos, mas ainda não ingeridos: sem coluna de
+  // plataforma nem identidade social, entrariam como WhatsApp e acordariam a IA.
+  if (msg?.platform !== "whatsapp") return { status: "ignored", reason: "evento_sem_interesse" };
 
   // Evento de DESFECHO: a mensagem já existe (ou nem é nossa). Só atualiza o
   // status — inserir aqui criaria uma segunda linha para a mesma mensagem, uma
@@ -558,8 +560,11 @@ function tipoDoAnexo(tipo: string | undefined): string {
 export async function aplicarEdicaoZernio(
   admin: SupabaseClient,
   organizationId: string,
-  edicao: { externalId: string; tipo: "edited" | "deleted"; body: string | null },
+  edicao: { platform?: string; externalId: string; tipo: "edited" | "deleted"; body: string | null },
 ): Promise<"aplicado" | "sem_alvo"> {
+  // Mesma guarda da ingestão: de outra rede não há linha nossa para corrigir.
+  if (edicao.platform && edicao.platform !== "whatsapp") return "sem_alvo";
+
   const agora = new Date().toISOString();
   const patch =
     edicao.tipo === "deleted"

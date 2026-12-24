@@ -57,7 +57,14 @@ export type ZernioEventKind =
   /** Só mudou o desfecho de uma mensagem que já existe. */
   | "status";
 
+/** Redes que este canal reconhece. Só `whatsapp` é ingerido (ver `ingest.ts`). */
+export type ZernioPlatform = "whatsapp" | "instagram" | "facebook";
+
+const lerPlataforma = (v: unknown): ZernioPlatform | null =>
+  v === "whatsapp" || v === "instagram" || v === "facebook" ? v : null;
+
 export interface ZernioInboundMessage {
+  platform: ZernioPlatform;
   /** De quem partiu. `outbound` cobre envio feito FORA do CRM. */
   direction: "inbound" | "outbound";
   /** `message` grava; `status` só atualiza o desfecho do que já existe. */
@@ -160,6 +167,7 @@ const EVENTOS_DE_STATUS: Record<string, "delivered" | "read" | "failed"> = {
  * reenviar, que é o certo para um evento que nunca vai nos servir.
  */
 export interface ZernioEdicao {
+  platform: ZernioPlatform;
   externalId: string;
   /** `edited` traz corpo novo; `deleted` não tem corpo a trazer. */
   tipo: "edited" | "deleted";
@@ -175,14 +183,15 @@ export function parseZernioEdicao(payload: unknown): ZernioEdicao | null {
 
   const m = obj(p.message);
   if (!m) return null;
-  // Mesma regra do parser de mensagem: a conta serve outras plataformas, e uma
-  // edição de DM de outra rede não tem linha nossa para corrigir.
-  if (str(m.platform) !== "whatsapp") return null;
+  // Mesma regra do parser de mensagem: rede desconhecida não passa.
+  const platform = lerPlataforma(m.platform);
+  if (!platform) return null;
 
   const externalId = str(m.platformMessageId) ?? str(m.id);
   if (!externalId) return null;
 
   return {
+    platform,
     externalId,
     tipo: evento === "message.edited" ? "edited" : "deleted",
     body: str(m.content) ?? str(m.text) ?? str(m.body),
@@ -200,9 +209,10 @@ export function parseZernioInbound(payload: unknown): ZernioInboundMessage | nul
   const m = obj(p.message);
   if (!m) return null;
 
-  // Só WhatsApp: a mesma conta serve outras plataformas, e um DM de outra rede
-  // entrando como conversa de WhatsApp é pior que ignorá-lo.
-  if (str(m.platform) !== "whatsapp") return null;
+  // A mesma conta serve outras redes: só as três conhecidas passam, e a rede
+  // vai no resultado para quem grava não tratar um DM como WhatsApp.
+  const platform = lerPlataforma(m.platform);
+  if (!platform) return null;
 
   const conversationId = str(m.conversationId);
   const externalId = str(m.platformMessageId) ?? str(m.id);
@@ -218,6 +228,7 @@ export function parseZernioInbound(payload: unknown): ZernioInboundMessage | nul
   const saida = str(m.direction) === "outgoing";
 
   return {
+    platform,
     direction: saida ? "outbound" : "inbound",
     kind: deStatus ? "status" : "message",
     ...(deStatus ? { status: deStatus } : evento === "message.sent" ? { status: "sent" as const } : {}),
@@ -235,7 +246,10 @@ export function parseZernioInbound(payload: unknown): ZernioInboundMessage | nul
     // do negócio, e toda conversa de saída viraria uma conversa com a gente
     // mesmo. Quem está do outro lado está em `conversation.participantId`.
     identity: saida
-      ? resolveZernioIdentity(participanteDaConversa(obj(p.conversation)))
+      ? // Fora do WhatsApp o `participantId` é um id da rede, não um telefone.
+        resolveZernioIdentity(
+          platform === "whatsapp" ? participanteDaConversa(obj(p.conversation)) : null,
+        )
       : resolveZernioIdentity(obj(m.sender)),
     // Posição exata NÃO VERIFICADA contra o provider real (nunca chegou um
     // clique de anúncio nesta instalação) — tenta na mensagem primeiro (forma
