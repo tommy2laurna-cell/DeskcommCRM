@@ -6062,7 +6062,7 @@ export const DICIONARIO: Traducoes = {
   "Papel de": { es: "Rol de" },
   "Aceito": { es: "Aceptado" },
   "Revogar acesso": { es: "Revocar acceso" },
-  "você": { es: "tú" },
+  "você": { es: "vos" },
   "perderá acesso ao tenant. Esta ação pode ser desfeita reconvidando o membro.": {
     es: "perderá acceso al tenant. Esta acción se puede deshacer reinvitando al miembro.",
   },

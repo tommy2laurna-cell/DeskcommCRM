@@ -1,5 +1,5 @@
 /**
- * Convite de time, em PT-BR, sem React Email. Devolve subject/html/text.
+ * Invitación de equipo, en español rioplatense, sin React Email. Devuelve subject/html/text.
  * Estilo inline apenas (compatibilidade com cliente de e-mail); zero asset
  * externo.
  *
@@ -15,6 +15,8 @@
  * arte de ninguém é meia marca; e este é o e-mail que a pessoa abre antes de
  * ter visto qualquer tela do produto.
  */
+import { ROTULO_DO_PAPEL, type Role } from "@/lib/auth/types";
+import { traduzir } from "@/lib/i18n/dicionario";
 import { NEUTROS_DE_SAIDA, type MarcaDeSaida } from "@/lib/branding/saida";
 
 export interface InviteEmailOptions {
@@ -32,11 +34,12 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
   html: string;
   text: string;
 } {
-  const expiresStr = opts.expiresAt.toLocaleString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
+  const expiresStr = opts.expiresAt.toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
   });
   const marca = opts.marca.nome;
-  const subject = `${opts.inviterName} convidou você para a ${opts.orgName} no ${marca}`;
+  const rol = traduzir(ROTULO_DO_PAPEL[opts.role as Role] ?? opts.role, "es");
+  const subject = `${opts.inviterName} te invitó a ${opts.orgName} en ${marca}`;
 
   /**
    * O logo de quem convidou, quando há um.
@@ -60,39 +63,39 @@ export function buildInviteEmail(opts: InviteEmailOptions): {
     : "";
 
   const html = `<!doctype html>
-<html lang="pt-BR">
+<html lang="es-AR">
 <body style="margin:0;padding:0;background:${NEUTROS_DE_SAIDA.fundo};font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:${NEUTROS_DE_SAIDA.texto}">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px">
     ${logo}
     <h1 style="font-size:22px;line-height:1.3;margin:0 0 16px;color:${NEUTROS_DE_SAIDA.texto}">
-      Você foi convidado para a ${escapeHtml(opts.orgName)}
+      Te invitaron a ${escapeHtml(opts.orgName)}
     </h1>
     <p style="margin:0 0 16px;font-size:15px;line-height:1.5">
-      ${escapeHtml(opts.inviterName)} convidou você como
-      <strong>${escapeHtml(opts.role)}</strong> no ${escapeHtml(marca)}.
+      ${escapeHtml(opts.inviterName)} te invitó como
+      <strong>${escapeHtml(rol)}</strong> no ${escapeHtml(marca)}.
     </p>
     <p style="margin:24px 0">
       <a href="${opts.acceptUrl}" style="display:inline-block;padding:12px 24px;background:${opts.marca.accent};color:${opts.marca.accentFg};border-radius:6px;text-decoration:none;font-weight:600">
-        Aceitar convite
+        Aceptar invitación
       </a>
     </p>
     <p style="margin:0 0 8px;font-size:13px;color:${NEUTROS_DE_SAIDA.suave}">
-      Ou copie e cole este link no navegador:<br>
+      O copiá y pegá este enlace en el navegador:<br>
       <span style="word-break:break-all;color:${opts.marca.accent}">${opts.acceptUrl}</span>
     </p>
     <p style="margin:24px 0 0;font-size:13px;color:${NEUTROS_DE_SAIDA.suave}">
-      Este link expira em <strong>${expiresStr}</strong>. Se você não esperava este convite, pode ignorá-lo.
+      Este enlace vence el <strong>${expiresStr}</strong>. Si no esperabas esta invitación, podés ignorarla.
     </p>
   </div>
 </body>
 </html>`;
 
   const text = [
-    `Você foi convidado para a ${opts.orgName} como ${opts.role} no ${marca}.`,
+    `Te invitaron a ${opts.orgName} como ${rol} en ${marca}.`,
     "",
-    `Aceitar: ${opts.acceptUrl}`,
+    `Aceptar: ${opts.acceptUrl}`,
     "",
-    `Expira em ${expiresStr}.`,
+    `Vence el ${expiresStr}.`,
   ].join("\n");
 
   return { subject, html, text };
