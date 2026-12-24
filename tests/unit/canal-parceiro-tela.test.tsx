@@ -123,6 +123,19 @@ describe("conectar", () => {
     expect(botao).toBeDisabled();
   });
 
+  it.each(["instagram", "facebook"] as const)("a sessão de %s carrega e salva na sua própria rede", async (platform) => {
+    getMock.mockResolvedValue(desconectado);
+    postMock.mockResolvedValue({ data: { webhook_url: "https://example.test/test", webhook_secret: "ficticio" } });
+    render(<CanalParceiroClient platform={platform} />);
+    await preencher();
+    expect(getMock).toHaveBeenCalledWith(`/api/v1/channels/partner?platform=${platform}`);
+    expect(screen.getByText(/Responde uma pessoa/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /conectar/i }));
+    await waitFor(() => expect(postMock).toHaveBeenCalledWith(
+      "/api/v1/channels/partner", expect.objectContaining({ platform, account_id: "acc_1" }),
+    ));
+  });
+
   it("manda conta e chave para a rota", async () => {
     getMock.mockResolvedValue(desconectado);
     postMock.mockResolvedValue({

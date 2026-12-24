@@ -14,7 +14,7 @@ export function IconeDaRede({
     platform === "instagram"
       ? [InstagramLogo, "Instagram"]
       : platform === "facebook"
-        ? [FacebookLogo, "Facebook"]
+        ? [FacebookLogo, "Messenger"]
         : [WhatsappLogo, "WhatsApp"];
   return <Icone size={size} className={className} role="img" aria-label={nome} />;
 }

@@ -121,6 +121,18 @@ describe("o selo na tela", () => {
   });
 });
 
+describe("janelas de uma rede social", () => {
+  it.each(["instagram", "facebook"])("depois de 24h em %s só responde uma pessoa", (platform) => {
+    render(<JanelaSelo provider="zernio" platform={platform} lastInboundAt={new Date(Date.now() - 30 * 3_600_000).toISOString()} />);
+    expect(screen.getByText("Só uma pessoa · até 7 dias")).toBeInTheDocument();
+  });
+
+  it("passados sete dias fecha de vez", () => {
+    render(<JanelaSelo provider="zernio" platform="instagram" lastInboundAt={new Date(Date.now() - 8 * 86_400_000).toISOString()} />);
+    expect(screen.getByText("Janela fechada")).toBeInTheDocument();
+  });
+});
+
 describe("os elos que somem sem barulho", () => {
   it("a regra mora no SEAM, não na tela", () => {
     // Um `if (provider === "zernio")` no componente é o que o invariante 1 da
@@ -143,7 +155,7 @@ describe("os elos que somem sem barulho", () => {
     // A coluna fora do `select` não chega, e o cast do embed faz isso NÃO ser
     // erro de tipo: ficaria `undefined` e todo canal viraria "sem restrição".
     const fonte = readFileSync("app/api/v1/conversations/_handler.ts", "utf8");
-    expect(fonte).toMatch(/channel_sessions:channel_session_id \(phone_number, display_name, provider\)/);
+    expect(fonte).toMatch(/channel_sessions:channel_session_id \(phone_number, display_name, provider, platform\)/);
   });
 
   it("o composer é BLOQUEADO quando a janela fechou", () => {
@@ -155,7 +167,7 @@ describe("os elos que somem sem barulho", () => {
     // Por prop PRÓPRIA, não por `blockedReason`: a primeira versão passava por
     // ali e levava a nota interna junto, que nunca chega ao cliente.
     expect(fonte, "o motivo da janela não chega ao composer").toMatch(
-      /janelaFechada=\{motivoDaJanela\}/,
+      /janelaFechada=\{motivoDaJanela \?\? motivoDaRede\}/,
     );
   });
 

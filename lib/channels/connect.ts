@@ -41,6 +41,7 @@ export const PARTNER_CHANNEL_PROVIDER: ChannelProvider = CHANNEL_PROVIDER_ZERNIO
 export const PARTNER_CHANNEL_LABEL = "Zernio";
 
 /** A rede que a sessão atende. Instagram e Facebook são a mesma conta do provedor. */
+export const permiteConectarRedes = () => process.env.CRM_REDES_SOCIALES === "1";
 export const PARTNER_PLATFORMS = ["whatsapp", "instagram", "facebook"] as const;
 export type PartnerPlatform = (typeof PARTNER_PLATFORMS)[number];
 
@@ -236,7 +237,10 @@ export async function savePartnerSession(
   };
 
   const { error } = input.existingId
-    ? await admin.from("channel_sessions").update(linha).eq("id", input.existingId)
+    ? await admin.from("channel_sessions").update(linha)
+        .eq("organization_id", input.organizationId)
+        .eq("platform", linha.platform)
+        .eq("id", input.existingId)
     : await admin
         .from("channel_sessions")
         .insert({ ...linha, metadata: metadataInicialDoCanal() });

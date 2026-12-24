@@ -9559,7 +9559,7 @@ export const DICIONARIO: Traducoes = {
   "Responde uma pessoa. A IA não responde no Instagram nem no Messenger.": { es: "Responde una persona. La IA no contesta en Instagram ni Messenger." },
   "Conta conectada": { es: "Cuenta conectada" },
   "É o identificador da conta no painel do provedor — não o da Meta.": { es: "Es el identificador de la cuenta en el panel del proveedor, no el de Meta." },
-  "Instagram e Facebook (opcional)": { es: "Instagram y Facebook (opcional)" },
+  "Instagram e Facebook (opcional)": { es: "Instagram y Messenger (opcional)" },
   "A conta sai desta lista.": { es: "La cuenta sale de esta lista." },
   "Filtrar por canal": { es: "Filtrar por canal" },
   "Todos os canais": { es: "Todos los canales" },

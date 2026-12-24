@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { Badge } from "@/components/ui/badge";
@@ -84,7 +84,7 @@ type Rede = "whatsapp" | "instagram" | "facebook";
 const NOME_DA_REDE: Record<Rede, string> = {
   whatsapp: "WhatsApp",
   instagram: "Instagram",
-  facebook: "Facebook",
+  facebook: "Messenger",
 };
 
 export function CanalParceiroClient({ platform = "whatsapp" }: { platform?: Rede }) {
@@ -97,7 +97,7 @@ export function CanalParceiroClient({ platform = "whatsapp" }: { platform?: Rede
   const [salvando, setSalvando] = useState(false);
   const [recemConectado, setRecemConectado] = useState<Conectado | null>(null);
 
-  const carregar = async () => {
+  const carregar = useCallback(async () => {
     try {
       const r = await apiClient.get<{ data: Estado }>(
         social ? `/api/v1/channels/partner?platform=${platform}` : "/api/v1/channels/partner",
@@ -108,11 +108,11 @@ export function CanalParceiroClient({ platform = "whatsapp" }: { platform?: Rede
       // Falha de leitura não deve travar a tela: o formulário continua servindo.
       setEstado(null);
     }
-  };
+  }, [platform, social]);
 
   useEffect(() => {
     void carregar();
-  }, []);
+  }, [carregar]);
 
   const conectar = async () => {
     setSalvando(true);

@@ -158,6 +158,7 @@ export async function ingestZernioInbound(
         ...(msg.errorReason ? { error_message: msg.errorReason, error_code: "zernio_error" } : {}),
       })
       .eq("organization_id", input.organizationId)
+      .eq("channel_session_id", input.channelSessionId)
       .eq("external_id", msg.externalId)
       // Não rebaixa: `read` chegando depois de `delivered` é progresso, mas um
       // `delivered` atrasado depois de `read` voltaria o tique para trás. A
@@ -187,8 +188,8 @@ export async function ingestZernioInbound(
     admin,
     input.organizationId,
     msg.conversationId,
-    // Uma DM só continua uma thread da PRÓPRIA sessão: nunca cai numa conversa de WhatsApp.
-    social ? input.channelSessionId : null,
+    // O mesmo id de thread pode aparecer em duas redes, nos dois sentidos.
+    input.channelSessionId,
   );
   if (existente) {
     const inseridaNaExistente = await insertMessage(admin, {
@@ -410,15 +411,15 @@ async function conversaPelaThread(
   admin: SupabaseClient,
   organizationId: string,
   providerConversationId: string,
-  channelSessionId: string | null,
+  channelSessionId: string,
 ): Promise<{ id: string; contact_id: string } | null> {
-  let consulta = admin
+  const { data } = await admin
     .from("conversations")
     .select("id, contact_id")
     .eq("organization_id", organizationId)
-    .eq("provider_conversation_id", providerConversationId);
-  if (channelSessionId) consulta = consulta.eq("channel_session_id", channelSessionId);
-  const { data } = await consulta.maybeSingle();
+    .eq("provider_conversation_id", providerConversationId)
+    .eq("channel_session_id", channelSessionId)
+    .maybeSingle();
   const row = data as { id: string; contact_id: string | null } | null;
   return row?.contact_id ? { id: row.id, contact_id: row.contact_id } : null;
 }

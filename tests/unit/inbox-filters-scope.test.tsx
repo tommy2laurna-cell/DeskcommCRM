@@ -108,6 +108,13 @@ describe("InboxFilters render — 3 visões + escopo", () => {
     expect(screen.queryByRole("tab", { name: /Todas/ })).not.toBeInTheDocument();
   });
 
+  it("con Instagram y WhatsApp filtra por canal, no solo por número", () => {
+    canaisRef.current = [canal(), canal({ id: "ig", platform: "instagram", phone_number: null, display_name: "Tienda IG" })];
+    render(<InboxFilters value={{ ...VALUE, channel_session_id: "ig" }} onChange={() => {}} />);
+    expect(screen.getByLabelText("Filtrar por canal")).toHaveTextContent("Tienda IG");
+    expect(screen.queryByLabelText(SELETOR)).not.toBeInTheDocument();
+  });
+
   it("manager: mostra Todas", () => {
     setOrg("manager", "own_and_unassigned");
     render(<InboxFilters value={VALUE} onChange={() => {}} />);

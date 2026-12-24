@@ -26,6 +26,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import {
   PARTNER_CHANNEL_LABEL,
   PARTNER_PLATFORMS,
+  permiteConectarRedes,
   findPartnerSession,
   savePartnerSession,
   validatePartnerCredentials,
@@ -81,7 +82,7 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
     .enum(PARTNER_PLATFORMS)
     .default("whatsapp")
     .safeParse(req.nextUrl.searchParams.get("platform") ?? undefined);
-  if (!platform.success) {
+  if (!platform.success || (platform.data !== "whatsapp" && !permiteConectarRedes())) {
     return fail("invalid_request", traduzir("Rede desconhecida.", authz.user.idioma), 422, { requestId });
   }
 
@@ -121,6 +122,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const parsed = conectarSchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
     return fail("invalid_request", t("account_id e api_key são obrigatórios"), 422, { requestId });
+  }
+
+  if (parsed.data.platform !== "whatsapp" && !permiteConectarRedes()) {
+    return fail("invalid_request", t("Rede desconhecida."), 422, { requestId });
   }
 
   // A rota não sabe com quem fala: pergunta se a credencial presta e o canal responde.

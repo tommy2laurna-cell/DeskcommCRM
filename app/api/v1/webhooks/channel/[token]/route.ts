@@ -36,7 +36,8 @@ import {
   abrirArquivoDoWebhook,
   fecharArquivoDoWebhook,
 } from "@/lib/channels/arquivo-de-webhook";
-import { acceptsInboundWebhook, handleInboundWebhook } from "@/lib/channels/inbound";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { acceptsInboundWebhook, handleInboundWebhook, INBOUND_ACCOUNT_COLUMNS } from "@/lib/channels/inbound";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { decryptWebhookSecret } from "@/lib/webhooks/secrets";
 
@@ -63,13 +64,13 @@ export async function POST(
     () =>
       admin
         .from("channel_sessions")
-        .select(`id, organization_id, provider, display_name, phone_number, webhook_secret_encrypted, ${ARCHIVED_AT}`)
+        .select(`id, organization_id, provider, display_name, phone_number, webhook_secret_encrypted, ${INBOUND_ACCOUNT_COLUMNS}, ${ARCHIVED_AT}`)
         .eq("webhook_path_token", token)
         .maybeSingle(),
     () =>
       admin
         .from("channel_sessions")
-        .select("id, organization_id, provider, display_name, phone_number, webhook_secret_encrypted")
+        .select(`id, organization_id, provider, display_name, phone_number, webhook_secret_encrypted, ${INBOUND_ACCOUNT_COLUMNS}`)
         .eq("webhook_path_token", token)
         .maybeSingle(),
   );
@@ -78,6 +79,8 @@ export async function POST(
     id: string;
     organization_id: string;
     provider: string;
+    platform: string;
+    account_id: string | null;
     display_name: string | null;
     phone_number: string | null;
     webhook_secret_encrypted: unknown;
@@ -109,7 +112,8 @@ export async function POST(
     organizationId: sessao.organization_id,
     channelSessionId: sessao.id,
     provider: sessao.provider,
-    rawBody,
+    // Antes de validar a conta e a assinatura não arquivamos conteúdo de DMs.
+    rawBody: ehRedeSocial(sessao.platform) ? "{}" : rawBody,
     headers: req.headers,
   });
 

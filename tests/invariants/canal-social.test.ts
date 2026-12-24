@@ -81,6 +81,7 @@ describe("un mensaje de una red no despierta nada", () => {
     const ig = entrante(SES_IG_A, 1);
     const wa = entrante(SES_WA_A, 2);
     expect([eventos(ig), demandas(ig)]).toEqual(["0", "0"]);
+    expect(uno(`select public.comando_da_conversa(c) from public.conversations c where id='${ig}';`)).toBe("aguardando");
     expect(Number(eventos(wa))).toBeGreaterThan(0);
     expect(demandas(wa)).toBe("1");
   });

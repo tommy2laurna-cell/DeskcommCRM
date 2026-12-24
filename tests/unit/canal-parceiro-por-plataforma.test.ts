@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 vi.mock("@/lib/ai/elegibilidade/pre-go-live", () => ({ metadataInicialDoCanal: () => ({}) }));
 
-import { findPartnerSession, savePartnerSession } from "@/lib/channels/connect";
+import { findPartnerSession, permiteConectarRedes, savePartnerSession } from "@/lib/channels/connect";
 import { listSelectableChannels } from "@/lib/channels/selectable";
 
 type Linha = Record<string, unknown>;
@@ -52,6 +52,17 @@ const dados = {
 };
 
 describe("sessão do provedor por plataforma", () => {
+  it("a opção de conectar redes vem apagada e exige 1 explícito", () => {
+    try {
+      for (const valor of [undefined, "0", "yes", "1"]) {
+        vi.stubEnv("CRM_REDES_SOCIALES", valor);
+        expect(permiteConectarRedes()).toBe(valor === "1");
+      }
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("com WhatsApp e Instagram do mesmo provedor, cada busca acha a sua", async () => {
     const db = banco([sessao("wa", "whatsapp"), sessao("ig", "instagram")]);
 

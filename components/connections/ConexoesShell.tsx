@@ -38,9 +38,11 @@ import { useT } from "@/hooks/i18n/useT";
 export function ConexoesShell({
   wahaConfigured,
   wacallsConfigured,
+  mostrarRedes = false,
 }: {
   wahaConfigured: boolean;
   wacallsConfigured: boolean;
+  mostrarRedes?: boolean;
 }) {
   const t = useT();
   const router = useRouter();
@@ -110,7 +112,7 @@ export function ConexoesShell({
           </TabsList>
           <TabsContent value="conexao" className="mt-0 flex flex-col gap-4">
             <CanalParceiroClient />
-            <RedesSociais />
+            {mostrarRedes && <RedesSociais />}
           </TabsContent>
           <TabsContent value="templates" className="mt-0">
             <TemplatesParceiroClient />

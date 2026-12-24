@@ -46,6 +46,12 @@ const pintar = (conv: ConversationWithContact, mostrarCanal: boolean) =>
   );
 
 describe("mostra o número da empresa quando há mais de um canal", () => {
+  it("identifica Instagram aunque no haya teléfono", () => {
+    pintar({ ...base, channel_sessions: { platform: "instagram", provider: "zernio", phone_number: null, display_name: "Tienda IG" } }, false);
+    expect(screen.getByRole("img", { name: "Instagram" })).toBeInTheDocument();
+    expect(screen.queryByRole("img", { name: "WhatsApp" })).not.toBeInTheDocument();
+  });
+
   it("pinta o número por onde a conversa entrou", () => {
     pintar(comCanal({ phone_number: "+19392301037", display_name: "MP wp" }), true);
     expect(screen.getByText("+19392301037")).toBeInTheDocument();

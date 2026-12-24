@@ -84,7 +84,7 @@ export function ContactDetailClient({ contactId }: Props) {
   const rede = meta.social_identity?.startsWith("ig:")
     ? { platform: "instagram", nome: "Instagram" }
     : meta.social_identity?.startsWith("fb:")
-      ? { platform: "facebook", nome: "Facebook" }
+      ? { platform: "facebook", nome: "Messenger" }
       : null;
   const usuario = meta.social_username ? `@${meta.social_username}` : null;
 
