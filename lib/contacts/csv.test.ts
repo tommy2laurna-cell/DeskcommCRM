@@ -82,6 +82,48 @@ describe("mapHeader", () => {
   });
 });
 
+describe("planilha en español (el CSV que exporta el CRM Base)", () => {
+  const csv =
+    "\uFEFFid;cuenta;cuit;nombre;telefono;email;notas;nacimiento\r\n" +
+    "1;;;Ana Prueba;11 5555-0101;ana@ejemplo.test;;1990-05-01\r\n" +
+    "2;;;Beto Prueba;351 555-0102;;;\r\n";
+
+  it("no pierde nombre, teléfono ni nacimiento", () => {
+    const [cabecera, ...filas] = parseCsv(csv);
+    const { indices, motivo } = mapHeader(cabecera!);
+    expect(motivo).toBeNull();
+    expect(filas.map((f) => mapLinha(f, indices))).toEqual([
+      {
+        contato: { name: "Ana Prueba", phone_number: "+5491155550101", email: "ana@ejemplo.test", birthdate: "1990-05-01" },
+        motivo: null,
+      },
+      { contato: { name: "Beto Prueba", phone_number: "+5493515550102" }, motivo: null },
+    ]);
+  });
+
+  it.each([
+    ["Nombre y apellido", "name"],
+    ["Teléfono", "phone_number"],
+    ["Móvil", "phone_number"],
+    ["Correo electrónico", "email"],
+    ["Mail", "email"],
+    ["Fecha de nacimiento", "birthdate"],
+    ["Cumpleaños", "birthdate"],
+  ])("reconoce %s", (cabecera, campo) => {
+    expect(mapHeader([cabecera]).indices).toEqual({ [campo]: 0 });
+  });
+});
+
+describe("mapHeader — columnas descartadas", () => {
+  it.each([
+    [["id", "Nombre", "Telefono", " Notas ", ""], ["id", "Notas"]],
+    [["Telefono", "Celular"], ["Celular"]],
+    [["Nombre", "Email"], []],
+  ])("%j informa %j", (cabecera, esperadas) => {
+    expect(mapHeader(cabecera).ignoradas).toEqual(esperadas);
+  });
+});
+
 describe("normalizaTelefone", () => {
   it.each([
     ["+5511999998888", "+5511999998888"],
@@ -116,6 +158,9 @@ describe("normalizaData", () => {
   it("aceita ISO e BR", () => {
     expect(normalizaData("1990-05-12")).toBe("1990-05-12");
     expect(normalizaData("12/05/1990")).toBe("1990-05-12");
+    expect(normalizaData("5/3/1990")).toBe("1990-03-05");
+    expect(normalizaData("5-3-1990")).toBe("1990-03-05");
+    expect(normalizaData("31/2/1990")).toBeNull();
   });
 
   it("recusa formato solto", () => {

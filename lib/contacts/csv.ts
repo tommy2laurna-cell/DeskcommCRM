@@ -239,17 +239,20 @@ function detectDelimiter(text: string): string {
 // ---------------------------------------------------------------------------
 
 /**
- * Aceita apelidos pt-BR/en porque a planilha é feita por humano: quem importa
+ * Aceita apelidos pt-BR/es/en porque a planilha é feita por humano: quem importa
  * tem "Telefone" no Excel, não "phone_number". Acento/caixa/separador são
  * normalizados ("Data de Nascimento" → data_de_nascimento).
  */
 const HEADER_ALIASES: Record<string, readonly string[]> = {
-  name: ["name", "nome", "cliente"],
-  display_name: ["display_name", "apelido", "nome_de_exibicao"],
-  email: ["email", "e_mail"],
-  phone_number: ["phone_number", "telefone", "whatsapp", "celular", "fone"],
+  name: ["name", "nome", "cliente", "nombre", "nombre_y_apellido", "nombre_completo", "contacto"],
+  display_name: ["display_name", "apelido", "nome_de_exibicao", "apodo"],
+  email: ["email", "e_mail", "mail", "correo", "correo_electronico"],
+  phone_number: ["phone_number", "telefone", "whatsapp", "celular", "fone", "telefono", "tel", "movil"],
   cpf: ["cpf"],
-  birthdate: ["birthdate", "nascimento", "data_de_nascimento", "aniversario"],
+  birthdate: [
+    "birthdate", "nascimento", "data_de_nascimento", "aniversario",
+    "nacimiento", "fecha_de_nacimiento", "cumpleanos",
+  ],
   tags: ["tags", "etiquetas", "grupos"],
 };
 
@@ -271,22 +274,26 @@ function normalizaHeader(h: string): string {
 export function mapHeader(
   header: string[],
   t?: (text: string) => string,
-): { indices: Record<string, number>; motivo: string | null } {
+): { indices: Record<string, number>; motivo: string | null; ignoradas: string[] } {
   const _t = t || ((x) => x);
   const indices: Record<string, number> = {};
+  const ignoradas: string[] = [];
   header.forEach((rawCell, idx) => {
     const cell = normalizaHeader(rawCell);
+    if (cell === "") return;
     for (const [campo, aliases] of Object.entries(HEADER_ALIASES)) {
       if (aliases.includes(cell) && indices[campo] === undefined) {
         indices[campo] = idx;
-        break;
+        return;
       }
     }
+    ignoradas.push(rawCell.trim());
   });
   const temIdentificador = indices.phone_number !== undefined || indices.email !== undefined;
   return {
     indices,
     motivo: temIdentificador ? null : _t("cabeçalho sem coluna de telefone nem e-mail"),
+    ignoradas,
   };
 }
 
@@ -344,9 +351,9 @@ export function normalizaData(raw: string): string | null {
   if (t === "") return null;
   const iso = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
   if (iso) return ehDataReal(+iso[1]!, +iso[2]!, +iso[3]!) ? t : null;
-  const br = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(t);
+  const br = /^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/.exec(t);
   if (br) {
-    return ehDataReal(+br[3]!, +br[2]!, +br[1]!) ? `${br[3]}-${br[2]}-${br[1]}` : null;
+    return ehDataReal(+br[3]!, +br[2]!, +br[1]!) ? `${br[3]}-${br[2]!.padStart(2, "0")}-${br[1]!.padStart(2, "0")}` : null;
   }
   return null;
 }
