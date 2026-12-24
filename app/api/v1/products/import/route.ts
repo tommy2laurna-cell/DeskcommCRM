@@ -106,7 +106,7 @@ export async function POST(req: NextRequest): Promise<Response> {
   // e não um relatório com 300 erros idênticos.
   if ("erro" in lido) return fail("validation_failed", lido.erro, 422, { requestId });
 
-  const totalLinhas = lido.produtos.length + lido.erros.length;
+  const totalLinhas = new Set([...lido.produtos, ...lido.erros].map((l) => l.linha)).size;
   if (totalLinhas > CSV_MAX_DATA_ROWS) {
     return fail(
       "validation_failed",

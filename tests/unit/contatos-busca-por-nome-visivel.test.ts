@@ -126,3 +126,16 @@ describe("busca de contatos", () => {
     expect(await colunasComIsNull()).toContain("is_merged_into");
   });
 });
+
+describe("busca de contatos por teléfono argentino", () => {
+  const encuentra = async (termo: string, guardado: string) =>
+    [...(await filtroDaBusca(termo)).matchAll(/phone_number\.ilike\.%([^%]+)%/g)].some((m) => guardado.includes(m[1]!));
+
+  it.each(["4444-7777", "44447777", "11 4444-7777", "011 15 4444-7777", "+54 11 4444-7777", "+54 9 11 4444-7777"])(
+    "«%s» encuentra el celular guardado",
+    async (termo) => {
+      expect(await encuentra(termo, "+5491144447777")).toBe(true);
+      expect(await encuentra(termo, "+5491155550101")).toBe(false);
+    },
+  );
+});

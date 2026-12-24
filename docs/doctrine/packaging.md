@@ -140,6 +140,11 @@ seria recusar instalar por não conseguir resolver um número:
 2. **Quem preenche o `.env` à mão** a partir do template recebe `stable` — o piso seguro
    para quem não vai rodar a entrevista. `--yes` com o template preserva esse valor.
 
+**LRN (C6):** `docker-compose.prod.yml` já não tem default para `APP_IMAGE`,
+`WORKER_IMAGE` nem `SCHEDULER_IMAGE`: sem a chave, o compose para com mensagem.
+O template continua com `stable`; em instalação de cliente, fixe `X.Y.Z`
+(`hostgator-setup-kit/control-previo.sh` reprova tag móvel).
+
 O que **nenhum** caminho faz é pinar numa versão sem antes conferir que as três imagens
 existem lá: a tag do git nasce minutos antes das imagens, e `deskcomm-worker:1.2.1` nunca
 vai existir porque a v1.2.1 é anterior à criação desse pacote.
