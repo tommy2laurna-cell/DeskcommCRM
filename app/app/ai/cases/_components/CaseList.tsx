@@ -13,6 +13,7 @@ import { STATUS_BADGE_VARIANT, STATUS_LABEL, tipoDeCasoLabel } from "@/lib/ai/ca
 import { Robot } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
 import { CaseDetail } from "./CaseDetail";
 
 export function CaseList() {
@@ -29,10 +30,11 @@ export function CaseList() {
   const idDaUrl = useSearchParams()?.get("caso") ?? null;
   const [selectedId, setSelectedId] = useState<string | null>(idDaUrl);
   const { data, isLoading } = useCases(tab);
+  const vazio = !isLoading && (!data || data.cases.length === 0) && selectedId === null;
 
   return (
-    <div className="flex min-h-0 flex-1 gap-6">
-      <div className="flex w-full max-w-xs shrink-0 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 md:flex-row">
+      <div className={cn("flex w-full shrink-0 flex-col gap-4", vazio ? "" : "md:max-w-xs")}>
         <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
           <TabsList>
             <TabsTrigger value="open">{t("Abertos")}{data ? ` (${data.open_count})` : ""}</TabsTrigger>
@@ -46,17 +48,16 @@ export function CaseList() {
             <Skeleton className="h-16 w-full" />
           </div>
         ) : !data || data.cases.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-            <Robot size={28} className="text-muted-foreground" aria-hidden />
-            <p className="text-sm font-medium">
-              {tab === "open" ? t("Nenhum caso aberto") : t("Nenhum caso concluído")}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {tab === "open"
+          <EmptyState
+            className={VAZIO_EM_PAINEL}
+            icon={Robot}
+            headline={tab === "open" ? t("Nenhum caso aberto") : t("Nenhum caso concluído")}
+            subcopy={
+              tab === "open"
                 ? t("Quando a IA precisar de você, aparece aqui.")
-                : t("Casos concluídos, cancelados ou repassados ficam aqui.")}
-            </p>
-          </div>
+                : t("Casos concluídos, cancelados ou repassados ficam aqui.")
+            }
+          />
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {data.cases.map((c) => (
@@ -71,9 +72,11 @@ export function CaseList() {
         )}
       </div>
 
-      <div className="min-w-0 flex-1">
-        <CaseDetail caseId={selectedId} />
-      </div>
+      {vazio ? null : (
+        <div className="min-w-0 flex-1">
+          <CaseDetail caseId={selectedId} />
+        </div>
+      )}
     </div>
   );
 }

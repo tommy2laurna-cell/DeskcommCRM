@@ -52,6 +52,8 @@ export function modeloEmVigor(agent: AgentRow): string {
   return `${provedor} · ${resto.join("/")}`;
 }
 
+const TIPO: Record<string, string> = { mcp_agent: "Com ferramentas", rag_bot: "Perguntas e respostas" };
+
 export function AgentCard({ agent, canWrite }: Props) {
   const t = useT();
   const status = deriveAgentStatus(agent);
@@ -60,7 +62,7 @@ export function AgentCard({ agent, canWrite }: Props) {
     <Card className="flex h-full flex-col gap-3 p-4">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <h3 className="truncate font-medium" title={agent.name}>
+          <h3 className="break-words font-medium" title={agent.name}>
             {agent.name}
           </h3>
           <p
@@ -74,15 +76,15 @@ export function AgentCard({ agent, canWrite }: Props) {
             {modeloEmVigor(agent)}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {agent.is_default && (
-            <Badge variant="secondary" className="text-xs">
-              {t("default")}
-            </Badge>
-          )}
-          <AgentStatusBadge status={status} />
-          {canWrite && <AgentRowMenu agent={agent} />}
-        </div>
+        {canWrite && <AgentRowMenu agent={agent} />}
+      </div>
+      <div className="flex flex-wrap items-center gap-1">
+        <AgentStatusBadge status={status} />
+        {agent.is_default && (
+          <Badge variant="secondary" className="text-xs">
+            {t("Principal")}
+          </Badge>
+        )}
       </div>
       {agent.description && (
         <p className="line-clamp-2 text-xs text-muted-foreground">{agent.description}</p>
@@ -90,7 +92,7 @@ export function AgentCard({ agent, canWrite }: Props) {
       <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
         <div>
           <dt className="text-muted-foreground">{t("Tipo")}</dt>
-          <dd className="font-mono">{agent.kind ?? "rag_bot"}</dd>
+          <dd>{t(TIPO[agent.kind ?? "rag_bot"] ?? "Outro")}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t("Prioridade")}</dt>

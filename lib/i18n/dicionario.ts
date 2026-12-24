@@ -9550,6 +9550,10 @@ export const DICIONARIO: Traducoes = {
   "Tokens de API": { es: "Tokens de API" },
   "Chaves para outro sistema conversar com o seu CRM. Cada token aparece uma única vez, na criação.": { es: "Claves para que otro sistema converse con tu CRM. Cada token se ve una sola vez, al crearlo." },
   "Cada funil é um quadro com as etapas da sua venda.": { es: "Cada embudo es un tablero con las etapas de tu venta." },
+  "Com ferramentas": { es: "Con herramientas" },
+  "Principal": { es: "Principal" },
+  "Nenhum roteador ainda": { es: "Todavía no hay enrutadores" },
+  "Selecione um caso na lista": { es: "Elegí un caso de la lista" },
 };
 
 /**

@@ -17,8 +17,8 @@ export function CaseDetail({ caseId }: { caseId: string | null }) {
 
   if (caseId === null) {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-1 py-16 text-center">
-        <p className="text-sm font-medium">{t("Selecione um caso à esquerda")}</p>
+      <div className="flex h-full flex-col items-center justify-center gap-1 rounded-lg border border-border bg-surface px-6 py-16 text-center">
+        <p className="text-sm font-medium">{t("Selecione um caso na lista")}</p>
         <p className="text-xs text-muted-foreground">{t("Os detalhes e a resposta aparecem aqui.")}</p>
       </div>
     );

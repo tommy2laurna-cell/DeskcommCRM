@@ -6,6 +6,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { BookOpen } from "@/lib/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import {
@@ -98,16 +100,13 @@ export function AcervoClient({ initialSources, initialChave, agentes, header }: 
       />
 
       {lista.length === 0 ? (
-        <div
-          className="rounded-lg border border-dashed border-border p-8 text-center"
-          data-testid="acervo-vazio"
-        >
-          <p className="text-sm font-medium">{t("O agente ainda não conhece o seu negócio")}</p>
-          <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
-            {t(
-              "Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.",
-            )}
-          </p>
+        <div data-testid="acervo-vazio">
+          <EmptyState
+            className={VAZIO_EM_PAINEL}
+            icon={BookOpen}
+            headline={t("O agente ainda não conhece o seu negócio")}
+            subcopy={t("Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.")}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

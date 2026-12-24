@@ -18,6 +18,8 @@ import {
 } from "@/hooks/leads/useProposals";
 import { Check, X } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
+import { Lightbulb } from "@/lib/ui/icons";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
 
 function quando(iso: string, locale: Locale): string {
   const d = new Date(iso);
@@ -173,10 +175,5 @@ function Historico({ itens }: { itens: DecisaoPassada[] }) {
 }
 
 function Vazio({ titulo, detalhe }: { titulo: string; detalhe: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-      <p className="text-sm font-medium">{titulo}</p>
-      <p className="max-w-md text-xs text-muted-foreground">{detalhe}</p>
-    </div>
-  );
+  return <EmptyState className={VAZIO_EM_PAINEL} icon={Lightbulb} headline={titulo} subcopy={detalhe} />;
 }

@@ -54,7 +54,7 @@ function pantallas(org) {
       ["/login", "acceso-entrar"], ["/login/forgot", "acceso-recuperar"], ["/login/reset", "acceso-clave-nueva"], ["/login/recovery", "acceso-codigo-recuperacion"],
       ["/login/mfa", "acceso-segundo-factor"], ["/signup", "acceso-registro"], ["/team/accept-invite/demo", "acceso-invitacion"],
       ["/403", "error-403"], ["/500", "error-500"], ["/503", "error-503"], ["/esta-pagina-no-existe", "error-404"],
-    ]) lista.push({ href, nombre, sinSesion: nombre.startsWith("acceso-") });
+    ]) lista.push({ href, nombre, sinSesion: nombre.startsWith("acceso-") && nombre !== "acceso-segundo-factor" });
   }
   const trozos = SOLO.split(",");
   return lista.filter((p) => trozos.some((x) => p.href.includes(x) || p.nombre.includes(x)));

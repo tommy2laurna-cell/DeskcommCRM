@@ -18,6 +18,7 @@ import {
 import { kindLabel, SEVERITY_LABEL, type AgentInboxSeverity } from "@/lib/ai/agent-inbox-copy";
 import { Bell, Check } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
 import { ApiError } from "@/lib/api/types";
 
 const SEVERITY_VARIANT: Record<AgentInboxSeverity, "info" | "warning" | "error"> = {
@@ -77,17 +78,16 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
           <Skeleton className="h-16 w-full" />
         </div>
       ) : isError && !data ? null : !data || data.items.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-          <Bell size={28} className="text-muted-foreground" aria-hidden />
-          <p className="text-sm font-medium">
-            {tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
-          </p>
-          <p className="text-xs text-muted-foreground">
-            {tab === "open"
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={Bell}
+          headline={tab === "open" ? t("Nenhum aviso em aberto") : t("Nenhum aviso resolvido")}
+          subcopy={
+            tab === "open"
               ? t("Quando o assistente precisar de você, o aviso aparece aqui.")
-              : t("Avisos que você marcar como resolvidos ficam aqui.")}
-          </p>
-        </div>
+              : t("Avisos que você marcar como resolvidos ficam aqui.")
+          }
+        />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border">
           {data.items.map((item) => (
@@ -124,8 +124,8 @@ function InboxRow({
   });
   return (
     <li className="flex flex-wrap items-start gap-3 px-4 py-3" data-testid="inbox-item">
-      <Badge variant={SEVERITY_VARIANT[item.severity]} className="mt-0.5 shrink-0">
-        {t(SEVERITY_LABEL[item.severity])}
+      <Badge variant={SEVERITY_VARIANT[item.severity] ?? "info"} className="mt-0.5 shrink-0">
+        {t(SEVERITY_LABEL[item.severity] ?? SEVERITY_LABEL.info)}
       </Badge>
       <div className="min-w-0 flex-1 basis-48 break-words">
         {/* TÍTULO E CORPO SAEM COMO VIERAM — nunca por t().

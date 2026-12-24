@@ -62,6 +62,13 @@ interface Resumo {
   porCodigo: Array<{ codigo: string; quantas: number; oQueFazer: string | null }>;
 }
 
+/** Ponto sem rótulo no registro chega como o id cru (`atendimento_x`): vira texto de gente. */
+function nomeLegivel(rotulo: string): string {
+  if (!/^[a-z0-9_.-]+$/.test(rotulo)) return rotulo;
+  const s = rotulo.replace(/[_.-]+/g, " ");
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
+
 export function ExecucoesDeIa() {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
@@ -177,24 +184,24 @@ export function ExecucoesDeIa() {
             : t("Nenhuma execução ainda. Assim que o agente atender alguém, aparece aqui.")}
         </Card>
       ) : (
-        <div className="space-y-2">
+        <ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
           {execucoes.map((e) => (
-            <Card
+            <li
               key={e.id}
-              className={e.status === "erro" ? "border-destructive/40 p-4" : "p-4"}
+              className={e.status === "erro" ? "border-l-2 border-l-destructive px-4 py-3" : "px-4 py-3"}
               data-testid={`execucao-${e.id}`}
             >
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="font-medium">{t(e.pontoRotulo)}</span>
+                  <span className="text-sm font-medium">{t(nomeLegivel(e.pontoRotulo))}</span>
                   {e.status === "erro" && (
                     <Badge variant="destructive" className="text-xs">
                       {t("falhou")}
                     </Badge>
                   )}
                 </div>
-                <span className="font-mono text-xs text-muted-foreground">
-                  {e.provider} · {e.model}
+                <span className="text-xs text-muted-foreground">
+                  {new Date(e.created_at).toLocaleString(tagDoIdioma)}
                 </span>
               </div>
 
@@ -224,7 +231,9 @@ export function ExecucoesDeIa() {
                   )}
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="text-xs text-muted-foreground">
+                  <span className="font-mono">{e.provider} · {e.model}</span>
+                  {" · "}
                   {e.input_tokens + e.output_tokens} tokens
                   {e.latency_ms !== null ? ` · ${e.latency_ms} ms` : ""}
                   {/* `cost_cents` está em CENTAVOS: dividir por 100 dá REAIS, e o
@@ -236,13 +245,17 @@ export function ExecucoesDeIa() {
                 </p>
               )}
 
-              <p className="mt-2 text-xs text-muted-foreground">
-                {new Date(e.created_at).toLocaleString(tagDoIdioma)}
-                {e.porQueEsteModelo ? ` · ${t(e.porQueEsteModelo)}` : ""}
-              </p>
-            </Card>
+              {e.status === "erro" ? (
+                <p className="mt-1 text-xs text-muted-foreground">
+                  <span className="font-mono">{e.provider} · {e.model}</span>
+                </p>
+              ) : null}
+              {e.porQueEsteModelo ? (
+                <p className="text-xs text-muted-foreground">{t(e.porQueEsteModelo)}</p>
+              ) : null}
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );
