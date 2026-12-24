@@ -29,6 +29,13 @@ export interface ModeloDoCatalogo {
   output_price_per_million_cents?: number | null;
 }
 
+/**
+ * Decisión de Tomi (24/12/2026): con OpenRouter el agente arranca en DeepSeek V4.1 Flash. Solo existe en ese catálogo,
+ * así que con Anthropic, OpenAI o Google no cambia nada. Tiene que tener precio en `agent-engine/edge/llm/pricing.ts`:
+ * sin precio, el tope de gasto en modo «bloquear» no corta.
+ */
+export const MODELO_PREFERIDO_LRN = "deepseek/deepseek-v4.1-flash";
+
 export type EscolhaDeModelo =
   | { escolhido: true; modelId: string; origem: "curado" | "automatico" }
   | { escolhido: false; motivo: "catalogo_vazio" | "nenhum_com_ferramentas" };
@@ -74,6 +81,9 @@ export function escolherModeloDoProvedor(
   //    não deve ser reavaliada por preço.
   const curado = modelos.find((m) => m.is_default_for_provider === true && serve(m));
   if (curado) return { escolhido: true, modelId: curado.model_id, origem: "curado" };
+
+  const preferido = modelos.find((m) => m.model_id === MODELO_PREFERIDO_LRN && serve(m));
+  if (preferido) return { escolhido: true, modelId: preferido.model_id, origem: "curado" };
 
   // 2) Sem curado: o mais barato ENTRE OS QUE SERVEM. Barato é o apelo de quem
   //    escolhe um provedor agregador, e o dono troca depois se quiser — o que

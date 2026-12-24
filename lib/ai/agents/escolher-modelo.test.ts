@@ -10,7 +10,8 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { escolherModeloDoProvedor, type ModeloDoCatalogo } from "@/lib/ai/agents/escolher-modelo";
+import { costCents } from "@/lib/agent-engine/edge/llm/pricing";
+import { escolherModeloDoProvedor, MODELO_PREFERIDO_LRN, type ModeloDoCatalogo } from "@/lib/ai/agents/escolher-modelo";
 
 const comTools = (id: string, entrada = 100, saida = 200): ModeloDoCatalogo => ({
   model_id: id,
@@ -38,6 +39,26 @@ describe("escolherModeloDoProvedor", () => {
       comTools("medio/c", 100, 100),
     ]);
     expect(escolha).toEqual({ escolhido: true, modelId: "barato/b", origem: "automatico" });
+  });
+
+  it("LRN: con OpenRouter elige DeepSeek V4.1 Flash aunque haya uno más barato", () => {
+    const escolha = escolherModeloDoProvedor([
+      comTools("barato/x", 1, 1),
+      comTools("deepseek/deepseek-v4.1-flash", 13, 59),
+    ]);
+    expect(escolha).toEqual({ escolhido: true, modelId: "deepseek/deepseek-v4.1-flash", origem: "curado" });
+  });
+
+  it("LRN: el preferido no pasa por encima del marcado como padrón ni de la falta de herramientas", () => {
+    const marcado = { ...comTools("curado/y", 900, 900), is_default_for_provider: true };
+    const sinTools = { ...comTools("deepseek/deepseek-v4.1-flash", 13, 59), supports_tools: false };
+    expect(escolherModeloDoProvedor([comTools("deepseek/deepseek-v4.1-flash"), marcado])).toMatchObject({ modelId: "curado/y" });
+    expect(escolherModeloDoProvedor([sinTools, comTools("barato/x", 1, 1)])).toMatchObject({ modelId: "barato/x" });
+  });
+
+  it("LRN: el preferido tiene precio cargado, así el tope de gasto corta", () => {
+    const uso = { inputTokens: 1_000_000, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
+    expect(costCents(MODELO_PREFERIDO_LRN, uso)).toBeGreaterThan(0);
   });
 
   it("NUNCA escolhe modelo sem ferramentas, por mais barato que seja", () => {
