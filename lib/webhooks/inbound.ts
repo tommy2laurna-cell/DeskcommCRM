@@ -30,13 +30,17 @@ export interface MappedLead {
  * Normaliza telefone para E.164 canônico (BR com o nono, AR com o 9).
  * Sem DDI: área+número de 10 dígitos (ou formato local com `0`/`15`) é Argentina quando a
  * área começa em 1-3; 10 dígitos de outra faixa mantêm a leitura antiga (+55). 11 dígitos = BR,
- * salvo `9`+área+número argentino: no celular BR o terceiro dígito é sempre 9. `00` equivale a `+`.
+ * salvo `9`+área+número argentino: no celular BR o terceiro dígito é sempre 9 (e em 92/93 gana AR). `00` equivale a `+`.
  */
 export function normalizePhoneBR(raw: unknown): string | null {
   if (typeof raw !== "string" || !raw.trim()) return null;
   const digits = raw.replace(/\D/g, "");
   let e164: string | null = null;
-  if (raw.trim().startsWith("+")) {
+  // +54 [9] área 15 número: 12 dígitos nacionales. El 15 sobra cuando ya está el código de país.
+  const ar15 = /^(?:00)?549?([1-3]\d{11})$/.exec(digits);
+  if (ar15) {
+    e164 = arSemDdiParaE164(ar15[1]!);
+  } else if (raw.trim().startsWith("+")) {
     e164 = /^\d{8,15}$/.test(digits) ? `+${digits}` : null;
   } else if (digits.startsWith("00")) {
     const rest = digits.slice(2);
@@ -49,8 +53,11 @@ export function normalizePhoneBR(raw: unknown): string | null {
   } else if (digits.length === 10) {
     e164 = digits.startsWith("15") ? null : (arSemDdiParaE164(digits) ?? `+55${digits}`);
   } else if (digits.length === 11) {
+    // `9 29x…` / `9 39x…` (Neuquén, Bahía Blanca) choca con el DDD 92/93 de Brasil: gana Argentina.
     e164 =
-      digits.startsWith("9") && digits[2] !== "9" ? arSemDdiParaE164(digits.slice(1)) : `+55${digits}`;
+      digits.startsWith("9") && (digits[2] !== "9" || /^9[23]/.test(digits))
+        ? arSemDdiParaE164(digits.slice(1))
+        : `+55${digits}`;
   }
   return e164 ? canonicalPhoneBR(e164) : null;
 }
