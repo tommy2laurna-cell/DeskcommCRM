@@ -303,9 +303,11 @@ elif [ $RC -ne 0 ]; then
     [ -n "$PREV_WORKER_IMAGE" ] && ROLLBACK_ARGS+=(worker)
     [ -n "$PREV_SCHEDULER_IMAGE" ] && ROLLBACK_ARGS+=(scheduler)
 
+    # El compose exige las tres imágenes aunque solo se levante `app`: sin imagen
+    # anterior para worker/scheduler va la que ya dice el .env, nunca vacío.
     if APP_IMAGE="$PREV_IMAGE" APP_PULL_POLICY=missing \
-       WORKER_IMAGE="${PREV_WORKER_IMAGE:-}" WORKER_PULL_POLICY=missing \
-       SCHEDULER_IMAGE="${PREV_SCHEDULER_IMAGE:-}" SCHEDULER_PULL_POLICY=missing \
+       WORKER_IMAGE="${PREV_WORKER_IMAGE:-$(valor_do_env .env WORKER_IMAGE)}" WORKER_PULL_POLICY=missing \
+       SCHEDULER_IMAGE="${PREV_SCHEDULER_IMAGE:-$(valor_do_env .env SCHEDULER_IMAGE)}" SCHEDULER_PULL_POLICY=missing \
          dc up -d "${ROLLBACK_ARGS[@]}" >>"$LOG" 2>&1; then
       STATUS="failed_rolled_back"
       # Persiste a volta: o update.sh já gravou as imagens NOVAS (quebradas) no

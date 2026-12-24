@@ -437,6 +437,12 @@ function chavesUsadas(): Map<string, string[]> {
   return usadas;
 }
 
+/** Mensagens que a tela traduz por propriedade (`t(entry.msg)`), não por literal. */
+function mensagensDoToastApi(): string[] {
+  const fonte = readFileSync(join(RAIZ, "components", "feedback", "ApiErrorToast.tsx"), "utf8");
+  return [...fonte.matchAll(/\bmsg:\s*"([^"]+)"/g)].map((m) => m[1]!).filter(Boolean);
+}
+
 describe("a chave é o texto em português, e o português não muda", () => {
   it("nenhuma entrada do dicionário declara pt-BR", () => {
     // Se uma entrada trouxesse `"pt-BR": "outra coisa"`, `traduzir()` passaria a
@@ -491,6 +497,14 @@ describe("toda chave usada na tela tem espanhol", () => {
     expect(
       semEspanhol,
       `${semEspanhol.length} chamada(s) t() sem tradução em espanhol: a tela cai no português. ${COMO_CONSERTAR}`,
+    ).toEqual([]);
+  });
+
+  it("mensagens literais do toast de API también tienen español", () => {
+    const semEspanhol = mensagensDoToastApi().filter((texto) => !DICIONARIO[texto]?.es);
+    expect(
+      semEspanhol,
+      `mensagem(s) do toast de API sem tradução: ${semEspanhol.join(", ")}`,
     ).toEqual([]);
   });
 });
