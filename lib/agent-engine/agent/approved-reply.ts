@@ -8,6 +8,7 @@ import { deriveLgpdFromContact, type LgpdContactFields } from "../guardrails/lgp
 import { assertApprovedReplyPg, assertApprovedReplyReceiptPg } from "@/lib/ai/replies/delivery";
 import { StaleServiceBoundaryError } from "@/lib/atendimento/fronteira";
 import { withServiceJob } from "@/lib/atendimento/fronteira-server";
+import { envioBloqueadoEmRedeSocial } from "@/lib/channels/rede-social";
 import type { InboundTurnDeps } from "./inbound-turn";
 export function createApprovedReplyHandler(
   deps: Pick<InboundTurnDeps, "crmCfg" | "log" | "sleep"> & {
@@ -42,12 +43,16 @@ export function createApprovedReplyHandler(
       await withServiceJob(pool, job, async () => {
         const policy = await assertApprovedReplyPg(pool, context);
         const { rows } = await pool.query<
-          LgpdContactFields & { daily_message_limit: number | null }
+          LgpdContactFields & { daily_message_limit: number | null; platform?: string }
         >(
-          `select c.source,c.consent,c.is_anonymized,s.daily_message_limit from contacts c join channel_sessions s on s.organization_id=c.organization_id and s.id=$3 where c.organization_id=$1 and c.id=$2`,
+          `select c.source,c.consent,c.is_anonymized,s.daily_message_limit,s.platform from contacts c join channel_sessions s on s.organization_id=c.organization_id and s.id=$3 where c.organization_id=$1 and c.id=$2`,
           [job.organization_id, job.contact_id, policy.channel_session_id],
         );
         if (!rows[0]) throw new StaleServiceBoundaryError();
+        if (envioBloqueadoEmRedeSocial(rows[0].platform, "ai_agent")) {
+          await settle("failed", "social_channel");
+          return;
+        }
         const channel =
           deps.channel?.(pool) ??
           createRuntimeSendChannel(pool, { ...deps.crmCfg, agentActorId: policy.agent_id });

@@ -43,6 +43,7 @@ import type { ServiceBoundary } from "@/lib/atendimento/fronteira";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { conversaEhRedeSocial } from "@/lib/channels/rede-social";
 import { motivoDoAviso, textoDoAviso } from "@/lib/escalacao/aviso-ao-lead";
 import { carregarRosterDeAtendimento, podeAssumirAgora } from "@/lib/escalacao/atendentes";
 import type { QuemPodeAssumir } from "@/lib/escalacao/disponibilidade";
@@ -71,6 +72,8 @@ export async function avisarLeadDoCrm(
   input: AvisoDoCrmInput,
 ): Promise<{ avisado: boolean; porque?: string }> {
   try {
+    if (await conversaEhRedeSocial(admin, input.organizationId, input.conversationId))
+      return { avisado: false, porque: "rede_social" };
     const body = textoDoAviso(
       motivoDoAviso(input.reason),
       await quemPodeAssumir(admin, input.organizationId),

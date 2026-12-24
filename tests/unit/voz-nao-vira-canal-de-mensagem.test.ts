@@ -73,6 +73,7 @@ function bancoDeMentira(linhas: Linha[]) {
 }
 
 const VOZ: Linha = {
+  platform: "whatsapp", // default do banco
   id: "linha-de-voz",
   organization_id: "org",
   provider: "wacalls",
@@ -84,6 +85,7 @@ const VOZ: Linha = {
   created_at: "2020-01-01T00:00:00Z", // a MAIS ANTIGA: ganharia o `[0]` e o `limit(1)`
 };
 const WHATSAPP: Linha = {
+  platform: "whatsapp", // default do banco
   id: "numero-de-verdade",
   organization_id: "org",
   provider: "waha",

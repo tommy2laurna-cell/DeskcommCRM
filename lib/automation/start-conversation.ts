@@ -14,6 +14,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
 import { PROVIDERS_DE_MENSAGEM } from "@/lib/channels/capabilities";
+import { PLATAFORMA_WHATSAPP } from "@/lib/channels/rede-social";
 
 
 /** Sessão viva da org: WORKING primeiro; senão qualquer uma não arquivada. */
@@ -25,7 +26,9 @@ export async function sessaoProntaParaEnvio(
     let q = supabase
       .from("channel_sessions")
       .select("id")
-      .eq("organization_id", organizationId);
+      .eq("organization_id", organizationId)
+      // Instagram e Facebook nunca são "o WhatsApp da organização".
+      .eq("platform", PLATAFORMA_WHATSAPP);
     // Voz não manda texto: escolher a linha de chamada aqui faria a automação
     // "enviar" por um canal sem transporte de mensagem (spec 18).
     q = q.in("provider", [...PROVIDERS_DE_MENSAGEM]);

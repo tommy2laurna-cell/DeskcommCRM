@@ -46,6 +46,7 @@ import { ehBajaInequivoca, ehPedidoDeOptOut } from "@/lib/opt-out/deteccao";
 import { acelerarPipelineDeEventos } from "@/lib/dev/kick-local-pipeline";
 import { autorizarContatoParaIA } from "@/lib/ai/elegibilidade/autorizacao";
 import { casarCampanha, lerCampanhas } from "@/lib/ai/elegibilidade/campanha";
+import { sessaoEhRedeSocial } from "@/lib/channels/rede-social";
 
 type Admin = ReturnType<typeof createAdminClient>;
 
@@ -122,6 +123,8 @@ export async function aplicarEfeitosPosEntrada(
 ): Promise<void> {
   await aplicarOptOut(admin, entrada);
   await abrirDemanda(admin, entrada);
+  // Instagram e Facebook: nada acorda campanha, follow-up nem agente.
+  if (await sessaoEhRedeSocial(admin, entrada.organizationId, entrada.channelSessionId)) return;
   await avaliarCampanha(admin, entrada);
   // A resposta do lead avança o follow-up AQUI. O despacho do agente (LLM)
   // vem depois: no Hobby ele estoura o tempo da request e o próximo texto

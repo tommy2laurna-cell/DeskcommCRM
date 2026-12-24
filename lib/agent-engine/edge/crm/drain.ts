@@ -21,6 +21,7 @@ import { enqueueJob } from '../../queue/queue';
 import { avisoDeEventoMorto, IA_QUE_NAO_RESPONDEU } from '@/lib/event-log/aviso-de-evento-morto';
 import { TIPOS_DERIVAVEIS, DERIVACAO_TERMINADA } from '@/lib/messaging/media/derivable';
 import { decidirElegibilidadeDaConversa } from '@/lib/ai/elegibilidade/consulta-pg';
+import { envioBloqueadoEmRedeSocial } from '@/lib/channels/rede-social';
 
 const DRAIN_CONSUMER = 'agent-engine';
 
@@ -224,12 +225,20 @@ async function processEvent(
   }
 
   // Grupos: skip, sem exceção (regra dura nº 12).
-  const { rows: convRows } = await pool.query<{ is_group: boolean }>(
-    'select is_group from conversations where organization_id = $1 and id = $2',
-    [event.organization_id, p.conversation_id],
+  const { rows: convRows } = await pool.query<{ is_group: boolean; platform: string | null }>(
+    `select is_group,
+            (select s.platform from channel_sessions s where s.organization_id = $1 and s.id = $3) as platform
+       from conversations where organization_id = $1 and id = $2`,
+    [event.organization_id, p.conversation_id, p.channel_session_id],
   );
   if (convRows[0]?.is_group !== false) {
     log.info('drain: conversa de grupo ou inexistente — evento pulado', { event_id: event.id });
+    return 'processado';
+  }
+
+  // Instagram e Facebook: só pessoa responde, com ou sem agente publicado.
+  if (envioBloqueadoEmRedeSocial(convRows[0].platform, 'ai_agent')) {
+    log.info('drain: sessão de rede social — evento pulado', { event_id: event.id });
     return 'processado';
   }
 

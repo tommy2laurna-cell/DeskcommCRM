@@ -34,6 +34,7 @@ import {
   type ChannelSessionRef,
 } from "@/lib/channels";
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "@/lib/channels/archived";
+import { envioBloqueadoEmRedeSocial, erroSoPessoa } from "@/lib/channels/rede-social";
 import { conferirDefinicao } from "@/lib/channels/conferir-definicao";
 import { isMediaPathOwnedBy } from "@/lib/messaging/media/upload-validation";
 import {
@@ -309,7 +310,7 @@ export async function sendMessageHandler(
   // envio com 42703. Sem a coluna, nada está arquivado — e a consulta sem ela é a
   // consulta certa (ver lib/channels/archived).
   const convSelect = (comArchived: boolean) =>
-    `id, organization_id, contact_id, channel_session_id, is_group, group_chat_id, bot_silenced_until, provider_conversation_id, contacts:contact_id(phone_number, wa_identity, wa_lid, is_blocked), channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status${comArchived ? `, ${ARCHIVED_AT}` : ""})`;
+    `id, organization_id, contact_id, channel_session_id, is_group, group_chat_id, bot_silenced_until, provider_conversation_id, contacts:contact_id(phone_number, wa_identity, wa_lid, is_blocked), channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status, platform${comArchived ? `, ${ARCHIVED_AT}` : ""})`;
   //
   // O filtro por `organization_id` NÃO é redundância com a RLS — é a única
   // proteção que existe na metade dos chamadores. Este handler é a porta de
@@ -372,9 +373,22 @@ export async function sendMessageHandler(
       wa_lid: string | null;
       is_blocked: boolean;
     } | null;
-    channel_sessions: (ChannelSessionRef & { status: string; archived_at?: string | null }) | null;
+    channel_sessions:
+      | (ChannelSessionRef & { status: string; platform?: string; archived_at?: string | null })
+      | null;
   };
   const c = conv as unknown as Joined;
+
+  // Instagram/Facebook: a máquina nunca escreve. Antes de gravar qualquer linha.
+  if (envioBloqueadoEmRedeSocial(c.channel_sessions?.platform, ctx.actor.type)) {
+    throw new ApiError(
+      403,
+      "social_channel_human_only",
+      undefined,
+      ctx.requestId,
+      erroSoPessoa(ctx.idioma),
+    );
+  }
 
   if (c.contacts?.is_blocked) {
     throw new ApiError(

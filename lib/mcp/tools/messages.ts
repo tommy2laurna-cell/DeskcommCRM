@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { conversaEhRedeSocial, erroSoPessoa } from "@/lib/channels/rede-social";
 import { sendMessageSchema } from "@/lib/schemas/messaging";
 import type { McpToolDefinition } from "../types";
 
@@ -74,6 +75,9 @@ export const crmSendWhatsappMessage: McpToolDefinition<typeof inputShape> = {
         };
       }
     }
+
+    if (await conversaEhRedeSocial(ctx.supabase, ctx.organizationId, parsed.conversation_id))
+      throw new Error(erroSoPessoa());
 
     const message = await sendMessageHandler(
       ctx.supabase,

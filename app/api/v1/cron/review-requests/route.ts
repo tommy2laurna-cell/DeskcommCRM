@@ -22,6 +22,7 @@ import { randomUUID } from "node:crypto";
 import type { NextRequest } from "next/server";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { PLATAFORMA_WHATSAPP } from "@/lib/channels/rede-social";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
@@ -180,6 +181,7 @@ async function handle(req: NextRequest): Promise<Response> {
       .select("id, meta_phone_number_id")
       .eq("organization_id", org)
       .eq("status", "WORKING")
+      .eq("platform", PLATAFORMA_WHATSAPP)
       .not("meta_phone_number_id", "is", null)
       .limit(1)
       .maybeSingle();

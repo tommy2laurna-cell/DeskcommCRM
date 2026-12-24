@@ -25,6 +25,7 @@ import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-d
 import { dadosDoFormularioDoContexto } from "@/lib/automation/dados-do-formulario";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { sessaoEhRedeSocial } from "@/lib/channels/rede-social";
 import { gerarAbordagemDeFormulario } from "@/lib/agent-engine/agent/abordagem-de-formulario";
 import { getRequestPool } from "@/lib/agent-engine/db/request-pool";
 import { llmEdgeConfigFromEnv } from "@/lib/agent-engine/edge/llm/credentials";
@@ -56,6 +57,10 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
   const instrucao = typeof config.instruction === "string" ? config.instruction.trim() : "";
   if (!sessionId || !agentId || !instrucao) {
     return { type: TIPO, status: "failed", error: "missing_config" };
+  }
+
+  if (await sessaoEhRedeSocial(ctx.admin, ctx.organizationId, sessionId)) {
+    return { type: TIPO, status: "skipped", detail: { reason: "social_channel" } };
   }
 
   // Guardas compartilhadas com send_whatsapp_message — ver guarda-do-contato.ts
