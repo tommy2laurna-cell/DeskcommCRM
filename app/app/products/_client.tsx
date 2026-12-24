@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ListChecks } from "@/lib/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { apiClient } from "@/lib/api/client";
 import { formatCents } from "@/lib/money";
@@ -347,15 +349,14 @@ export function ProdutosClient({
       ) : null}
 
       {filtrados.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center" data-testid="produtos-vazio">
-          <p className="font-medium">{textos.vazio}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{textos.vazioDica}</p>
+        <div data-testid="produtos-vazio">
+          <EmptyState className={VAZIO_EM_PAINEL} icon={ListChecks} headline={textos.vazio} subcopy={textos.vazioDica} />
         </div>
       ) : (
         <ul className="divide-y rounded-lg border" data-testid="lista-produtos">
           {filtrados.map((p) => (
-            <li key={p.id} className="flex items-center gap-4 p-3" data-testid={`produto-${p.codigo}`}>
-              <div className="min-w-0 flex-1">
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3" data-testid={`produto-${p.codigo}`}>
+              <div className="min-w-0 flex-1 basis-full sm:basis-0">
                 <p className={`truncate font-medium ${p.ativo ? "" : "text-muted-foreground line-through"}`}>
                   {p.nome}
                 </p>

@@ -6,6 +6,8 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ChatCircle } from "@/lib/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -76,7 +78,12 @@ export function TemplatesClient({ canShare, currentUserId, header }: Props) {
         }
       />
       {!templates?.length ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhum template ainda.")}</p>
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={ChatCircle}
+          headline={t("Nenhum template ainda.")}
+          subcopy={t("Scripts salvos para responder mais rápido no atendimento.")}
+        />
       ) : (
         <ul className="space-y-2">
           {templates.map((template) => {
@@ -92,7 +99,7 @@ export function TemplatesClient({ canShare, currentUserId, header }: Props) {
                 className="flex items-start justify-between gap-4 rounded-md border bg-card p-4"
               >
                 <div className="min-w-0 space-y-1">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-medium">{template.title}</span>
                     <Badge variant={template.owner_user_id ? "neutral" : "default"}>
                       {t(template.owner_user_id ? "Pessoal" : "Compartilhado")}

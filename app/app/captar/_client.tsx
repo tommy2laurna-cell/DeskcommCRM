@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ListChecks } from "@/lib/ui/icons";
 import { PageHeader } from "@/components/ui/page-header";
 import {
   Dialog,
@@ -86,7 +88,11 @@ export function CaptarClient({ header }: { header?: { title: string; description
       />
 
       {isLoading ? null : formularios.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Você ainda não criou nenhum formulário.")}</p>
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={ListChecks}
+          headline={t("Você ainda não criou nenhum formulário.")}
+        />
       ) : (
         <ul className="flex flex-col gap-2" data-testid="captar-lista">
           {formularios.map((f) => (

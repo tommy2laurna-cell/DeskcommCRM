@@ -6,6 +6,8 @@ import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ListChecks } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiClient } from "@/lib/api/client";
@@ -92,8 +94,9 @@ export function ListasClient() {
   }
 
   return (
-    <div className="grid gap-6 lg:grid-cols-2" data-testid="listas-root">
-      <form onSubmit={criar} className="flex flex-col gap-3 rounded-lg border p-4">
+    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]" data-testid="listas-root">
+      <form onSubmit={criar} className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-4 lg:order-last">
+        <h2 className="text-sm font-semibold">{t("Nova lista")}</h2>
         <div>
           <Label htmlFor="lista-nome">{t("Nome da lista")}</Label>
           <Input id="lista-nome" value={nome} onChange={(e) => setNome(e.target.value)} required />
@@ -128,11 +131,13 @@ export function ListasClient() {
         <Button type="submit">{t("Criar lista")}</Button>
       </form>
 
-      <div className="flex flex-col gap-3">
-        {listas.length === 0 && <p className="text-sm text-muted-foreground">{t("Nenhuma lista ainda.")}</p>}
+      <div className="order-first flex flex-col gap-3 lg:order-none">
+        {listas.length === 0 && (
+          <EmptyState className={VAZIO_EM_PAINEL} icon={ListChecks} headline={t("Nenhuma lista ainda.")} />
+        )}
         {listas.map((l) => (
           <div key={l.id} className="rounded-lg border p-3" data-testid="lista-item">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <strong>{l.name}</strong>
               <span className="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => void ver(l.id)}>
