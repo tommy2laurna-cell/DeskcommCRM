@@ -59,38 +59,40 @@ interface SendArgs {
 export async function sendExportEmail(args: SendArgs): Promise<{ messageId: string }> {
   const shortId = args.requestId.slice(0, 8);
   const orgName = escapeHtml(args.marca.nome);
-  const expiresFmt = args.expiresAt.toLocaleString("pt-BR", {
-    timeZone: "America/Sao_Paulo",
+  const expiresFmt = args.expiresAt.toLocaleString("es-AR", {
+    timeZone: "America/Argentina/Buenos_Aires",
   });
 
-  const subject = `Sua solicitação LGPD #${shortId}`;
+  const subject = `Tu solicitud de datos personales #${shortId}`;
 
   const html = `<!doctype html>
-<html lang="pt-BR">
-<body style="font-family:-apple-system,Helvetica,Arial,sans-serif;color:${NEUTROS_DE_SAIDA.texto};line-height:1.5;max-width:560px;margin:0 auto;padding:24px;">
-  <h2 style="margin:0 0 12px;font-size:18px;">Solicitação LGPD #${shortId} processada</h2>
-  <p>Olá,</p>
-  <p>Sua solicitação de acesso aos dados pessoais (LGPD Art. 18, II) foi processada por <strong>${orgName}</strong>.</p>
-  <p>O relatório completo está disponível para download no link abaixo. Por motivos de segurança, o link expira em <strong>${expiresFmt}</strong>.</p>
-  <p style="margin:24px 0;">
-    <a href="${args.signedUrl}" style="background:${args.marca.accent};color:${args.marca.accentFg};padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">Baixar relatório LGPD</a>
-  </p>
-  <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Se você não solicitou este relatório, ignore este email — nenhum dado adicional é compartilhado.</p>
-  <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Base legal: LGPD Lei nº 13.709/2018, Art. 18, II.</p>
+<html lang="es-AR">
+<body style="margin:0;padding:0;background:${NEUTROS_DE_SAIDA.fundo};font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:${NEUTROS_DE_SAIDA.texto};line-height:1.5;">
+  <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
+    <h2 style="margin:0 0 12px;font-size:18px;color:${NEUTROS_DE_SAIDA.texto};">Solicitud de datos #${shortId} procesada</h2>
+    <p>Hola,</p>
+    <p>Tu solicitud de acceso a datos personales (Ley 25.326, art. 14) fue procesada por <strong>${orgName}</strong>.</p>
+    <p>Podés descargar el informe completo desde el botón de abajo. Por seguridad, el enlace vence el <strong>${expiresFmt}</strong>.</p>
+    <p style="margin:24px 0;">
+      <a href="${args.signedUrl}" style="background:${args.marca.accent};color:${args.marca.accentFg};padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;">Descargar informe</a>
+    </p>
+    <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Si no pediste este informe, ignorá este correo; no se comparte ningún dato adicional.</p>
+    <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Base legal: Ley 25.326 de Protección de Datos Personales, art. 14.</p>
+  </div>
 </body>
 </html>`;
 
   // O corpo em texto puro NÃO passa por `escapeHtml` — escapar aqui mostraria
   // `&amp;` ao titular numa marca como "Silva &amp; Filhos".
-  const text = `Solicitação LGPD #${shortId} processada por ${args.marca.nome}.
+  const text = `Solicitud de datos #${shortId} procesada por ${args.marca.nome}.
 
-O relatório completo está disponível em:
+Podés descargar el informe completo en:
 ${args.signedUrl}
 
-O link expira em ${expiresFmt}.
+El enlace vence el ${expiresFmt}.
 
-Se você não solicitou este relatório, ignore este email.
-Base legal: LGPD Lei nº 13.709/2018, Art. 18, II.`;
+Si no pediste este informe, ignorá este correo.
+Base legal: Ley 25.326 de Protección de Datos Personales, art. 14.`;
 
   const result = await sendEmail({
     to: args.to,

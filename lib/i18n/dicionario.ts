@@ -6297,13 +6297,13 @@ export const DICIONARIO: Traducoes = {
   "Use um código de recuperação para reconfigurar sua autenticação em duas etapas.": {
     es: "Usá un código de recuperación para reconfigurar tu autenticación en dos pasos.",
   },
-  "Voltar ao login": { es: "Volver al login" },
+  "Voltar ao login": { es: "Volver a entrar" },
   "Definir nova senha": { es: "Definir nueva contraseña" },
   "Escolha uma nova senha para sua conta": { es: "Elegí una nueva contraseña para tu cuenta" },
   "Crie sua senha para entrar na empresa que te convidou": {
     es: "Creá tu contraseña para entrar en la empresa que te invitó",
   },
-  "Comece a usar o": { es: "Comienza a usar" },
+  "Comece a usar o": { es: "Empezá a usar" },
   "em minutos": { es: "en minutos" },
   "Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — criar uma conta agora abriria uma empresa nova, e não é isso que você quer.": {
     es: "Esa invitación venció o ya no es válida. Pedí una nueva a quien te invitó — crear una cuenta ahora abriría una empresa nueva, y no es eso lo que querés.",

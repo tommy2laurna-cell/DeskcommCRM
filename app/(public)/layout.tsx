@@ -1,4 +1,5 @@
 import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
+import { Card } from "@/components/ui/card";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +56,7 @@ export default async function PublicLayout({ children }: { children: React.React
 
   return (
     <IdiomaProvider locale={locale}>
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <main className="flex min-h-screen items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-6">
           {marca.logoUrl ? (
             <div className="flex justify-center">
@@ -95,9 +96,9 @@ export default async function PublicLayout({ children }: { children: React.React
               <LogotipoDoProduto nome={marca.nome} className="h-12 w-auto" />
             </div>
           ) : null}
-          {children}
+          <Card className="p-6 sm:p-8">{children}</Card>
         </div>
-      </div>
+      </main>
     </IdiomaProvider>
   );
 }

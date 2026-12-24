@@ -10,8 +10,12 @@
  */
 import Link from "next/link";
 
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
+import { ROTULO_DE_PAPEL } from "@/lib/auth/rotulo-de-papel";
+import type { Role } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { AcceptInviteForm } from "./AcceptInviteForm";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
@@ -67,9 +71,16 @@ export default async function AcceptInvitePage({ params }: PageProps) {
             "Este link não é válido ou já passou da janela de 24h. Peça um novo convite ao admin do tenant.",
           )}
         </p>
+        <div className="mt-5">
+          <Button asChild variant="outline">
+            <Link href="/login">{t("Voltar ao login")}</Link>
+          </Button>
+        </div>
       </Shell>
     );
   }
+
+  const papelLegivel = t(ROTULO_DE_PAPEL[payload.role as Role] ?? payload.role);
 
   if (!user) {
     const next = encodeURIComponent(`/team/accept-invite/${token}`);
@@ -77,16 +88,13 @@ export default async function AcceptInvitePage({ params }: PageProps) {
       <Shell>
         <h1 className="text-xl font-semibold">{t("Você foi convidado")}</h1>
         <p className="mt-2 text-sm text-muted-foreground">
-          {t("Para aceitar o convite como")} <strong>{payload.role}</strong>,{" "}
+          {t("Para aceitar o convite como")} <strong>{papelLegivel}</strong>,{" "}
           {t("faça login com o email")} <strong>{payload.email}</strong>.
         </p>
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <Link
-            href={`/login?next=${next}`}
-            className="inline-block rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
-          >
-            {t("Fazer login")}
-          </Link>
+        <div className="mt-5 flex flex-wrap items-center gap-3">
+          <Button asChild>
+            <Link href={`/login?next=${next}`}>{t("Fazer login")}</Link>
+          </Button>
           {/*
             O caminho que faltava. Quem é convidado e ainda NÃO tem conta só
             tinha "Fazer login" — então criava conta pelo caminho comum, e o
@@ -96,7 +104,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
           */}
           <Link
             href={`/signup?invite=${encodeURIComponent(token)}`}
-            className="text-sm underline underline-offset-4"
+            className="text-sm font-medium text-foreground underline underline-offset-4"
           >
             {t("Ainda não tenho conta")}
           </Link>
@@ -115,13 +123,10 @@ export default async function AcceptInvitePage({ params }: PageProps) {
           {t("mas o convite foi enviado para")} <strong>{payload.email}</strong>.{" "}
           {t("Saia e faça login com o email correto.")}
         </p>
-        <form action="/api/auth/signout" method="post" className="mt-4">
-          <button
-            type="submit"
-            className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-          >
+        <form action="/api/auth/signout" method="post" className="mt-5">
+          <Button type="submit" variant="outline">
             {t("Sair")}
-          </button>
+          </Button>
         </form>
       </Shell>
     );
@@ -131,7 +136,7 @@ export default async function AcceptInvitePage({ params }: PageProps) {
     <Shell>
       <h1 className="text-xl font-semibold">{t("Aceitar convite")}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {t("Você foi convidado para entrar como")} <strong>{payload.role}</strong>.{" "}
+        {t("Você foi convidado para entrar como")} <strong>{papelLegivel}</strong>.{" "}
         {t("Confirme abaixo para ativar seu acesso.")}
       </p>
       <AcceptInviteForm token={token} label={t("Aceitar convite")} pendingLabel={t("Confirmando…")} failureLabel={t("Não foi possível aceitar este convite. Ele pode ter vencido ou seu acesso foi revogado. Peça um novo link ao administrador.")} />
@@ -141,8 +146,8 @@ export default async function AcceptInvitePage({ params }: PageProps) {
 
 function Shell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen items-center justify-center p-6">
-      <div className="w-full max-w-md rounded-lg border bg-card p-8 shadow-sm">{children}</div>
-    </div>
+    <main className="flex min-h-screen items-center justify-center p-6">
+      <Card className="w-full max-w-md p-8">{children}</Card>
+    </main>
   );
 }
