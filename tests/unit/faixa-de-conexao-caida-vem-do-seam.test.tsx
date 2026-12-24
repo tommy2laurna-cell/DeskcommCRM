@@ -71,6 +71,8 @@ vi.mock("@/lib/branding/organizacao", () => ({
     cor: "#000000",
     origens: { nome: "instalacao", logoUrl: "instalacao", cor: "instalacao" },
   }),
+  // El layout también pide la salida del tema; sin tema es `{ css: null, attrs: {} }`.
+  salidaDeLaMarcaDeLaOrganizacion: () => ({ css: null, attrs: {} }),
 }));
 
 /**

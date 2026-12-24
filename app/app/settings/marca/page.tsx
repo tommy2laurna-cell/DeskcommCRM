@@ -32,12 +32,14 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { marcaDaInstalacao } from "@/lib/branding/instalacao";
-import { marcaDaOrganizacaoDeSettings } from "@/lib/branding/organizacao";
+import { marcaDaOrganizacaoDeSettings, resolverMarcaDaOrganizacao } from "@/lib/branding/organizacao";
+import { aObjeto, temaDeSettings } from "@/lib/branding/tema/esquema";
 import { env } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 import { FormularioDaMarcaDaOrganizacao } from "./_form";
+import { EditorDeTema } from "./_tema";
 
 export const metadata = { title: "Marca" };
 export const dynamic = "force-dynamic";
@@ -64,6 +66,12 @@ export default async function MarcaDaOrganizacaoPage() {
   const gravada = marcaDaOrganizacaoDeSettings(data?.settings ?? null);
   const linha = await marcaDaInstalacao();
   const idioma = user.idioma;
+
+  // El TEMA (settings.branding.tema), leído sin confiar en nada, y el acento que ya resuelve la pila de marca: la vista
+  // previa del editor lo necesita para pintar lo mismo que va a pintar la app.
+  const tema = temaDeSettings(data?.settings ?? null);
+  const marcaResuelta = resolverMarcaDaOrganizacao(data?.settings ?? null, linha, env);
+  const semillaDaPilha = marcaResuelta.cor?.papel === "accent" ? marcaResuelta.cor.semente : null;
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
@@ -104,6 +112,8 @@ export default async function MarcaDaOrganizacaoPage() {
           APP_ACCENT_HEX: env.APP_ACCENT_HEX,
         }}
       />
+
+      <EditorDeTema guardado={tema ? aObjeto(tema) : null} semillaDaPilha={semillaDaPilha} />
     </div>
   );
 }

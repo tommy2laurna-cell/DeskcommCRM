@@ -8,6 +8,7 @@ import { audit } from "@/lib/audit";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { normalizarHex } from "@/lib/branding/rampa";
+import { marcaConNombreYColor } from "@/lib/branding/tema/guardado";
 import {
   marcaDaOrganizacaoSchema,
   type MarcaDaOrganizacaoInput,
@@ -118,27 +119,38 @@ export async function updateMarcaDaOrganizacao(
   // Os dois campos vazios significam "volte ao que vem da instalação", e é `null`
   // que a função entende como apagar a chave `branding` — gravar `{}` deixaria um
   // envelope vazio que o resolvedor teria de aprender a ignorar.
-  const limpar = parsed.data.app_name === null && parsed.data.accent_hex === null;
-  const marca = limpar
-    ? null
-    : {
-        app_name: parsed.data.app_name,
-        // Normaliza porque a função valida com `^#[0-9a-f]{6}$`: `#FFF` e
-        // `#FFFFFF` passam pelo Zod (o validador do domínio aceita as duas
-        // formas) e só uma das duas passa pelo banco. Normalizar aqui é o que faz
-        // "mudou?" ser uma pergunta com resposta.
-        accent_hex:
-          parsed.data.accent_hex === null ? null : normalizarHex(parsed.data.accent_hex),
-        updated_by: authUser.id,
-        updated_at: new Date().toISOString(),
-      };
+  //
+  // PERO la función SQL REEMPLAZA `branding` entero (solo preserva `logo_path`), y desde
+  // el TEMA (lib/branding/tema) ahí viven más cosas que nombre y color. Entonces se lee lo que
+  // hay y se manda todo junto: guardar el nombre conserva el tema. El id de la organización
+  // sale de la sesión (`activeOrg`), nunca del formulario.
+  const admin = createAdminClient();
+  const { data: fila, error: errorAlLeer } = await admin
+    .from("organizations")
+    .select("settings")
+    .eq("id", activeOrg.orgId)
+    .maybeSingle();
+  if (errorAlLeer) return { ok: false, error: "db_error", details: errorAlLeer.message };
+
+  const marca = marcaConNombreYColor(
+    fila?.settings ?? null,
+    {
+      app_name: parsed.data.app_name,
+      // Normaliza porque a função valida com `^#[0-9a-f]{6}$`: `#FFF` e
+      // `#FFFFFF` passam pelo Zod (o validador do domínio aceita as duas
+      // formas) e só uma das duas passa pelo banco. Normalizar aqui é o que faz
+      // "mudou?" ser uma pergunta com resposta.
+      accent_hex: parsed.data.accent_hex === null ? null : normalizarHex(parsed.data.accent_hex),
+    },
+    { id: authUser.id, ahora: new Date().toISOString() },
+  );
 
   // HEX CRU, não envelope. Quem monta o envelope versionado é `camadaDaOrganizacao`
   // (lib/branding/resolve.ts), exatamente como `camadaDaInstalacao` faz com
   // `platform_branding.accent_hex`. Um envelope gravado no jsonb teria
   // `format`/`algo` sem nada que os force a bater com a versão do código, e o
   // resolvedor já sabe degradar a partir de um hex. Um único escritor da forma.
-  const { data, error } = await createAdminClient().rpc(
+  const { data, error } = await admin.rpc(
     "fn_definir_marca_da_organizacao",
     { p_org: activeOrg.orgId, p_actor: authUser.id, p_marca: marca },
   );

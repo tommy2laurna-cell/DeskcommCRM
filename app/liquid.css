@@ -17,6 +17,12 @@
   --lq-d-rapido: 120ms; --lq-d-base: 200ms; --lq-d-lento: 360ms; --lq-d-titulo: 700ms;
 }
 
+/* Fondo de página y títulos: ganchos del TEMA de la organización (lib/branding/tema). Sin tema no hay `--lq-font-titulos`
+   y el título hereda, como siempre. Va en `@layer base` para que `font-mono`, `font-sans` y compañía lo sigan venciendo. */
+@layer base {
+  h1, h2, h3, h4 { font-family: var(--lq-font-titulos, inherit); }
+}
+
 :root, [data-theme] {
   --acento-fondo: var(--color-accent);
   --acento-sobre: var(--color-accent-fg);
@@ -233,3 +239,63 @@
 .lq-cifra-n { font-weight: 500; font-size: 52px; line-height: 56px; letter-spacing: -0.035em; font-variant-numeric: tabular-nums;
   background: linear-gradient(180deg, var(--lq-cifra-a) 10%, var(--lq-cifra-b) 100%); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) { .lq-cifra-n { -webkit-text-fill-color: currentColor; background: none; } }
+
+/* ==========================================================================
+   TEMA de la organización (lib/branding/tema). Todo lo de abajo cuelga de un atributo `data-*` que SOLO existe en el
+   contenedor `data-marca-org` de /app cuando la organización tiene tema; sin él, ninguna regla casa y la pantalla es
+   la de siempre. Los valores de los atributos salen de listas cerradas (derivar.ts), nunca de texto de la persona.
+   `body:has(...)` es el mismo escopo que usa la marca (lib/branding/css.ts): alcanza también a los portales (menús,
+   diálogos) que se montan en <body>, y desaparece con el contenedor al salir de /app.
+   Los colores y medidas del tema (grises, forma, densidad, tamaño) no están acá: van por el bloque
+   <style id="marca-organizacao">, por la allowlist.
+   ========================================================================== */
+
+/* ---- Superficie: sólida (opaca, sombra corta) y contorno (opaca, borde de 1 px, sin sombra) ---- */
+body:has([data-marca-org][data-superficie]) :is(.lq-v1, .lq-v2, .lq-v3, .lq-barra, .lq-modal, .lq-pop) {
+  -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+body:has([data-marca-org][data-superficie]) :is(.lq-v1, .lq-v2, .lq-v3) { --_bg: var(--lq-v2-solido); }
+body:has([data-marca-org][data-superficie]) .lq-v1 { --_bg: var(--lq-v1-solido); }
+body:has([data-marca-org][data-superficie]) .lq-v3 { --_bg: var(--lq-v3-solido); }
+body:has([data-marca-org][data-superficie]) .lq-barra { background: var(--lq-v2-solido); }
+body:has([data-marca-org][data-superficie]) :is(.lq-modal, .lq-pop) { background: var(--lq-v3-solido); }
+body:has([data-marca-org][data-superficie="solida"]) :is(.lq-v1, .lq-v2, .lq-v3, .lq-barra, .lq-modal, .lq-pop) {
+  box-shadow: 0 0 0 1px var(--lq-linea), 0 2px 6px rgba(0, 0, 0, 0.18);
+}
+body:has([data-marca-org][data-superficie="contorno"]) :is(.lq-v1, .lq-v2, .lq-v3, .lq-barra, .lq-modal, .lq-pop) {
+  box-shadow: 0 0 0 1px var(--color-border-strong);
+}
+
+/* ---- Fondo: liso, trama de puntos, o las luces de siempre pintadas con el acento y los grises del tema ----
+   `efectos-reducidos` (en <html>) gana siempre: sin imagen de fondo. */
+body.lq-fondo:has([data-marca-org][data-fondo="liso"])::before,
+body.lq-fondo:has([data-marca-org][data-fondo="trama"])::before { display: none; }
+body.lq-fondo:has([data-marca-org][data-fondo="liso"]) { background-image: none; }
+html:not(.efectos-reducidos) body.lq-fondo:has([data-marca-org][data-fondo="trama"]) {
+  background-image: radial-gradient(color-mix(in srgb, var(--color-text) 14%, transparent) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+html:not(.efectos-reducidos) body.lq-fondo:has([data-marca-org][data-fondo="luces"]) {
+  background-image:
+    radial-gradient(60rem 38rem at 12% -8%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent 62%),
+    radial-gradient(50rem 34rem at 96% 8%, rgba(70, 80, 140, 0.26), transparent 60%),
+    radial-gradient(70rem 40rem at 50% 118%, rgba(40, 60, 110, 0.32), transparent 60%),
+    linear-gradient(180deg, var(--lq-fondo-a, #0c0c10) 0%, var(--color-bg) 55%, var(--lq-fondo-b, #08080a) 100%);
+}
+html[data-theme="light"]:not(.efectos-reducidos) body.lq-fondo:has([data-marca-org][data-fondo="luces"]) {
+  background-image:
+    radial-gradient(60rem 38rem at 10% -10%, color-mix(in srgb, var(--color-accent) 14%, transparent), transparent 62%),
+    radial-gradient(50rem 34rem at 98% 6%, rgba(120, 140, 220, 0.22), transparent 60%),
+    radial-gradient(70rem 40rem at 50% 120%, rgba(150, 175, 230, 0.30), transparent 60%),
+    linear-gradient(180deg, var(--lq-fondo-a, #f3f4f8) 0%, var(--color-bg) 60%, var(--lq-fondo-b, #e8ebf1) 100%);
+}
+
+/* ---- Rótulos: «normal» = sin mayúsculas. (`mono` y `mayusculas` son lo de hoy: las etiquetas ya van en mayúsculas con la fuente de texto.) ---- */
+body:has([data-marca-org][data-rotulos="normal"]) .uppercase { text-transform: none; }
+
+/* ---- Selección de texto con tema: una mezcla fija del acento con el fondo, que se lee con el título con cualquier acento
+   (la derivación de contraste del tema no mide el par `::selection` de la rampa; ver tema/derivar.ts). ---- */
+body:has([data-marca-org][data-fondo]) ::selection {
+  background-color: color-mix(in srgb, var(--color-accent) 35%, var(--color-bg));
+  color: var(--color-text);
+}

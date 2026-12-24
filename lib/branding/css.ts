@@ -85,6 +85,11 @@ const FORMAS_DE_VALOR: readonly RegExp[] = [
   /^rgb\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*\)$/,
   /^rgba\(\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*\d{1,3}\s*,\s*(?:0|1|0?\.\d{1,4})\s*\)$/,
   /^var\(--[a-z][a-z0-9-]*\)$/,
+  // TEMA de la organización (lib/branding/tema): medidas que NOSOTROS calculamos a partir de listas cerradas (radios,
+  // densidad, escala de texto). Número con unidad, sin espacios ni funciones: nada que pueda cerrar el bloque.
+  /^-?\d{1,4}(?:\.\d{1,5})?(?:px|rem|em)$/,
+  // Palabras clave y la sombra "vacía". Lista cerrada de literales exactos, no una forma.
+  /^(?:none|normal|uppercase|0 0 #0000)$/,
 ];
 
 /**
@@ -105,16 +110,41 @@ function paraDiagnostico(valor: string): string {
   return curto.replace(/#[0-9a-fA-F]{3,8}/g, "#…");
 }
 
-type Declaracao = readonly [nome: string, valor: string];
+export type Declaracao = readonly [nome: string, valor: string];
 
-function declaracoesDoTema(cor: CorResolvida, tema: "claro" | "escuro"): Declaracao[] {
+/**
+ * Lo que el TEMA de la organización agrega al bloque (lib/branding/tema/derivar.ts). Son pares nombre/valor ya
+ * calculados; pasan por la MISMA allowlist que la marca, así que un valor que no sea de una de las formas de arriba
+ * deja la salida entera en `null` en vez de emitir una parte.
+ *
+ * `claro` y `escuro` tienen que declarar el MISMO conjunto de tokens (ver el encabezado: un token emitido en un solo
+ * bloque se filtraría al otro tema). `comun` va en los dos; `compacto` va aparte, solo desde 960 px, porque por
+ * debajo el control nunca baja de 44 px.
+ */
+export type ExtrasDelTema = {
+  readonly claro: readonly Declaracao[];
+  readonly escuro: readonly Declaracao[];
+  readonly comun: readonly Declaracao[];
+  readonly compacto: readonly Declaracao[];
+  /** Sin semilla de marca no hay `--color-brand` que emitir (el acento es el del producto). */
+  readonly sinMarca?: boolean;
+};
+
+/** Ancho desde el cual la densidad compacta se aplica (por debajo, el control táctil queda en 44 px). */
+export const MEDIA_COMPACTO = "@media (min-width: 960px)";
+
+export function declaracoesDoTema(
+  cor: CorResolvida,
+  tema: "claro" | "escuro",
+  comMarca = true,
+): Declaracao[] {
   // `--color-brand` sai SEMPRE que há semente, inclusive quando ela não pinta
   // (marca acromática, papel só de identidade). É onde a cor do cliente existe
   // mesmo sem virar accent — e é o token que a tela de marca e o cabeçalho de
   // e-mail vão ler. Hoje ele não tem consumidor dentro do produto: declarar uma
   // custom property inerte não muda pixel nenhum, e sem ela o motivo
   // `marca_acromatica` ("a cor fica só em --color-brand") seria mentira.
-  const saida: Declaracao[] = [["--color-brand", cor.semente]];
+  const saida: Declaracao[] = comMarca ? [["--color-brand", cor.semente]] : [];
   const derivada = cor.derivada;
   if (!derivada) return saida;
 
@@ -249,8 +279,9 @@ function montarBloco(seletor: string, decls: readonly Declaracao[]): string {
 export function cssDaMarca(
   cor: CorResolvida | null,
   escopo: EscopoDaMarca = ESCOPO_DA_INSTALACAO,
+  extras?: ExtrasDelTema,
 ): CssDaMarca {
-  if (!cor) return { css: null, motivos: [] };
+  if (!cor && !extras) return { css: null, motivos: [] };
 
   const motivos: MotivoDoCss[] = [];
 
@@ -262,7 +293,7 @@ export function cssDaMarca(
   // carrega: emitir só a base deixaria o chip com fundo e texto de um matiz e
   // borda de outro — pior que não mover. Fechar isso exige a régua carregar os
   // companheiros, ou seja, mexer em `lib/branding/contraste.ts`.
-  for (const m of cor.derivada?.motivos ?? []) {
+  for (const m of cor?.derivada?.motivos ?? []) {
     if (m.codigo !== "semantica_deslocada") continue;
     motivos.push({
       codigo: "token_nao_serializado",
@@ -273,9 +304,8 @@ export function cssDaMarca(
     });
   }
 
-  const blocos: string[] = [];
-  for (const [seletor, tema] of escopo) {
-    const decls = declaracoesDoTema(cor, tema);
+  /** Nombre y valor de cada declaración: la allowlist NO distingue de dónde vino. Devuelve `false` si recusó. */
+  const revisar = (decls: readonly Declaracao[]): boolean => {
     for (const [nome, valor] of decls) {
       if (!NOME_DE_TOKEN.test(nome)) {
         motivos.push({
@@ -283,20 +313,36 @@ export function cssDaMarca(
           alvo: paraDiagnostico(nome),
           detalhe: "nome de custom property fora da forma --nome-assim",
         });
-        return { css: null, motivos };
+        return false;
       }
       if (!FORMAS_DE_VALOR.some((forma) => forma.test(valor))) {
         motivos.push({
           codigo: "valor_fora_da_allowlist",
           alvo: nome,
-          detalhe: `valor não é #rrggbb, rgb()/rgba() nem var(--…): ${paraDiagnostico(valor)}`,
+          detalhe: `valor não é #rrggbb, rgb()/rgba(), var(--…) nem medida do tema: ${paraDiagnostico(valor)}`,
         });
-        return { css: null, motivos };
+        return false;
       }
     }
-    blocos.push(montarBloco(seletor, decls));
+    return true;
+  };
+
+  const blocos: string[] = [];
+  for (const [seletor, tema] of escopo) {
+    const decls: Declaracao[] = [
+      ...(cor ? declaracoesDoTema(cor, tema, !extras?.sinMarca) : []),
+      ...(extras ? [...extras[tema === "claro" ? "claro" : "escuro"], ...extras.comun] : []),
+    ];
+    if (!revisar(decls)) return { css: null, motivos };
+    // Un bloque vacío (tema solo con forma, p. ej.) no se emite.
+    if (decls.length > 0) blocos.push(montarBloco(seletor, decls));
+  }
+  if (extras && extras.compacto.length > 0) {
+    if (!revisar(extras.compacto)) return { css: null, motivos };
+    blocos.push(`${MEDIA_COMPACTO} {\n${montarBloco(escopo[0][0], extras.compacto)}\n}`);
   }
 
+  if (blocos.length === 0) return { css: null, motivos };
   const css = blocos.join("\n");
   const suspeita = SEQUENCIAS_SUSPEITAS.find((s) => css.includes(s));
   if (suspeita !== undefined) {

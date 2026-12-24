@@ -42,6 +42,38 @@ const geistMono = localFont({
   variable: "--font-geist-mono",
 });
 
+// Tipografías del TEMA de la organización (lib/branding/tema, TEMAS.md). Todas OFL 1.1 (licencia junto a cada archivo
+// en app/fonts/), woff2 variable, subset latino (incluye tildes, ñ, ¿ y ¡), sin red. `preload: false`: solo se descarga
+// la que una organización con tema realmente usa — declarar la fuente no la baja, usarla sí. Sin tema no se pide ninguna.
+const archivo = localFont({
+  src: "./fonts/Archivo-Variable.woff2",
+  weight: "100 900",
+  display: "swap",
+  preload: false,
+  variable: "--font-archivo",
+});
+const literata = localFont({
+  src: "./fonts/Literata-Variable.woff2",
+  weight: "200 900",
+  display: "swap",
+  preload: false,
+  variable: "--font-literata",
+});
+const nunito = localFont({
+  src: "./fonts/NunitoSans-Variable.woff2",
+  weight: "200 1000",
+  display: "swap",
+  preload: false,
+  variable: "--font-nunito",
+});
+const atkinson = localFont({
+  src: "./fonts/AtkinsonHyperlegibleNext-Variable.woff2",
+  weight: "200 800",
+  display: "swap",
+  preload: false,
+  variable: "--font-atkinson",
+});
+
 /**
  * A pilha de camadas da marca da instalação: BANCO acima, `.env` embaixo.
  *
@@ -281,7 +313,7 @@ export default function RootLayout({
       lang="pt-BR"
       data-theme="dark"
       suppressHydrationWarning
-      className={`${geist.variable} ${geistMono.variable}`}
+      className={`${geist.variable} ${geistMono.variable} ${archivo.variable} ${literata.variable} ${nunito.variable} ${atkinson.variable}`}
     >
       <head>
         {/* Primeiro de tudo: a cor da instalação, antes do CSS e do script de tema. */}
