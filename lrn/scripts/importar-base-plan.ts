@@ -190,6 +190,9 @@ export function parseExtra(v: unknown): Record<string, unknown> {
 /** `extra` que no es un objeto JSON no se puede repartir en campos: se conserva tal cual. */
 const extraCrudo = (v: unknown): string | null => (v != null && v !== "{}" && Object.keys(parseExtra(v)).length === 0 ? String(v) : null);
 
+/** Códigos ISO 4217 de verdad: «ABC» tiene la forma pero no es una moneda. */
+const MONEDAS = new Set(Intl.supportedValuesOf("currency"));
+
 export function planificar(b: Base): Plan {
   const T = (nombre: string) => b.tablas[nombre] ?? [];
   const omitidos: Omitido[] = [];
@@ -310,7 +313,7 @@ export function planificar(b: Base): Plan {
       continue;
     }
     const destino = et.fusionadaEn !== null ? etapaPlan.get(et.fusionadaEn)! : et;
-    const moneda = typeof o.moneda === "string" && /^[A-Z]{3}$/.test(o.moneda) ? o.moneda : null;
+    const moneda = typeof o.moneda === "string" && MONEDAS.has(o.moneda) ? o.moneda : null;
     if (!moneda) avisos.push(`Oportunidad ${id}: la moneda «${o.moneda}» no es un código ISO; queda en source_metadata.base_moneda.`);
     const estado = destino.won ? "won" : destino.lost ? "lost" : "open";
     const pasos = T("etapa_paso")

@@ -203,11 +203,20 @@ describe("importar-base contra Postgres", () => {
     expect(await foto(tercera)).toEqual(antes);
   });
 
+  it("una etapa que en el Conectado tiene otro cierre frena la importación sin escribir", async () => {
+    await q("update public.crm_stages set is_lost = false where organization_id = $1 and name = 'Perdida'", [org]);
+    const antes = await foto(org);
+    await expect(importar(db, org, base, op)).rejects.toThrow(/Perdida/);
+    expect(await foto(org)).toEqual(antes);
+    await q("update public.crm_stages set is_lost = true where organization_id = $1 and name = 'Perdida'", [org]);
+  });
+
   it("la vuelta atrás borra lo importado y deja lo que ya estaba", async () => {
+    await q("insert into public.crm_pipelines (organization_id, name, slug) values ($1, 'Hecho a mano', 'base-manual')", [org]);
     const slug = (await q("select slug from public.organizations where id = $1", [org]))[0]!.slug as string;
     await db.query(readFileSync(join(process.cwd(), "lrn/importar-base/deshacer.sql"), "utf8").replaceAll(":'org'", `'${slug}'`));
     expect(await cuantos("contacts")).toBe(1);
     for (const t of ["crm_leads", "crm_tasks", "calendar_appointments", "crm_lead_activities", "lead_notes"]) expect(await cuantos(t), t).toBe(0);
-    expect(await cuantos("crm_pipelines", "slug like 'base-%'")).toBe(0);
+    expect(await q("select name from public.crm_pipelines where organization_id = $1 and slug like 'base-%'", [org])).toEqual([{ name: "Hecho a mano" }]);
   });
 });

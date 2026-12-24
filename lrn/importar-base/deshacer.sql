@@ -9,9 +9,9 @@ delete from public.crm_leads where organization_id = (select id from public.orga
 delete from public.lead_notes where organization_id = (select id from public.organizations where slug = :'org') and headline ~ '^Base [ctpr][0-9]+ ·';
 delete from public.contacts where organization_id = (select id from public.organizations where slug = :'org') and source = 'importar-base';
 delete from public.crm_stages s using public.crm_pipelines p
- where p.id = s.pipeline_id and p.organization_id = (select id from public.organizations where slug = :'org') and p.slug like 'base-%'
+ where p.id = s.pipeline_id and p.organization_id = (select id from public.organizations where slug = :'org') and p.settings->>'importado_por' = 'importar-base'
    and not exists (select 1 from public.crm_leads l where l.pipeline_id = p.id);
 delete from public.crm_pipelines p
- where p.organization_id = (select id from public.organizations where slug = :'org') and p.slug like 'base-%'
+ where p.organization_id = (select id from public.organizations where slug = :'org') and p.settings->>'importado_por' = 'importar-base'
    and not exists (select 1 from public.crm_leads l where l.pipeline_id = p.id);
 commit;

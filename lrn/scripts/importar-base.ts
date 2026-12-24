@@ -182,7 +182,7 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
       const porDefecto = !hayDefault && !e.archivado;
       id = await crear("crm_pipelines", {
         organization_id: org, name: e.nombre, slug: e.slug, position: e.posicion, is_archived: e.archivado, is_default: porDefecto, vocabulary,
-        settings: { fields: campos, canonical_tags: [], lost_reasons: motivos, identity_resolution: { fields_in_priority_order: ["cpf", "phone_e164", "email"] } },
+        settings: { importado_por: SOURCE, fields: campos, canonical_tags: [], lost_reasons: motivos, identity_resolution: { fields_in_priority_order: ["cpf", "phone_e164", "email"] } },
       });
       hayDefault ||= porDefecto;
     }
@@ -196,7 +196,9 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
         conteo.anotar("etapa", s.baseId, usada ? (ya ? "existentes" : "importados") : "rechazados", "segunda etapa de cierre sin oportunidades: el Conectado admite una sola");
         continue;
       }
-      const ex = await uno<{ id: string }>("select id from public.crm_stages where organization_id = $1 and pipeline_id = $2 and slug = $3", [org, id, s.slug]);
+      const ex = await uno<{ id: string; is_won: boolean; is_lost: boolean }>("select id, is_won, is_lost from public.crm_stages where organization_id = $1 and pipeline_id = $2 and slug = $3", [org, id, s.slug]);
+      if (ex && (ex.is_won !== s.won || ex.is_lost !== s.lost))
+        throw new Error(`La etapa «${s.nombre}» del embudo «${e.nombre}» ya existe en el Conectado con otro tipo de cierre: no se importó nada. Dejala como en el Base y volvé a correr.`);
       etapaId.set(
         s.baseId,
         ex?.id ??
@@ -594,6 +596,13 @@ async function main(): Promise<void> {
   const env = cargarEnv();
   if (!env.SUPABASE_DB_URL) throw new Error("Falta SUPABASE_DB_URL (la conexión directa a la base del Conectado)");
   const base = leerBase(a.base);
+  // Antes de escribir en la base: si acá no se puede guardar el informe, mejor enterarse ahora.
+  if (a.salida) {
+    fs.mkdirSync(a.salida, { recursive: true });
+    const prueba = path.join(a.salida, ".prueba");
+    fs.writeFileSync(prueba, "");
+    fs.rmSync(prueba);
+  }
   const marca = a.marca ? (JSON.parse(fs.readFileSync(a.marca, "utf8")) as Marca) : undefined;
 
   const supabase =
@@ -619,10 +628,13 @@ async function main(): Promise<void> {
     const texto = informe(r);
     process.stdout.write(`${texto}\n`);
     if (a.salida) {
-      fs.mkdirSync(a.salida, { recursive: true });
       const sello = a.aplicar ? "real" : "ensayo";
-      fs.writeFileSync(path.join(a.salida, `informe-${sello}.md`), texto);
-      fs.writeFileSync(path.join(a.salida, `no-importado-${sello}.json`), JSON.stringify(r.noImportado, null, 2));
+      try {
+        fs.writeFileSync(path.join(a.salida, `informe-${sello}.md`), texto);
+        fs.writeFileSync(path.join(a.salida, `no-importado-${sello}.json`), JSON.stringify(r.noImportado, null, 2));
+      } catch (e) {
+        throw new Error(`${a.aplicar ? "Los datos SÍ quedaron importados, pero " : ""}no se pudo guardar el informe: ${e instanceof Error ? e.message : String(e)}`);
+      }
     }
   } finally {
     await db.end().catch(() => {});
