@@ -34,6 +34,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { marcaDaInstalacao } from "@/lib/branding/instalacao";
 import { marcaDaOrganizacaoDeSettings, resolverMarcaDaOrganizacao } from "@/lib/branding/organizacao";
 import { aObjeto, temaDeSettings } from "@/lib/branding/tema/esquema";
+import { brandingLeido } from "@/lib/branding/tema/guardado";
 import { env } from "@/lib/env";
 import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -64,6 +65,7 @@ export default async function MarcaDaOrganizacaoPage() {
     .maybeSingle();
 
   const gravada = marcaDaOrganizacaoDeSettings(data?.settings ?? null);
+  const leido = brandingLeido(data?.settings ?? null);
   const linha = await marcaDaInstalacao();
   const idioma = user.idioma;
 
@@ -83,6 +85,7 @@ export default async function MarcaDaOrganizacaoPage() {
       </header>
 
       <FormularioDaMarcaDaOrganizacao
+        leido={leido}
         gravada={{
           app_name: gravada?.app_name ?? null,
           accent_hex: gravada?.accent_hex ?? null,
@@ -113,7 +116,7 @@ export default async function MarcaDaOrganizacaoPage() {
         }}
       />
 
-      <EditorDeTema guardado={tema ? aObjeto(tema) : null} semillaDaPilha={semillaDaPilha} />
+      <EditorDeTema leido={leido} guardado={tema ? aObjeto(tema) : null} semillaDaPilha={semillaDaPilha} />
     </div>
   );
 }

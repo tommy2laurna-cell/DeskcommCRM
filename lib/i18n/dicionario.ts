@@ -3112,6 +3112,9 @@ export const DICIONARIO: Traducoes = {
     es: "Revisá los campos: algún valor no está en el formato esperado.",
   },
   "Marca salva.": { es: "Marca guardada." },
+  "Alguém mudou a marca enquanto isso. Recarregue a página para ver o que ficou salvo.": {
+    es: "Alguien cambió la marca mientras tanto. Recargá la página para ver lo último guardado.",
+  },
   "Nome do sistema": { es: "Nombre del sistema" },
   "Deixe em branco para voltar ao nome padrão. Este nome já aparece no título da aba do navegador, nos menus laterais, nos e-mails que o sistema envia (para as empresas que não definiram um nome próprio), no aplicativo de verificação em duas etapas e no arquivo de códigos de recuperação que o usuário baixa. Ainda NÃO chega às telas de entrada e cadastro nem às da configuração inicial: essas continuam com o nome gravado no arquivo de instalação do servidor até a próxima atualização da stack.": {
     es: "Dejalo en blanco para volver al nombre predeterminado. Este nombre ya aparece en el título de la pestaña del navegador, en los menús laterales, en los emails que el sistema envía (para las empresas que no definieron un nombre propio), en la app de verificación en dos pasos y en el archivo de códigos de recuperación que el usuario descarga. Todavía NO llega a las pantallas de entrada y registro ni a las de la configuración inicial: esas siguen con el nombre grabado en el archivo de instalación del servidor hasta la próxima actualización del stack.",

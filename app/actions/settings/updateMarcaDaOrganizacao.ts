@@ -8,7 +8,7 @@ import { audit } from "@/lib/audit";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { normalizarHex } from "@/lib/branding/rampa";
-import { marcaConNombreYColor } from "@/lib/branding/tema/guardado";
+import { esConflictoDeMarca, guardadoDeMarca, marcaConNombreYColor } from "@/lib/branding/tema/guardado";
 import {
   marcaDaOrganizacaoSchema,
   type MarcaDaOrganizacaoInput,
@@ -25,6 +25,7 @@ export type UpdateMarcaDaOrganizacaoResult =
         | "forbidden_tenant"
         | "forbidden_role"
         | "mfa_required"
+        | "branding_conflict"
         | "nao_gravou"
         | "db_error";
       details?: unknown;
@@ -84,6 +85,8 @@ export type UpdateMarcaDaOrganizacaoResult =
  */
 export async function updateMarcaDaOrganizacao(
   input: MarcaDaOrganizacaoInput,
+  /** Lo que leyó la pantalla (`brandingLeido`): si otro guardó en el medio, no se escribe. */
+  leido?: string,
 ): Promise<UpdateMarcaDaOrganizacaoResult> {
   const parsed = marcaDaOrganizacaoSchema.safeParse(input);
   if (!parsed.success) {
@@ -151,8 +154,7 @@ export async function updateMarcaDaOrganizacao(
   // `format`/`algo` sem nada que os force a bater com a versão do código, e o
   // resolvedor já sabe degradar a partir de um hex. Um único escritor da forma.
   const { data, error } = await admin.rpc(
-    "fn_definir_marca_da_organizacao",
-    { p_org: activeOrg.orgId, p_actor: authUser.id, p_marca: marca },
+    ...guardadoDeMarca(activeOrg.orgId, authUser.id, fila?.settings ?? null, marca, leido),
   );
 
   if (error) {
@@ -163,6 +165,7 @@ export async function updateMarcaDaOrganizacao(
     if (error.code === "22023") {
       return { ok: false, error: "validation_failed", details: error.message };
     }
+    if (esConflictoDeMarca(error)) return { ok: false, error: "branding_conflict" };
     return { ok: false, error: "db_error", details: error.message };
   }
 

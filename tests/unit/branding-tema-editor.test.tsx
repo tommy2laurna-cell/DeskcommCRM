@@ -18,7 +18,7 @@ import { EditorDeTema } from "@/app/app/settings/marca/_tema";
 import { aObjeto, defecto, exportar } from "@/lib/branding/tema/esquema";
 
 const montar = (guardado: Record<string, unknown> | null = null, semilla: string | null = null) =>
-  render(<EditorDeTema guardado={guardado} semillaDaPilha={semilla} />);
+  render(<EditorDeTema leido="{}" guardado={guardado} semillaDaPilha={semilla} />);
 
 /** El contenedor de la vista previa de un modo. */
 const vista = (modo: "dark" | "light") => document.querySelector(`[data-theme="${modo}"][aria-hidden="true"]`) as HTMLElement;
