@@ -6,7 +6,7 @@
 -- `source_metadata`, así que la anonimización la borra sola. No toca `phone:`/`lid:`.
 --
 -- Mientras la IA no esté cortada por canal, un mensaje de una sesión social no
--- emite eventos, no abre demanda y no pide ruteo. Las tres funciones son las
+-- emite eventos, no abre demanda y no pide ruteo (una conversación cerrada solo se reabre). Las tres funciones son las
 -- vigentes con ese único corte agregado.
 alter table public.channel_sessions
   add column if not exists platform text not null default 'whatsapp';
@@ -80,14 +80,20 @@ begin
  if c.contact_id is distinct from m.contact_id
     or not exists(select 1 from public.contacts where id=m.contact_id and organization_id=m.organization_id)
  then raise exception 'service_scope_mismatch' using errcode='23503'; end if;
- -- 0304: sin demanda ni reapertura para Instagram y Facebook.
- if exists(select 1 from public.channel_sessions where id=m.channel_session_id and organization_id=m.organization_id and platform<>'whatsapp') then return; end if;
  pre_contact:=c.contact_id;
  perform public.fn_service_lock(c.organization_id,c.contact_id);
  select * into c from public.conversations where id=m.conversation_id and organization_id=m.organization_id for no key update;
  if c.contact_id is distinct from pre_contact then raise exception 'service_contact_changed' using errcode='40001'; end if;
  if m.sent_at <= c.service_closed_at then return; end if;
  reopened := c.status in ('closed','resolved','archived');
+ -- 0304: Instagram y Facebook solo reabren la conversación: sin demanda ni ruteo.
+ if exists(select 1 from public.channel_sessions where id=m.channel_session_id and organization_id=m.organization_id and platform<>'whatsapp') then
+   if reopened then
+     update public.conversations set status='open', status_changed_at=clock_timestamp()
+      where id=c.id and organization_id=c.organization_id;
+   end if;
+   return;
+ end if;
  if not reopened then
    select x.* into d from public.demandas x join public.demanda_conversas dc on dc.demanda_id=x.id
     where x.id=c.current_demanda_id and x.organization_id=c.organization_id and x.contact_id=c.contact_id
