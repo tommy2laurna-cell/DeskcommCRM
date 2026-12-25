@@ -127,7 +127,8 @@ printf 'logo ficticio' > "$W/origen/$(id_de 'brand-logos/logo.png')"
 copiar || falla "la copia después de la falla"
 
 restaurar() { RESTORE_DB_URL=postgresql://destino/x RESTORE_APPLY_BASELINE=0 bash "$D/restaurar.sh" latest > "$W/salida" 2>&1; }
-restaurar || falla "restaurar sin variables de Storage"
+rc=0; restaurar || rc=$?
+[ "$rc" = 3 ] && grep -q '^restauracion_sin_archivos ' "$W/salida" || falla "sin variables de Storage debía restaurar la base y salir con 3 (salió $rc)"
 grep -q 'FALTAN los archivos' "$W/salida" || falla "debía avisar que faltan los archivos"
 [ -z "$(ls -A "$W/subido")" ] || falla "sin variables no se sube nada"
 ok "restaurar sin variables: base sí, archivos no, y lo dice"
@@ -146,7 +147,8 @@ done
 ok "restaurar: los 3 archivos vuelven iguales"
 
 rm "$W/remoto/"storage-*.json.enc
-RESTORE_SUPABASE_URL=http://destino.invalid RESTORE_SERVICE_KEY=CLAVE-FICTICIA-DESTINO restaurar || falla "una copia vieja (sin índice) se tiene que restaurar"
+rc=0; RESTORE_SUPABASE_URL=http://destino.invalid RESTORE_SERVICE_KEY=CLAVE-FICTICIA-DESTINO restaurar || rc=$?
+[ "$rc" = 3 ] && grep -q '^restauracion_sin_archivos ' "$W/salida" || falla "una copia vieja (sin índice) restaura la base y sale con 3 (salió $rc)"
 grep -q 'no tiene archivos de Storage' "$W/salida" || falla "debía avisar que la copia no trae archivos"
 ok "copia vieja sin índice: se restaura"
 
