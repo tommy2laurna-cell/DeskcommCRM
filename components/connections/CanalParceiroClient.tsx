@@ -164,7 +164,7 @@ export function CanalParceiroClient({ platform = "whatsapp" }: { platform?: Rede
 
         {conectado && (
           <div className="rounded-md border border-border bg-muted/40 p-3 text-sm">
-            <p className="font-medium">{estado?.display_name ?? t(social ? "Conta conectada" : "Número conectado")}</p>
+            <p className="font-medium">{social && !estado?.display_name ? t("Conta conectada") : (estado?.display_name ?? t("Número conectado"))}</p>
             <p className="text-xs text-muted-foreground">
               {social ? "" : `${estado?.phone_number ?? t("sem número informado")} · `}
               {estado?.status ?? "—"}
