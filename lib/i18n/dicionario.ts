@@ -8324,6 +8324,9 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
   "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "No Instagram e no Facebook só uma pessoa pode responder.": {
+    es: "En Instagram y Facebook solo puede responder una persona.",
+  },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "Un contacto anonimizado no puede ser compartido.",
   },
