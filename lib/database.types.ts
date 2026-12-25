@@ -2993,6 +2993,7 @@ export type Database = {
           metadata: Json
           organization_id: string
           phone_number: string | null
+          platform: string
           provider: string
           status: string
           status_reason: string | null
@@ -3026,6 +3027,7 @@ export type Database = {
           metadata?: Json
           organization_id: string
           phone_number?: string | null
+          platform?: string
           provider?: string
           status?: string
           status_reason?: string | null
@@ -3059,6 +3061,7 @@ export type Database = {
           metadata?: Json
           organization_id?: string
           phone_number?: string | null
+          platform?: string
           provider?: string
           status?: string
           status_reason?: string | null
@@ -3215,6 +3218,7 @@ export type Database = {
           organization_id: string
           phone_lookup_at: string | null
           phone_number: string | null
+          social_identity: string | null
           source: string
           source_metadata: Json
           tags: string[]
@@ -3255,6 +3259,7 @@ export type Database = {
           organization_id: string
           phone_lookup_at?: string | null
           phone_number?: string | null
+          social_identity?: string | null
           source?: string
           source_metadata?: Json
           tags?: string[]
@@ -3295,6 +3300,7 @@ export type Database = {
           organization_id?: string
           phone_lookup_at?: string | null
           phone_number?: string | null
+          social_identity?: string | null
           source?: string
           source_metadata?: Json
           tags?: string[]
