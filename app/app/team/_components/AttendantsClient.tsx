@@ -2,7 +2,7 @@
 
 import { useT } from "@/hooks/i18n/useT";
 import { useMemo, useState } from "react";
-import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
+import { FUSOS_OFERECIDOS, fusoForaDaLista } from "@/lib/tempo/fusos";
 
 import {
   useAttendants,
@@ -144,6 +144,7 @@ function ScheduleDialog({
   const initial = attendant.availability?.schedule;
   const [timezone, setTimezone] = useState(initial?.timezone || "America/Sao_Paulo");
   const [windows, setWindows] = useState<ScheduleWindow[]>(initial?.windows ?? []);
+  const fusoSalvoFora = fusoForaDaLista(initial?.timezone);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -170,9 +171,10 @@ function ScheduleDialog({
               onChange={(e) => setTimezone(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
             >
+              {fusoSalvoFora ? <option value={fusoSalvoFora}>{fusoSalvoFora}</option> : null}
               {FUSOS_OFERECIDOS.map((f) => (
                 <option key={f.codigo} value={f.codigo}>
-                  {f.rotulo} — {f.codigo}
+                  {t(f.rotulo)} — {f.codigo}
                 </option>
               ))}
             </select>
