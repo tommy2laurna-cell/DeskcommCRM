@@ -180,3 +180,12 @@ describe("a tela promete o que a busca entrega", () => {
     ).toBe(false);
   });
 });
+
+describe("busca do inbox por teléfono argentino", () => {
+  it.each(["4444-7777", "11 4444-7777", "011 15 4444-7777", "+54 11 4444-7777"])("«%s» encuentra el celular guardado", async (termo) => {
+    const filtro = args(await buscar(termo), "contacts", "or");
+    const tramos = [...filtro.matchAll(/phone_number\.ilike\.\*(\d+)\*/g)].map((m) => m[1]!);
+    expect(tramos.some((d) => "+5491144447777".includes(d)), filtro).toBe(true);
+    expect(tramos.some((d) => "+5491155550101".includes(d))).toBe(false);
+  });
+});

@@ -1,0 +1,60 @@
+name: ensayo-instalacion
+
+# Ensayo de install.sh de punta a punta en un Ubuntu limpio, con Supabase local y
+# valores ficticios: instalar la versión anterior, reiniciar, correr el instalador
+# otra vez, actualizar a la última y volver. Los pasos viven en .github/ensayo/.
+#
+# No mide: DNS público, certificado de Let's Encrypt, WhatsApp ni Supabase en la nube.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "hostgator-setup-kit/**"
+      - "docker-compose.prod.yml"
+      - ".github/ensayo/**"
+      - ".github/workflows/ensayo-instalacion.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ensayo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ENSAYO_DIR: /tmp/ensayo
+      ENSAYO_REPO: ${{ github.workspace }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: supabase/setup-cli@v3
+        with:
+          version: 2.117.0
+
+      - name: Preparar (versiones, HTTPS local, Supabase local)
+        run: |
+          mkdir -p "$ENSAYO_DIR"
+          cp .github/ensayo/ensayo.sh "$ENSAYO_DIR/ensayo.sh"   # update.sh cambia de tag
+          bash "$ENSAYO_DIR/ensayo.sh" preparar
+
+      - name: Instalar la versión anterior
+        run: bash "$ENSAYO_DIR/ensayo.sh" instalar
+
+      - name: Reiniciar Docker
+        run: bash "$ENSAYO_DIR/ensayo.sh" reiniciar
+
+      - name: Segunda corrida del instalador
+        run: bash "$ENSAYO_DIR/ensayo.sh" repetir
+
+      - name: Actualizar a la última versión
+        run: bash "$ENSAYO_DIR/ensayo.sh" actualizar
+
+      - name: Volver a la anterior
+        run: bash "$ENSAYO_DIR/ensayo.sh" volver
+
+      - name: Ningún secreto en salidas ni logs
+        if: always()
+        run: bash "$ENSAYO_DIR/ensayo.sh" sin-claves

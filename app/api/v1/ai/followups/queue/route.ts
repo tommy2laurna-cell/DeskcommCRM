@@ -26,6 +26,7 @@ import type { NextRequest } from "next/server";
 
 import { ok, fail } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
+import { digitosDeBusca } from "@/lib/channels/phone-variants";
 import { situacaoDoRetorno } from "@/lib/followup/retorno";
 import { createClient } from "@/lib/supabase/server";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
@@ -168,11 +169,20 @@ export async function GET(req: NextRequest): Promise<Response> {
     // `.or()`, então também são removidos (não só escapados) pra um termo de
     // busca nunca injetar uma condição extra na string do filtro.
     const safeQ = q.replace(/[%_]/g, (m) => `\\${m}`).replace(/[,()]/g, " ");
+    // Lo guardado es E.164: un teléfono escrito con espacios, guiones o 15 se busca por dígitos.
+    const digitos = /^[\d\s()+.-]+$/.test(q) ? digitosDeBusca(q) : [];
     const { data: matches, error: cErr } = await supabase
       .from("contacts")
       .select("id")
       .eq("organization_id", activeOrg.orgId)
-      .or(`name.ilike.%${safeQ}%,display_name.ilike.%${safeQ}%,phone_number.ilike.%${safeQ}%`)
+      .or(
+        [
+          `name.ilike.%${safeQ}%`,
+          `display_name.ilike.%${safeQ}%`,
+          `phone_number.ilike.%${safeQ}%`,
+          ...digitos.map((d) => `phone_number.ilike.%${d}%`),
+        ].join(","),
+      )
       .limit(500); // ponytail: fila é escala MVP; sobe se virar hot path
     if (cErr) return fail("internal_error", cErr.message, 500, { requestId });
     contactIds = (matches ?? []).map((m) => m.id);

@@ -50,6 +50,9 @@ const EXCECOES: { chave: string; categoria: Categoria; motivo: string }[] = [
 const PORTUGUES: { nome: string; re: RegExp }[] = [
   { nome: "você", re: /\bvoc[êe]s?\b/i },
   { nome: "não", re: /\bn[ãa]o\b/i },
+  { nome: "configurações", re: /\bconfigura[çc][õo]es\b/i },
+  { nome: "usuário", re: /\busuário(?:s)?\b/i },
+  { nome: "permissões", re: /\bpermiss[õo]es\b/i },
   { nome: "cadastr", re: /cadastr/i },
   { nome: "funil", re: /\bfun(?:il|is)\b/i },
   { nome: "ção", re: /ç[ãa]o\b|ções\b/i },
@@ -130,5 +133,8 @@ describe("o espanhol é rioplatense", () => {
     }
     expect(PORTUGUES.some((p) => p.re.test("Ley 25.326 · CUIT"))).toBe(false);
     expect(PORTUGUES.some((p) => p.re.test("Você não tem CPF"))).toBe(true);
+    for (const mal of ["Abrir configurações", "Usuário sem permissões", "Você não pode entrar"]) {
+      expect(PORTUGUES.some((p) => p.re.test(mal)), mal).toBe(true);
+    }
   });
 });
