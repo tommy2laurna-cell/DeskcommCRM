@@ -12,7 +12,7 @@ SEP=$'\x1f'
 st_curl() { # st_curl CLAVE args...
   local clave="$1"; shift
   printf 'header = "Authorization: Bearer %s"\nheader = "apikey: %s"\n' "$clave" "$clave" |
-    curl -q -sS -g --path-as-is --connect-timeout 20 --max-time 900 -K - "$@"
+    curl -q -sS -g --path-as-is --connect-timeout 20 --max-time 900 --retry 3 -K - "$@"
 }
 
 urlenc() { # byte por byte; deja las barras de la ruta

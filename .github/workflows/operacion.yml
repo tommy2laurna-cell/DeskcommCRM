@@ -96,11 +96,8 @@ jobs:
           cargar whatsapp-media 'org-a/conv 1/foto.jpg' image/jpeg
           cargar brand-logos 'org-a/logo.png' image/png
           cargar ci-pruebas 'org-a/para borrar.txt' text/plain
-          # Algunas versiones de Storage rechazan tildes y # al subir: si pasa, va con los que sí admite.
-          cargar ci-pruebas 'org-a/año ñandú #1 ¿qué?.txt' text/plain || {
-            echo "::notice::Storage rechazó tildes o #: se prueba con los signos que admite"
-            cargar ci-pruebas 'org-a/raro (copia) & +1 ?.txt' text/plain
-          }
+          # Storage no acepta tildes ni # en los nombres (InvalidKey): va con los signos que sí admite.
+          cargar ci-pruebas 'org-a/raro (copia) & +1 ?.txt' text/plain
           cat "$RUNNER_TEMP/archivos.txt"
 
       - name: Contar el origen
