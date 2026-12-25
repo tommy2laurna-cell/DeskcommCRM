@@ -28,6 +28,7 @@
  * chamado e disse não, o erro sobe. Quem chama (`esperarComoHumano`) é que
  * decide falhar macio, num ponto só e com teste próprio.
  */
+import { envioBloqueadoEmRedeSocial } from "@/lib/channels/rede-social";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import {
@@ -49,7 +50,7 @@ interface ConversaParaPresenca {
     wa_identity: string | null;
     wa_lid: string | null;
   } | null;
-  channel_sessions: (ChannelSessionRef & { status: string }) | null;
+  channel_sessions: (ChannelSessionRef & { status: string; platform?: string }) | null;
 }
 
 export interface SinalizarDigitandoInput {
@@ -71,7 +72,7 @@ export async function sinalizarDigitando(
     .from("conversations")
     .select(
       `is_group, group_chat_id, contacts:contact_id(phone_number, wa_identity, wa_lid), ` +
-        `channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status)`,
+        `channel_sessions:channel_session_id(${CHANNEL_SESSION_REF_COLUMNS}, status, platform)`,
     )
     .eq("id", input.conversationId)
     .eq("organization_id", input.organizationId)
@@ -84,6 +85,8 @@ export async function sinalizarDigitando(
   // Sessão fora do ar: o canal recusaria de qualquer forma, e perguntar custa
   // uma ida à rede dentro do caminho de resposta ao cliente.
   if (!sessao || sessao.status !== SESSAO_SAUDAVEL) return;
+  // Só a máquina chama isto; em rede social ela não se mostra "digitando".
+  if (envioBloqueadoEmRedeSocial(sessao.platform, "ai_agent")) return;
 
   const adapter = getAdapter(sessao.provider ?? DEFAULT_CHANNEL_PROVIDER);
   // Testa a presença do método — nunca pergunta QUAL provider é (invariante 1

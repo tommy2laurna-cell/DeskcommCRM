@@ -75,7 +75,7 @@ step()  { printf '\n'; paint 1 "▶ $*"; }
 resposta_sim() {
   local r
   r="$(printf '%s' "${1:-}" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
-  case "$r" in s|sim|y|yes) return 0;; *) return 1;; esac
+  case "$r" in s|sim|si|sí|y|yes) return 0;; *) return 1;; esac
 }
 
 # ── Fases da jornada ────────────────────────────────────────────────────────
@@ -144,8 +144,8 @@ show_recovery() {
   c_red "═══════════════════════════════════════════════════════"
   printf '\n%s\n\n' "Como voltar atrás e recomeçar do zero:"
   printf '  %s\n' "cd ${dir}"
-  printf '  %s\n' "rm -f .env                                    # apaga a configuração digitada"
   printf '  %s\n' "docker compose $(dc_files) down -v          # derruba o que subiu"
+  printf '  %s\n' "rm -f .env                                    # apaga a configuração digitada"
   printf '  %s\n' "bash ${KIT_DIR:-hostgator-setup-kit}/install.sh   # começa de novo"
   printf '\n%s\n' "Se o schema chegou a ser aplicado e você quer o banco limpo de novo,"
   printf '%s\n'   "abra o Supabase > SQL Editor e rode (ATENÇÃO: apaga todos os dados):"
@@ -173,16 +173,16 @@ sb_ref() { local u="${1#https://}"; printf '%s' "${u%%.*}"; }
 
 v_domain() {
   case "$1" in
-    http*) echo "Digite só o domínio, sem https:// — ex.: crm.suaempresa.com.br"; return 1;;
-    */*)   echo "Digite só o domínio, sem barra nem caminho — ex.: crm.suaempresa.com.br"; return 1;;
+    http*) echo "Escribí solo el dominio, sin https:// — ej.: crm.tuempresa.com"; return 1;;
+    */*)   echo "Escribí solo el dominio, sin barra ni ruta — ej.: crm.tuempresa.com"; return 1;;
     *.*)   return 0;;
-    *)     echo "Isso não parece um domínio (falta o ponto) — ex.: crm.suaempresa.com.br"; return 1;;
+    *)     echo "Eso no parece un dominio (falta el punto) — ej.: crm.tuempresa.com"; return 1;;
   esac
 }
 
 v_email() {
   case "$1" in *@*.*) return 0;; esac
-  echo "E-mail inválido — precisa ter @ e um domínio, ex.: voce@suaempresa.com.br"
+  echo "Mail inválido — tiene que tener @ y un dominio, ej.: vos@tuempresa.com"
   return 1
 }
 
@@ -201,7 +201,7 @@ v_email() {
 # amanhã não vire uma instalação travada em quem não quer cor nenhuma.
 v_hex() {
   case "$1" in ''|'#'[0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F][0-9a-fA-F]) return 0;; esac
-  echo "Use um código de cor como #7a5cd6 — cerquilha e 6 dígitos —, ou Enter para a cor do sistema"
+  echo "Usá un código de color como #7a5cd6 — numeral y 6 dígitos —, o Enter para el color del sistema"
   return 1
 }
 
@@ -221,7 +221,7 @@ v_locale() {
     1) return 0;;
     2) return 0;;
   esac
-  echo "Escolha 1 (Português) ou 2 (Español) — ou Enter para Português"
+  echo "Elegí 1 (Português) o 2 (Español) — o Enter para Español"
   return 1
 }
 
@@ -232,13 +232,13 @@ v_supabase_url() {
     # chamada a /auth/v1/health logo abaixo, que vale para qualquer host — o
     # que se dispensa aqui é só a suposição de que todo Supabase é o da nuvem.
     https://*) ;;
-    *supabase.co*) echo "Cole a URL completa, começando com https:// — ex.: https://abcdefgh.supabase.co"; return 1;;
-    *) echo "A URL precisa começar com https://. Na nuvem ela fica em Settings > API > Project URL (termina em .supabase.co); num Supabase próprio, é o endereço do seu servidor."; return 1;;
+    *supabase.co*) echo "Pegá la URL completa, empezando con https:// — ej.: https://abcdefgh.supabase.co"; return 1;;
+    *) echo "La URL tiene que empezar con https://. En la nube está en Settings > API > Project URL (termina en .supabase.co); en un Supabase propio, es la dirección de tu servidor."; return 1;;
   esac
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 15 "$1/auth/v1/health" 2>/dev/null)" || code=000
   if [ "$code" = "000" ]; then
-    echo "Não consegui alcançar $1 — confira se o projeto existe, está ativo (projeto pausado não responde) e se o VPS tem internet."
+    echo "No pude llegar a $1 — revisá que el proyecto exista, esté activo (uno pausado no responde) y que el VPS tenga internet."
     return 1
   fi
   return 0
@@ -253,15 +253,15 @@ v_sb_key() {
       local role ref
       role="$(jwt_claim "$key" role)"; ref="$(jwt_claim "$key" ref)"
       if [ -n "$role" ] && [ "$role" != "$want" ]; then
-        echo "Essa é a chave '${role}', e aqui eu preciso da '${want}'. Em Settings > API elas ficam uma embaixo da outra — confira qual copiou."
+        echo "Esa es la clave '${role}' y acá necesito la '${want}'. En Settings > API están una debajo de la otra: revisá cuál copiaste."
         return 1
       fi
       if [ -n "$ref" ] && [ -n "$url" ] && [ "$ref" != "$(sb_ref "$url")" ]; then
-        echo "Essa chave é de OUTRO projeto Supabase (${ref}), e a URL que você deu é do projeto $(sb_ref "$url"). Copie as duas do mesmo projeto."
+        echo "Esa clave es de OTRO proyecto de Supabase (${ref}) y la URL que diste es del proyecto $(sb_ref "$url"). Copiá las dos del mismo proyecto."
         return 1
       fi;;
     sb_publishable_*|sb_secret_*) : ;;  # formato novo do Supabase — a prova é a chamada HTTP
-    *) echo "Isso não parece uma chave do Supabase (elas começam com 'eyJ' ou 'sb_'). Pegue em Settings > API."; return 1;;
+    *) echo "Eso no parece una clave de Supabase (empiezan con 'eyJ' o 'sb_'). Está en Settings > API."; return 1;;
   esac
   [ -z "$url" ] && return 0
   local code
@@ -280,9 +280,9 @@ v_sb_key() {
   fi
   case "$code" in
     2*) return 0;;
-    000) c_ylw "  ⚠ não consegui checar a chave online (sem resposta do Supabase); sigo com ela."; return 0;;
-    401|403) echo "O Supabase recusou essa chave (resposta ${code}). Confira se copiou a '${want}' inteira, sem espaço no fim."; return 1;;
-    *) echo "Resposta inesperada do Supabase ao testar a chave (${code}). Confira a chave e o projeto."; return 1;;
+    000) c_ylw "  ⚠ no pude chequear la clave en línea (Supabase no respondió); sigo con ella."; return 0;;
+    401|403) echo "Supabase rechazó esa clave (respuesta ${code}). Revisá que copiaste la '${want}' entera, sin espacio al final."; return 1;;
+    *) echo "Respuesta inesperada de Supabase al probar la clave (${code}). Revisá la clave y el proyecto."; return 1;;
   esac
 }
 v_anon()    { v_sb_key "$1" anon; }
@@ -291,16 +291,16 @@ v_service() { v_sb_key "$1" service_role; }
 v_db_url() {
   case "$1" in
     postgres://*|postgresql://*) ;;
-    *) echo "A connection string começa com postgresql:// — copie em Settings > Database > Connection string, modo URI."; return 1;;
+    *) echo "La connection string empieza con postgresql:// — copiala en Settings > Database > Connection string, modo URI."; return 1;;
   esac
   case "$1" in
     *"[YOUR-PASSWORD]"*|*"[SUA-SENHA]"*|*"[your-password]"*)
-      echo "Você colou a string com o [YOUR-PASSWORD] no meio — troque isso pela senha do banco (a que você definiu ao criar o projeto)."; return 1;;
+      echo "Pegaste la cadena con [YOUR-PASSWORD] adentro: cambialo por la contraseña de la base (la que definiste al crear el proyecto)."; return 1;;
   esac
   case "$1" in
     *db.*.supabase.co*)
-      echo "Essa é a 'Direct connection' do Supabase — ela só existe em IPv6 e o VPS é IPv4, então nunca conecta."
-      echo "   👉 Volte em Settings > Database e copie a do Session pooler (o host termina em .pooler.supabase.com)."
+      echo "Esa es la 'Direct connection' de Supabase: solo existe en IPv6 y el VPS es IPv4, así que nunca conecta."
+      echo "   👉 Volvé a Settings > Database y copiá la del Session pooler (el host termina en .pooler.supabase.com)."
       return 1;;
   esac
   # Mesma família de projeto? (usuário do pooler é 'postgres.<ref>')
@@ -318,7 +318,7 @@ v_db_url() {
     *.supabase.co)
       if [ "$dbref" != "postgres" ] \
          && [ "$dbref" != "$(sb_ref "$NEXT_PUBLIC_SUPABASE_URL")" ]; then
-        echo "Essa connection string é do projeto '${dbref}', mas a URL que você deu é do projeto '$(sb_ref "$NEXT_PUBLIC_SUPABASE_URL")'. Precisam ser o mesmo projeto."
+        echo "Esa connection string es del proyecto '${dbref}', pero la URL que diste es del proyecto '$(sb_ref "$NEXT_PUBLIC_SUPABASE_URL")'. Tienen que ser el mismo proyecto."
         return 1
       fi;;
   esac
@@ -326,31 +326,34 @@ v_db_url() {
   if out="$(docker run --rm postgres:17-alpine psql "$1" -tAc 'select 1' 2>&1)"; then
     return 0
   fi
-  echo "Não consegui conectar no banco. O Postgres respondeu:"
-  printf '   %s\n' "$(printf '%s' "$out" | head -2)"
+  echo "No pude conectarme a la base. Postgres respondió:"
+  # psql cita pedazos de la URL (con una @ sin codificar, parte de la contraseña
+  # aparece como "host"): lo entrecomillado se tapa y las URL también.
+  printf '   %s\n' "$(printf '%s' "$out" | head -2 \
+    | sed -e 's/"[^"]*"/"***"/g' -e "s/'[^']*'/'***'/g" -e 's#postgres\(ql\)\{0,1\}://[^ ]*#postgresql://***#g')"
   case "$out" in
     *"could not translate host name"*)
-      echo "   👉 Quase sempre é a senha com caractere especial: na URL ela precisa ser codificada."
-      echo "      Troque  @ por %40   :  por %3A   /  por %2F   ?  por %3F   #  por %23";;
+      echo "   👉 Casi siempre es una contraseña con caracteres especiales: en la URL va codificada."
+      echo "      Cambiá  @ por %40   :  por %3A   /  por %2F   ?  por %3F   #  por %23";;
     *"password authentication failed"*)
-      echo "   👉 Senha do banco errada. É a senha do PROJETO (definida ao criá-lo), não a da sua conta Supabase."
-      echo "      Dá pra redefinir em Settings > Database > Reset database password.";;
+      echo "   👉 Contraseña de la base incorrecta. Es la del PROYECTO (la que pusiste al crearlo), no la de tu cuenta."
+      echo "      Se puede cambiar en Settings > Database > Reset database password.";;
     *"Network is unreachable"*|*"Cannot assign requested address"*)
-      echo "   👉 Isso é o problema de IPv6: use a connection string do Session pooler, não a Direct connection.";;
+      echo "   👉 Es el problema de IPv6: usá la connection string del Session pooler, no la Direct connection.";;
   esac
   return 1
 }
 
 v_anthropic() {
-  case "$1" in sk-ant-*) ;; *) echo "A chave da Anthropic começa com 'sk-ant-'. Pegue em console.anthropic.com > API Keys."; return 1;; esac
+  case "$1" in sk-ant-*) ;; *) echo "La clave de Anthropic empieza con 'sk-ant-'. Sacala en console.anthropic.com > API Keys."; return 1;; esac
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://api.anthropic.com/v1/models \
     -H "x-api-key: $1" -H "anthropic-version: 2023-06-01" 2>/dev/null)" || code=000
   case "$code" in
     2*) return 0;;
-    000) c_ylw "  ⚠ não consegui checar a chave online; sigo com ela."; return 0;;
-    401) echo "A Anthropic recusou essa chave (401). Confira se está ativa e se copiou inteira."; return 1;;
-    *)   c_ylw "  ⚠ a Anthropic respondeu ${code} ao testar a chave; sigo com ela."; return 0;;
+    000) c_ylw "  ⚠ no pude chequear la clave en línea; sigo con ella."; return 0;;
+    401) echo "Anthropic rechazó esa clave (401). Revisá que esté activa y copiada entera."; return 1;;
+    *)   c_ylw "  ⚠ Anthropic respondió ${code} al probar la clave; sigo con ella."; return 0;;
   esac
 }
 
@@ -362,35 +365,35 @@ v_anthropic() {
 # "OPENROUTER_API_KEY inválido" seguido de "Corrija o .env e rode de novo" —
 # instrução impossível de cumprir, porque o .env está certo.
 v_openrouter() {
-  case "$1" in sk-or-*) ;; *) echo "A chave da OpenRouter começa com 'sk-or-'. Pegue em openrouter.ai/keys."; return 1;; esac
+  case "$1" in sk-or-*) ;; *) echo "La clave de OpenRouter empieza con 'sk-or-'. Sacala en openrouter.ai/keys."; return 1;; esac
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://openrouter.ai/api/v1/key \
     -H "Authorization: Bearer $1" 2>/dev/null)" || code=000
   case "$code" in
     2*) return 0;;
-    000) c_ylw "  ⚠ não consegui checar a chave online; sigo com ela."; return 0;;
-    401) echo "A OpenRouter recusou essa chave (401). Confira se está ativa e se copiou inteira."; return 1;;
-    *)   c_ylw "  ⚠ a OpenRouter respondeu ${code} ao testar a chave; sigo com ela."; return 0;;
+    000) c_ylw "  ⚠ no pude chequear la clave en línea; sigo con ella."; return 0;;
+    401) echo "OpenRouter rechazó esa clave (401). Revisá que esté activa y copiada entera."; return 1;;
+    *)   c_ylw "  ⚠ OpenRouter respondió ${code} al probar la clave; sigo con ella."; return 0;;
   esac
 }
 
 v_openai() {
   [ -z "$1" ] && return 0   # opcional
-  case "$1" in sk-*) ;; *) echo "A chave da OpenAI começa com 'sk-'. Pegue em platform.openai.com > API keys (ou deixe em branco)."; return 1;; esac
+  case "$1" in sk-*) ;; *) echo "La clave de OpenAI empieza con 'sk-'. Sacala en platform.openai.com > API keys (o dejala vacía)."; return 1;; esac
   local code
   code="$(curl -s -o /dev/null -w '%{http_code}' -m 20 https://api.openai.com/v1/models \
     -H "Authorization: Bearer $1" 2>/dev/null)" || code=000
   case "$code" in
     2*) return 0;;
-    000) c_ylw "  ⚠ não consegui checar a chave online; sigo com ela."; return 0;;
-    401) echo "A OpenAI recusou essa chave (401). Confira se está ativa e se copiou inteira."; return 1;;
-    *)   c_ylw "  ⚠ a OpenAI respondeu ${code} ao testar a chave; sigo com ela."; return 0;;
+    000) c_ylw "  ⚠ no pude chequear la clave en línea; sigo con ella."; return 0;;
+    401) echo "OpenAI rechazó esa clave (401). Revisá que esté activa y copiada entera."; return 1;;
+    *)   c_ylw "  ⚠ OpenAI respondió ${code} al probar la clave; sigo con ella."; return 0;;
   esac
 }
 
 v_password() {
   [ "${#1}" -ge 8 ] && return 0
-  echo "Senha muito curta (${#1} caracteres). Use pelo menos 8 — é a senha de admin do seu CRM."
+  echo "Contraseña muy corta (${#1} caracteres). Usá al menos 8: es la del administrador del CRM."
   return 1
 }
 
@@ -411,19 +414,19 @@ ask_one() {
   while :; do
     if [ "$secret" = "secret" ]; then
       if ! read -r -s -p "$prompt${default:+ [$default]}: " input; then
-        die "A entrada terminou antes de eu receber $var. Rode o instalador num terminal interativo."
+        die "Se cerró la entrada antes de recibir $var. Corré el instalador en una terminal interactiva."
       fi
       echo
     else
       if ! read -r -p "$prompt${default:+ [$default]}: " input; then
-        die "A entrada terminou antes de eu receber $var. Rode o instalador num terminal interativo."
+        die "Se cerró la entrada antes de recibir $var. Corré el instalador en una terminal interactiva."
       fi
     fi
-    [ "$input" = "voltar" ] && return 2
+    case "$input" in volver|voltar) return 2;; esac
     input="${input:-$default}"
     if [ -z "$input" ]; then
       [ -n "$optional" ] && { printf -v "$var" '%s' ""; return 0; }
-      c_red "  Esse campo é obrigatório. (digite 'voltar' para refazer a pergunta anterior)"
+      c_red "  Este dato es obligatorio. (escribí 'volver' para rehacer la pregunta anterior)"
       continue
     fi
     # Campo secreto não ecoa o que foi colado — a pessoa não vê se colou, então
@@ -433,24 +436,24 @@ ask_one() {
     if [ "$secret" = "secret" ]; then
       local len=${#input} half=$(( ${#input} / 2 ))
       if [ $((len % 2)) -eq 0 ] && [ "${input:0:half}" = "${input:half}" ]; then
-        c_red "  Esse valor parece ter sido colado 2x seguidas (o campo é secreto e não mostra o que você cola). Cole uma vez só."
+        c_red "  Parece que lo pegaste 2 veces seguidas (el dato es secreto y no se ve). Pegalo una sola vez."
         continue
       fi
     fi
     if [ -n "$validator" ]; then
-      printf '  … conferindo\r'
+      printf '  … revisando\r'
       local msg
       if ! msg="$("$validator" "$input" 2>&1)"; then
         printf '            \r'
         printf '\033[31m  ✖ %s\033[0m\n' "$(printf '%s' "$msg" | head -1)"
         printf '%s\n' "$(printf '%s' "$msg" | tail -n +2)" | grep -v '^$' || true
-        c_dim "  (digite 'voltar' para refazer a pergunta anterior)"
+        c_dim "  (escribí 'volver' para rehacer la pregunta anterior)"
         continue
       fi
       [ -n "$msg" ] && printf '%s\n' "$msg"
       printf '            \r'
     fi
-    if [ "$secret" = "secret" ]; then c_grn "  ✓ recebido (${#input} caracteres)"; else c_grn "  ✓"; fi
+    if [ "$secret" = "secret" ]; then c_grn "  ✓ recibido (${#input} caracteres)"; else c_grn "  ✓"; fi
     printf -v "$var" '%s' "$input"
     save_partial "$var"
     return 0
@@ -737,8 +740,8 @@ confianca_no_dono_das_portas() {  # confianca_no_dono_das_portas <veio_da_varred
 # Esconde o miolo de um segredo para a tela de conferência.
 mask() {
   local v="$1"
-  if [ -z "$v" ]; then printf '(vazio)'; return; fi
-  if [ "${#v}" -le 12 ]; then printf '%s' "****"; else printf '%s…%s (%d caracteres)' "${v:0:8}" "${v: -4}" "${#v}"; fi
+  if [ -z "$v" ]; then printf '(vacío)'; return; fi
+  printf '**** (%d caracteres)' "${#v}"
 }
 
 # Lê as 4 credenciais que o supabase-provision.sh imprime (`CHAVE='valor'`) SEM
@@ -784,10 +787,10 @@ step "Verificando dependências"
 # alguém sem avisar é abuso de confiança); com --yes segue direto, que é o
 # contrato desse modo.
 if ! command -v docker >/dev/null 2>&1; then
-  c_ylw "⚠ Docker não está instalado — é o motor que roda o CRM."
+  c_ylw "⚠ Docker no está instalado: es el motor que hace correr el CRM."
   instalar=1
   if [ "$NONINTERACTIVE" = 0 ]; then
-    read -r -p "  Posso instalar agora? (S/n) " r
+    read -r -p "  ¿Lo instalo ahora? (S/n) " r
     case "${r:-S}" in [Nn]*) instalar=0;; esac
   fi
   if [ "$instalar" = 1 ]; then
@@ -973,13 +976,13 @@ if [ -z "${REVERSE_PROXY:-}" ]; then
     # `confianca_no_dono_das_portas`.
     case "$(confianca_no_dono_das_portas "$dono_por_varredura_host" "$NONINTERACTIVE")" in
     pergunta)
-      c_ylw "⚠ As portas ${portas_ocupadas} estão ocupadas, mas NENHUM contêiner as publica."
-      c_ylw "  O único Traefik em modo host aqui é '${dono_portas}'${dono_imagem:+ (imagem ${dono_imagem})}."
+      c_ylw "⚠ Los puertos ${portas_ocupadas} están ocupados, pero NINGÚN contenedor los publica."
+      c_ylw "  El único Traefik en modo host acá es '${dono_portas}'${dono_imagem:+ (imagen ${dono_imagem})}."
       printf '\n%s\n'   "  Em modo host o Docker não mostra as portas, então não consigo PROVAR que é ele"
       printf '%s\n\n'   "  quem atende o seu domínio — poderia ser um nginx/apache instalado no servidor."
       printf '%s\n'     "  Se for ele, o CRM sai publicado por ele e tudo funciona."
       printf '%s\n\n'   "  Se não for, o site vai subir e não responder — sem erro nenhum na tela."
-      if ! read -r -p "  É o '${dono_portas}' que atende o seu site? (s/N) " _r; then _r=""; fi
+      if ! read -r -p "  ¿Es '${dono_portas}' el que atiende tu sitio? (s/N) " _r; then _r=""; fi
       if ! resposta_sim "$_r"; then
         die "Ok, não vou arriscar. Descubra quem está com as portas 80/443 (ex.: 'ss -ltnp | grep :80')
 e, se for mesmo um Traefik, ponha REVERSE_PROXY=traefik no .env e rode de novo."
@@ -1135,26 +1138,26 @@ escolher_provedor() {
     return 0
   fi
 
-  printf '\n\033[1mQual inteligência artificial vai atender seus clientes?\033[0m\n\n'
-  printf '  [1] OpenRouter  — uma chave, centenas de modelos de vários fabricantes.\n'
-  printf '                    O caminho mais simples para experimentar. (openrouter.ai/keys)\n'
-  printf '  [2] Anthropic   — o Claude. É o que melhor segue instruções longas e usa\n'
-  printf '                    as ferramentas do CRM. (console.anthropic.com)\n'
-  printf '  [3] OpenAI      — o GPT. (platform.openai.com/api-keys)\n'
+  printf '\n\033[1m¿Qué inteligencia artificial va a atender a tus clientes?\033[0m\n\n'
+  printf '  [1] OpenRouter  — una clave, cientos de modelos de varios fabricantes.\n'
+  printf '                    Con ella se usa DeepSeek V4.1 Flash. (openrouter.ai/keys)\n'
+  printf '  [2] Anthropic   — Claude. El que mejor sigue instrucciones largas y usa\n'
+  printf '                    las herramientas del CRM. (console.anthropic.com)\n'
+  printf '  [3] OpenAI      — GPT. (platform.openai.com/api-keys)\n'
   printf '\n'
-  printf '  Dá para trocar depois, e por parte do sistema, em Agente de IA → Provedores.\n\n'
+  printf '  Se puede cambiar después, y por parte del sistema, en Agente de IA → Proveedores.\n\n'
 
   local padrao_num=2
   case "$atual" in openrouter) padrao_num=1;; openai) padrao_num=3;; esac
 
   while :; do
-    if ! read -r -p "Escolha (Enter = ${padrao_num}): " escolha; then escolha=""; fi
+    if ! read -r -p "Elegí (Enter = ${padrao_num}): " escolha; then escolha=""; fi
     [ -z "$escolha" ] && escolha="$padrao_num"
     case "$escolha" in
       1) AI_PROVIDER="openrouter"; break;;
       2) AI_PROVIDER="anthropic";  break;;
       3) AI_PROVIDER="openai";     break;;
-      *) c_ylw "Digite 1, 2 ou 3.";;
+      *) c_ylw "Escribí 1, 2 o 3.";;
     esac
   done
 }
@@ -1172,9 +1175,9 @@ escolher_provedor
 # fecho). O validador continua valendo para quem digita uma chave — o que
 # mudou é que pular deixou de ser erro.
 case "$AI_PROVIDER" in
-  openrouter) CAMPO_IA="OPENROUTER_API_KEY|Chave da OpenRouter — a IA que atende (openrouter.ai/keys; Enter pula: dá para cadastrar depois pela tela, em IA › Credenciais)||v_openrouter|secret|opcional";;
-  openai)     CAMPO_IA="OPENAI_API_KEY|Chave da OpenAI — a IA que atende (platform.openai.com/api-keys; Enter pula: dá para cadastrar depois pela tela, em IA › Credenciais)||v_openai|secret|opcional";;
-  *)          CAMPO_IA="ANTHROPIC_API_KEY|Chave da Anthropic — a IA que atende (console.anthropic.com; Enter pula: dá para cadastrar depois pela tela, em IA › Credenciais)||v_anthropic|secret|opcional";;
+  openrouter) CAMPO_IA="OPENROUTER_API_KEY|Clave de OpenRouter, la IA que atiende (openrouter.ai/keys; Enter saltea: se carga después en pantalla, IA › Credenciales)||v_openrouter|secret|opcional";;
+  openai)     CAMPO_IA="OPENAI_API_KEY|Clave de OpenAI, la IA que atiende (platform.openai.com/api-keys; Enter saltea: se carga después en pantalla, IA › Credenciales)||v_openai|secret|opcional";;
+  *)          CAMPO_IA="ANTHROPIC_API_KEY|Clave de Anthropic, la IA que atiende (console.anthropic.com; Enter saltea: se carga después en pantalla, IA › Credenciales)||v_anthropic|secret|opcional";;
 esac
 
 # A chave da OpenAI é pedida À PARTE quando ela NÃO é o provedor de conversa,
@@ -1186,7 +1189,7 @@ esac
 if [ "$AI_PROVIDER" = "openai" ]; then
   CAMPO_OPENAI_EXTRA=""
 else
-  CAMPO_OPENAI_EXTRA="OPENAI_API_KEY|Chave da OpenAI — só para ouvir áudios e usar a base de conhecimento (Enter pula: dá para cadastrar depois pela tela, em IA › Credenciais)||v_openai|secret|opcional"
+  CAMPO_OPENAI_EXTRA="OPENAI_API_KEY|Clave de OpenAI, solo para escuchar audios y usar la base de conocimiento (Enter saltea: se carga después en IA › Credenciales)||v_openai|secret|opcional"
 fi
 
 # ── A versão que esta instalação vai rodar ───────────────────────────────────
@@ -1200,6 +1203,9 @@ fi
 #
 # Resolvido no REMOTO porque o clone é `--depth 1` e não traz tag nenhuma.
 VERSAO_ALVO="$(ultima_versao_publicada "$REPO_URL")"
+# Segunda corrida: si este servidor ya tiene versión fija, no hace falta resolver otra.
+YA_FIJADA="$(tag_da_imagem "$(valor_do_env .env APP_IMAGE)")"
+case "$YA_FIJADA" in latest|main|stable) YA_FIJADA="" ;; esac
 
 # A tag do git é condição NECESSÁRIA, não suficiente: ela nasce minutos antes
 # das imagens, e `deskcomm-worker`/`deskcomm-scheduler` só passaram a existir
@@ -1213,6 +1219,13 @@ VERSAO_ALVO="$(ultima_versao_publicada "$REPO_URL")"
 # solução.
 if [ -n "$VERSAO_ALVO" ] && trio_publicado "$VERSAO_ALVO"; then
   : # o caminho normal: as três publicadas na última versão
+elif [ "${CRM_ACEPTA_CANAL_MOVIL:-}" != 1 ] && [ -z "$YA_FIJADA" ] && { [ -z "$VERSAO_ALVO" ] || trio_publicado "stable"; }; then
+  # Un canal móvil cambia solo: nadie sabe después qué versión corre el cliente.
+  # Se frena ANTES de la entrevista; quien lo quiera igual lo pide por su nombre.
+  c_red "✖ No pude fijar una versión: ${VERSAO_ALVO:-no encontré ninguna} todavía no tiene las tres imágenes publicadas, o no hay red."
+  c_red "  Esperá unos minutos, revisá la conexión y volvé a correr el instalador. No se cambió nada."
+  c_dim "  Solo para pruebas, con un canal que cambia solo: CRM_ACEPTA_CANAL_MOVIL=1"
+  exit 1
 elif trio_publicado "stable"; then
   c_ylw "⚠ A versão ${VERSAO_ALVO:-mais recente} ainda não tem as três imagens publicadas."
   c_ylw "  Instalando pelo canal 'stable' (a última versão completa)."
@@ -1237,12 +1250,12 @@ fi
 IMAGEM_APP_DEFAULT="${IMG_APP}:${VERSAO_ALVO}"
 
 FIELDS=(
-  "DOMAIN|Domínio do CRM (ex: crm.suaempresa.com.br)||v_domain||"
-  "ACME_EMAIL|Seu e-mail (avisos de SSL)||v_email||"
-  "APP_IMAGE|Imagem Docker do app|${IMAGEM_APP_DEFAULT}|||"
+  "DOMAIN|Dominio del CRM (ej.: crm.tuempresa.com)||v_domain||"
+  "ACME_EMAIL|Tu mail (avisos del certificado SSL)||v_email||"
+  "APP_IMAGE|Imagen Docker de la app (con versión fija)|${IMAGEM_APP_DEFAULT}|||"
   "NEXT_PUBLIC_SUPABASE_URL|Supabase Project URL (Settings > API)||v_supabase_url||"
-  "NEXT_PUBLIC_SUPABASE_ANON_KEY|Supabase anon key (Settings > API)||v_anon||"
-  "SUPABASE_SERVICE_ROLE_KEY|Supabase service_role key (Settings > API)||v_service|secret|"
+  "NEXT_PUBLIC_SUPABASE_ANON_KEY|Clave anon de Supabase (Settings > API)||v_anon||"
+  "SUPABASE_SERVICE_ROLE_KEY|Clave service_role de Supabase (Settings > API)||v_service|secret|"
   "SUPABASE_DB_URL|Supabase connection string — Session pooler, modo URI (Settings > Database)||v_db_url|secret|"
   # Token de conta, e por isso NÃO vai para o `.env` (não há `envq` para ele):
   # a Management API que ele abre cria e apaga projetos, e guardá-lo numa VPS
@@ -1253,32 +1266,32 @@ FIELDS=(
   # de senha, a confirmação de e-mail e o aceite de convite chegam com link para
   # uma máquina que não existe fora do laptop de quem desenvolve. Era o estado
   # de TODA instalação feita pelo caminho documentado. (issue #431/#426)
-  "SUPABASE_ACCESS_TOKEN|Token de acesso do Supabase — configura os links de e-mail (supabase.com/dashboard/account/tokens). NÃO fica salvo. Enter pula|||secret|opcional"
+  "SUPABASE_ACCESS_TOKEN|Token de acceso de Supabase: configura los links de los mails (supabase.com/dashboard/account/tokens). NO se guarda. Enter saltea|||secret|opcional"
   "$CAMPO_IA"
   ${CAMPO_OPENAI_EXTRA:+"$CAMPO_OPENAI_EXTRA"}
-  "OWNER_EMAIL|E-mail do primeiro admin (dono)||v_email||"
-  "OWNER_PASSWORD|Senha do primeiro admin (mínimo 8 caracteres)||v_password|secret|"
-  "APP_NAME|Nome que aparece na interface (Enter para o padrão)|CRM|||"
+  "OWNER_EMAIL|Mail del primer administrador (dueño)||v_email||"
+  "OWNER_PASSWORD|Contraseña del primer administrador (mínimo 8 caracteres)||v_password|secret|"
+  "APP_NAME|Nombre que aparece en la pantalla (Enter usa el que figura)|CRM|||"
   # Idioma da instalação. Fica JUNTO do nome do produto de propósito: as duas
   # perguntas são "como o sistema se apresenta", e separá-las faria a segunda
   # parecer configuração técnica.
-  "APP_LOCALE|Idioma do sistema — 1) Português  2) Español (Enter = Español)|2|v_locale||"
+  "APP_LOCALE|Idioma del sistema — 1) Português  2) Español (Enter = Español)|2|v_locale||"
   # Sem default, e `opcional`: em `--yes` o `ask_one` devolve 0 sem associar a
   # variável (campo sem default e sem `opcional` morre em `die`), e o `envq` lá
   # embaixo usa `${APP_ACCENT_HEX:-}`. Enter = a cor do produto, que é o
   # comportamento de sempre para quem não tem marca própria.
-  "APP_ACCENT_HEX|Cor da sua marca em hex, ex.: #7a5cd6 (Enter usa a cor do sistema)||v_hex||opcional"
-  "SUPPORT_EMAIL|E-mail de suporte que SEUS clientes veem (Enter pula)||v_email||opcional"
-  "RESEND_API_KEY|Chave da Resend — envia convite e e-mail de LGPD (resend.com/api-keys, Enter pula)|||secret|opcional"
-  "RESEND_FROM_EMAIL|Remetente dos e-mails, de um domínio verificado na Resend (Enter pula)||v_email||opcional"
+  "APP_ACCENT_HEX|Color de tu marca en hex, ej.: #7a5cd6 (Enter usa el del sistema)||v_hex||opcional"
+  "SUPPORT_EMAIL|Mail de soporte que ven TUS clientes (Enter saltea)||v_email||opcional"
+  "RESEND_API_KEY|Clave de Resend: manda invitaciones y mails de privacidad (resend.com/api-keys, Enter saltea)|||secret|opcional"
+  "RESEND_FROM_EMAIL|Remitente de los mails, de un dominio verificado en Resend (Enter saltea)||v_email||opcional"
 )
 
 field_at() { IFS='|' read -r F_VAR F_PROMPT F_DEF F_VAL F_SEC F_OPT <<< "${FIELDS[$1]}"; }
 
 if [ "$NONINTERACTIVE" = 0 ]; then
-  c_dim "Dica: em qualquer pergunta, digite 'voltar' para refazer a anterior."
+  c_dim "Tip: en cualquier pregunta, escribí 'volver' para rehacer la anterior."
   if [ "$AI_PROVIDER" != "openai" ]; then
-    c_ylw "A chave da OpenAI é opcional, mas sem ela a IA não ouve áudio nem consulta a base de conhecimento."
+    c_ylw "La clave de OpenAI es opcional, pero sin ella la IA no escucha audios ni consulta la base de conocimiento."
   fi
 fi
 
@@ -1287,7 +1300,7 @@ while [ "$i" -lt "${#FIELDS[@]}" ]; do
   field_at "$i"
   set +e; ask_one "$F_VAR" "$F_PROMPT" "$F_DEF" "$F_VAL" "$F_SEC" "$F_OPT"; rc=$?; set -e
   if [ "$rc" = "2" ]; then
-    if [ "$i" -eq 0 ]; then c_ylw "  Essa já é a primeira pergunta."; continue; fi
+    if [ "$i" -eq 0 ]; then c_ylw "  Esta ya es la primera pregunta."; continue; fi
     i=$((i-1)); field_at "$i"; unset "$F_VAR"      # limpa o anterior para ele ser perguntado de novo
   else
     i=$((i+1))
@@ -1300,22 +1313,22 @@ done
 # preso no .env sem nenhuma forma de trocar pelo instalador.
 if [ "$NONINTERACTIVE" = 0 ]; then
   while :; do
-    printf '\n\033[1mConfira antes de eu escrever a configuração:\033[0m\n\n'
+    printf '\n\033[1mRevisá antes de que escriba la configuración:\033[0m\n\n'
     n=1
     for f in "${FIELDS[@]}"; do
       IFS='|' read -r v p _d _val sec _o <<< "$f"
       if [ "$sec" = "secret" ]; then printf '  [%2d] %-28s %s\n' "$n" "${v}" "$(mask "${!v:-}")"
-      else printf '  [%2d] %-28s %s\n' "$n" "${v}" "${!v:-(vazio)}"; fi
+      else printf '  [%2d] %-28s %s\n' "$n" "${v}" "${!v:-(vacío)}"; fi
       n=$((n+1))
     done
     printf '\n'
-    if ! read -r -p "Está tudo certo? (Enter = continuar / número = corrigir): " answer; then answer=""; fi
+    if ! read -r -p "¿Está todo bien? (Enter = seguir / número = corregir): " answer; then answer=""; fi
     [ -z "$answer" ] && break
     case "$answer" in
-      ''|*[!0-9]*) c_ylw "Digite o número do item que quer corrigir, ou Enter para continuar."; continue;;
+      ''|*[!0-9]*) c_ylw "Escribí el número del dato a corregir, o Enter para seguir."; continue;;
     esac
     if [ "$answer" -lt 1 ] || [ "$answer" -gt "${#FIELDS[@]}" ]; then
-      c_ylw "Número fora da lista."; continue
+      c_ylw "Ese número no está en la lista."; continue
     fi
     field_at "$((answer-1))"; unset "$F_VAR"
     set +e; ask_one "$F_VAR" "$F_PROMPT" "$F_DEF" "$F_VAL" "$F_SEC" "$F_OPT"; set -e
@@ -1425,14 +1438,14 @@ if [ -z "${SENTRY_DSN+x}" ]; then
     # Automação não consente por ninguém. Sem valor explícito, fica desligado.
     SENTRY_DSN="off"
   else
-    step "Telemetria de erros (opcional)"
-    printf '%s\n' "Podemos receber os relatórios de ERRO desta instalação (stack trace) para"
-    printf '%s\n' "corrigir bugs que afetam todo mundo. CPF, telefone e e-mail são substituídos,"
-    printf '%s\n' "cabeçalhos sensíveis removidos e tokens de webhook/convite redigidos da URL."
-    printf '%s\n' "NÃO enviamos rastreamento de performance nem replay de sessão."
-    printf '%s\n' "Seus dados de clientes, conversas e banco NUNCA saem daqui."
-    printf '\n%s\n' "Você pode mudar depois no .env, a qualquer momento."
-    read -r -p "  Enviar relatórios de erro anonimizados? (s/N) " _tel
+    step "Reporte de errores (opcional)"
+    printf '%s\n' "Podemos recibir los reportes de ERROR de esta instalación (stack trace) para"
+    printf '%s\n' "corregir fallas que afectan a todos. CPF, teléfono y mail se reemplazan,"
+    printf '%s\n' "se sacan los encabezados sensibles y los tokens de webhook/invitación de la URL."
+    printf '%s\n' "NO se envía rendimiento ni grabación de sesiones."
+    printf '%s\n' "Los datos de tus clientes, las conversaciones y la base NUNCA salen de acá."
+    printf '\n%s\n' "Podés cambiarlo después en el .env."
+    read -r -p "  ¿Enviar reportes de error anonimizados? (s/N) " _tel
     if resposta_sim "${_tel:-}"; then
       SENTRY_DSN=""
       c_grn "✓ Telemetria de erros ligada — obrigado, isso ajuda o projeto."
@@ -1534,6 +1547,8 @@ case "$_ref_final" in
     # por quê. Worker e scheduler vão para o canal estável, e o aviso sai porque
     # quem pinou por digest tinha um motivo e precisa saber que ele não se
     # propagou às outras duas.
+    [ "${CRM_ACEPTA_CANAL_MOVIL:-}" = 1 ] \
+      || die "APP_IMAGE está fijada por digest y no dice qué versión usar en worker y scheduler. Poné una versión con número, ej. ${IMG_APP}:AAAA.MM.N"
     TAG_ALVO="stable"
     c_ylw "⚠ APP_IMAGE está pinado por digest."
     c_ylw "  O worker e o scheduler ficam em 'stable' — ajuste WORKER_IMAGE/SCHEDULER_IMAGE"
@@ -1750,23 +1765,23 @@ else
   # qualquer outra coisa matava a instalação. Agora o padrão é esperar junto com
   # a pessoa: Enter reconsulta, e sair é uma escolha explícita dela.
   while [ "$NONINTERACTIVE" = 0 ]; do
-    c_ylw "⚠ ${DOMAIN} resolve para '${resolved:-nada}' e o IP deste VPS é '${public_ip:-desconhecido}'."
-    c_ylw "  O SSL (Let's Encrypt) só será emitido quando o A-record apontar pra cá."
-    printf '\n%s\n'   "  No painel do seu domínio, crie um registro A apontando ${DOMAIN}"
-    printf '%s\n\n'   "  para ${public_ip:-o IP deste servidor}. Costuma valer em poucos minutos."
-    printf '%s\n'     "  Enter = conferir de novo"
-    printf '%s\n'     "  c     = continuar assim mesmo (o site sobe sem cadeado até o DNS valer)"
-    printf '%s\n'     "  s     = sair e voltar depois (o que você já respondeu fica guardado)"
+    c_ylw "⚠ ${DOMAIN} resuelve a '${resolved:-nada}' y la IP de este VPS es '${public_ip:-desconocida}'."
+    c_ylw "  El certificado SSL (Let's Encrypt) recién sale cuando el registro A apunte acá."
+    printf '\n%s\n'   "  En el panel de tu dominio, creá un registro A que apunte ${DOMAIN}"
+    printf '%s\n\n'   "  a ${public_ip:-la IP de este servidor}. Suele tardar pocos minutos."
+    printf '%s\n'     "  Enter = revisar de nuevo"
+    printf '%s\n'     "  c     = seguir igual (el sitio sube sin candado hasta que el DNS ande)"
+    printf '%s\n'     "  s     = salir y volver después (lo que ya respondiste queda guardado)"
     if ! read -r -p "  > " a; then a="s"; fi
     case "$(printf '%s' "$a" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
       c|continuar) c_ylw "  Seguindo sem o DNS pronto — lembre de apontar o A-record."; break;;
-      s|sair|n|nao) die "Ajuste o A-record de ${DOMAIN} para ${public_ip:-o IP deste servidor} e rode o instalador de novo.";;
+      s|salir|sair|n|no|nao) die "Apuntá el registro A de ${DOMAIN} a ${public_ip:-la IP de este servidor} y corré el instalador de nuevo.";;
       *)
         resolved="$(getent ahosts "$DOMAIN" 2>/dev/null | awk '{print $1}' | sort -u | tr '\n' ' ' || echo '')"
         if [ -n "$public_ip" ] && case " $resolved " in *" $public_ip "*) true;; *) false;; esac; then
           c_grn "✓ ${DOMAIN} → ${public_ip} (agora aponta pra este VPS)"; break
         fi
-        c_ylw "  Ainda não propagou. Dá pra esperar e tentar de novo."
+        c_ylw "  Todavía no propagó. Esperá y probá de nuevo."
         ;;
     esac
   done

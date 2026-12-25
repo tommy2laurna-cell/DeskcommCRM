@@ -23,6 +23,7 @@ import * as path from "node:path";
 
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
+import { sembrarInstagram } from "../tests/aislamiento/_redes";
 import { anunciarDestino, credenciaisSupabaseDeTeste } from "./lib/env-de-teste";
 
 const OUT = process.env.AISLAMIENTO_OUT ?? "aislamiento-out";
@@ -459,7 +460,14 @@ async function sembrar(): Promise<void> {
     .eq("id", orgS);
   if (susp.error) throw new Error(`suspender S: ${susp.error.message}`);
 
+  // El recuento inicial de B incluye también el DM recibido por la ruta real.
+  const instagram = {
+    A: await sembrarInstagram(admin, orgA, "de A"),
+    B: await sembrarInstagram(admin, orgB, CANARIO),
+  };
+  for (const canal of Object.values(instagram)) secretos.push(canal.firma, canal.ruta);
   const seed = {
+    instagram,
     canario: CANARIO,
     orgs: { A: orgA, B: orgB, S: orgS },
     usuarios: u,

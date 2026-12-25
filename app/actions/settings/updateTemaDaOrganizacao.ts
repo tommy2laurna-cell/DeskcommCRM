@@ -7,7 +7,7 @@ import { revalidatePath } from "next/cache";
 import { audit } from "@/lib/audit";
 import { loadAuthUser, mfaEmDivida, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { marcaConTema } from "@/lib/branding/tema/guardado";
+import { esConflictoDeMarca, guardadoDeMarca, marcaConTema } from "@/lib/branding/tema/guardado";
 import { aObjeto, MAX_ARCHIVO, validarTema } from "@/lib/branding/tema/esquema";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -21,6 +21,7 @@ export type UpdateTemaDaOrganizacaoResult =
         | "forbidden_tenant"
         | "forbidden_role"
         | "mfa_required"
+        | "branding_conflict"
         | "nao_gravou"
         | "db_error";
       /** Para `validation_failed`: TODOS los problemas del tema, no solo el primero. */
@@ -43,7 +44,7 @@ export type UpdateTemaDaOrganizacaoResult =
  *
  * Sin migración SQL: la función acepta cualquier clave dentro de `branding` (solo valida `accent_hex`).
  */
-export async function updateTemaDaOrganizacao(input: unknown): Promise<UpdateTemaDaOrganizacaoResult> {
+export async function updateTemaDaOrganizacao(input: unknown, leido?: string): Promise<UpdateTemaDaOrganizacaoResult> {
   let tema: Record<string, unknown> | null = null;
   if (input !== null) {
     // Tope de tamaño ANTES de recorrer nada: es lo que llega del navegador.
@@ -85,14 +86,13 @@ export async function updateTemaDaOrganizacao(input: unknown): Promise<UpdateTem
   if (errorAlLeer) return { ok: false, error: "db_error", details: errorAlLeer.message };
 
   const marca = marcaConTema(fila?.settings ?? null, tema);
-  const { data, error } = await admin.rpc("fn_definir_marca_da_organizacao", {
-    p_org: activeOrg.orgId,
-    p_actor: authUser.id,
-    p_marca: marca,
-  });
+  const { data, error } = await admin.rpc(
+    ...guardadoDeMarca(activeOrg.orgId, authUser.id, fila?.settings ?? null, marca, leido),
+  );
   if (error) {
     if (error.code === "42501") return { ok: false, error: "forbidden_role" };
     if (error.code === "22023") return { ok: false, error: "validation_failed", details: error.message };
+    if (esConflictoDeMarca(error)) return { ok: false, error: "branding_conflict" };
     return { ok: false, error: "db_error", details: error.message };
   }
   // Catraca del 0-linhas (issue #144): `data` es el row_count; 0 = no se grabó nada.

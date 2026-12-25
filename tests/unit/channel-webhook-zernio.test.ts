@@ -1,4 +1,5 @@
 import { createHmac } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -13,6 +14,7 @@ import { describe, expect, it } from "vitest";
  * descobre até a conversa errada aparecer no inbox.
  */
 import {
+  parseZernioEdicao,
   parseZernioInbound,
   resolveZernioIdentity,
   verifyZernioSignature,
@@ -178,7 +180,7 @@ describe("parse — o que RECUSA", () => {
 
   it("evento que não é de mensagem nem de desfecho", () => recusa(payload({ event: "post.published" })));
   it("outra plataforma — DM de outra rede não é conversa de WhatsApp", () =>
-    recusa(payload({}, { platform: "instagram" })));
+    recusa(payload({}, { platform: "tiktok" })));
   it("sem conversationId — sem thread não há o que endereçar depois", () =>
     recusa(payload({}, { conversationId: null })));
   it("sem nenhum id de mensagem — não há chave de idempotência", () =>
@@ -225,5 +227,41 @@ describe("mídia", () => {
   it("a url do anexo é endpoint AUTENTICADO — sem Bearer devolve 401", () => {
     const init = zernioMediaFetchInit("sk_x") as { headers: Record<string, string> };
     expect(init.headers.Authorization).toBe("Bearer sk_x");
+  });
+});
+
+describe("plataforma — instagram e facebook (fixtures da documentação, sem medir)", () => {
+  const fixture = (rede: string) =>
+    (
+      JSON.parse(readFileSync(`tests/fixtures/zernio/${rede}-message-received.json`, "utf8")) as {
+        payload: { message: Record<string, unknown> } & Record<string, unknown>;
+      }
+    ).payload;
+
+  it.each(["instagram", "facebook"])("lê %s e devolve a plataforma, sem inventar identidade", (rede) => {
+    const r = parseZernioInbound(fixture(rede));
+    expect(r?.platform).toBe(rede);
+    expect(r?.accountId).toBe(`acc_ficticia_${rede}`);
+    expect(r?.identity.anchor).toBeNull();
+  });
+
+  it("whatsapp continua devolvendo whatsapp", () => {
+    expect(parseZernioInbound(payload())?.platform).toBe("whatsapp");
+  });
+
+  it.each(["instagram", "facebook"])("na saída de %s o participantId não vira telefone", (rede) => {
+    const p = fixture(rede);
+    const r = parseZernioInbound({
+      ...p,
+      message: { ...p.message, direction: "outgoing" },
+      conversation: { participantId: "200000000000002", participantName: "Persona Ficticia" },
+    });
+    expect(r?.identity.phone).toBeNull();
+    expect(r?.identity.anchor).toBeNull();
+  });
+
+  it.each(["instagram", "facebook"])("edição de %s devolve a plataforma", (rede) => {
+    const p = fixture(rede);
+    expect(parseZernioEdicao({ ...p, event: "message.deleted" })?.platform).toBe(rede);
   });
 });

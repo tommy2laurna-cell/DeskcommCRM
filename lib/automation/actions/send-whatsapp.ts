@@ -7,6 +7,7 @@ import { serviceForAutomation } from "@/lib/atendimento/origem-automacao";
 import { checkDailyLimit, espacarEnvio } from "@/lib/automation/throttle";
 import { adiarAteAJanelaAbrir } from "@/lib/automation/janela-do-canal";
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { sessaoEhRedeSocial } from "@/lib/channels/rede-social";
 import { reportarEnvio, type MensagemEnviada } from "@/lib/automation/desfecho-do-envio";
 import { checarGuardasDeContato } from "@/lib/automation/guarda-do-contato";
 import { estadoDaJanela } from "@/lib/channels/janela";
@@ -46,6 +47,10 @@ async function execute(ctx: ActionCtx, config: Record<string, unknown>): Promise
   if (!sessionId || !template) {
     return { type: "send_whatsapp_message", status: "failed", error: "missing_config" };
   }
+  if (await sessaoEhRedeSocial(ctx.admin, ctx.organizationId, sessionId)) {
+    return { type: "send_whatsapp_message", status: "skipped", detail: { reason: "social_channel" } };
+  }
+
   // Guardas compartilhadas com send_ai_message — ver guarda-do-contato.ts
   // (existe/bloqueado/telefone/consentimento, este último um gate FIXO).
   const guarda = checarGuardasDeContato(ctx);

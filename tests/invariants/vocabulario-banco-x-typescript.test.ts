@@ -184,6 +184,13 @@ const PARES: Array<{
     simbolo: "ChannelProvider",
   },
   {
+    tabela: "channel_sessions",
+    coluna: "platform",
+    // 0304: la red que atiende la sesión.
+    arquivo: "lib/channels/zernio/webhook.ts",
+    simbolo: "ZernioPlatform",
+  },
+  {
     tabela: "messages",
     coluna: "sent_via",
     // lib/types/messaging.ts → SentVia. A union deixa de viver inline em Message

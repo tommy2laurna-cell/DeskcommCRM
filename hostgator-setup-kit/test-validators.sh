@@ -85,9 +85,9 @@ mkjwt() {
 
 echo "domínio"
 ok "aceita subdomínio"        pass   v_domain "crm.empresa.com.br"
-ok "rejeita com https://"     reject v_domain "https://crm.empresa.com.br"  "sem https"
-ok "rejeita com caminho"      reject v_domain "crm.empresa.com.br/app"      "sem barra"
-ok "rejeita sem ponto"        reject v_domain "localhost"                   "falta o ponto"
+ok "rejeita com https://"     reject v_domain "https://crm.empresa.com.br"  "sin https"
+ok "rejeita com caminho"      reject v_domain "crm.empresa.com.br/app"      "sin barra"
+ok "rejeita sem ponto"        reject v_domain "localhost"                   "falta el punto"
 
 echo "e-mail"
 ok "aceita e-mail válido"     pass   v_email "voce@empresa.com.br"
@@ -142,16 +142,16 @@ sburl_ok "a recusa ensina o caso da NUVEM"         reject "meu-supabase" "supaba
 sburl_ok "a recusa ensina o caso do Supabase PRÓPRIO" reject "meu-supabase" "servidor"
 
 echo "chaves do Supabase (formato/papel/projeto)"
-ok "rejeita service_role no campo anon" reject v_anon    "$(mkjwt service_role abcdefghijklmnop)" "preciso da 'anon'"
-ok "rejeita anon no campo service_role" reject v_service "$(mkjwt anon abcdefghijklmnop)"         "preciso da 'service_role'"
-ok "rejeita chave de outro projeto"     reject v_anon    "$(mkjwt anon zzzzzzzzzzzzzzzz)"         "OUTRO projeto"
-ok "rejeita texto que não é chave"      reject v_anon    "minha-chave-secreta"                    "não parece uma chave"
+ok "rejeita service_role no campo anon" reject v_anon    "$(mkjwt service_role abcdefghijklmnop)" "necesito la 'anon'"
+ok "rejeita anon no campo service_role" reject v_service "$(mkjwt anon abcdefghijklmnop)"         "necesito la 'service_role'"
+ok "rejeita chave de outro projeto"     reject v_anon    "$(mkjwt anon zzzzzzzzzzzzzzzz)"         "OTRO proyecto"
+ok "rejeita texto que não é chave"      reject v_anon    "minha-chave-secreta"                    "no parece una clave"
 
 echo "connection string"
-ok "rejeita [YOUR-PASSWORD] não trocado" reject v_db_url "postgresql://postgres.abcdefghijklmnop:[YOUR-PASSWORD]@aws-1-us-west-2.pooler.supabase.com:5432/postgres" "troque isso pela senha"
+ok "rejeita [YOUR-PASSWORD] não trocado" reject v_db_url "postgresql://postgres.abcdefghijklmnop:[YOUR-PASSWORD]@aws-1-us-west-2.pooler.supabase.com:5432/postgres" "cambialo por la contraseña"
 ok "rejeita Direct connection (IPv6)"    reject v_db_url "postgresql://postgres:senha@db.abcdefghijklmnop.supabase.co:5432/postgres"                                "Session pooler"
-ok "rejeita string de outro projeto"     reject v_db_url "postgresql://postgres.zzzzzzzzzzzzzzzz:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres"          "mesmo projeto"
-ok "rejeita o que não é URL de Postgres" reject v_db_url "aws-1-us-west-2.pooler.supabase.com"                                                                     "começa com postgresql"
+ok "rejeita string de outro projeto"     reject v_db_url "postgresql://postgres.zzzzzzzzzzzzzzzz:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres"          "mismo proyecto"
+ok "rejeita o que não é URL de Postgres" reject v_db_url "aws-1-us-west-2.pooler.supabase.com"                                                                     "empieza con postgresql"
 
 echo "connection string: Supabase PRÓPRIO não tem <ref> de projeto"
 # A comparação de projeto lê o `postgres.<ref>` do pooler DA NUVEM. Num Supabase
@@ -212,7 +212,7 @@ db_ok "próprio: role 'postgres' segue passando"           pass \
 db_ok "NUVEM: projeto cruzado continua barrado antes do banco" reject \
   "https://abcdefghijklmnop.supabase.co" \
   "postgresql://postgres.zzzzzzzzzzzzzzzz:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres" \
-  "mesmo projeto"
+  "mismo proyecto"
 db_ok "NUVEM: mesmo projeto passa"                        pass \
   "https://abcdefghijklmnop.supabase.co" \
   "postgresql://postgres.abcdefghijklmnop:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres"
@@ -226,7 +226,7 @@ for _sufixo in "/" "/rest/v1" " "; do
   db_ok "NUVEM com '${_sufixo}' na URL: projeto cruzado continua barrado" reject \
     "https://abcdefghijklmnop.supabase.co${_sufixo}" \
     "postgresql://postgres.zzzzzzzzzzzzzzzz:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres" \
-    "mesmo projeto"
+    "mismo proyecto"
 done
 unset _sufixo
 # E o outro lado da mesma extração: Supabase próprio com barra final continua
@@ -240,17 +240,17 @@ db_ok "sem URL respondida ainda: não há o que comparar"   pass \
   "" "postgresql://postgres.zzzzzzzzzzzzzzzz:senha@aws-1-us-west-2.pooler.supabase.com:5432/postgres"
 
 echo "chaves de IA e senha"
-ok "rejeita chave Anthropic com prefixo errado" reject v_anthropic "sk-proj-abc123" "começa com 'sk-ant-'"
+ok "rejeita chave Anthropic com prefixo errado" reject v_anthropic "sk-proj-abc123" "empieza con 'sk-ant-'"
 # `v_openrouter` foi referenciada como validador do campo da OpenRouter sem
 # nunca ter sido definida — e a suíte não tinha uma linha sequer que a
 # mencionasse. Este caso é o que faz a AUSÊNCIA da função ser vermelha: um nome
 # inexistente devolve 127, que `ok` lê como rejeição, então o par (rejeita por
 # prefixo / aceita vazio-não) é o que separa "existe e valida" de "não existe".
-ok "rejeita chave OpenRouter com prefixo errado" reject v_openrouter "sk-ant-abc123" "começa com 'sk-or-'"
-ok "rejeita chave OpenRouter vazia"              reject v_openrouter ""              "começa com 'sk-or-'"
-ok "rejeita chave OpenAI com prefixo errado"    reject v_openai    "minha-chave"    "começa com 'sk-'"
+ok "rejeita chave OpenRouter com prefixo errado" reject v_openrouter "sk-ant-abc123" "empieza con 'sk-or-'"
+ok "rejeita chave OpenRouter vazia"              reject v_openrouter ""              "empieza con 'sk-or-'"
+ok "rejeita chave OpenAI com prefixo errado"    reject v_openai    "minha-chave"    "empieza con 'sk-'"
 ok "aceita OpenAI vazia (é opcional)"           pass   v_openai    ""
-ok "rejeita senha curta"                        reject v_password  "1234567"        "muito curta"
+ok "rejeita senha curta"                        reject v_password  "1234567"        "muy corta"
 ok "aceita senha de 8+"                         pass   v_password  "12345678"
 
 echo "rede fora do ar: o sentinela 000 (issue #190)"
@@ -294,23 +294,23 @@ rede_morta() {  # rede_morta <descrição> <pass|reject> <validador> <valor> [tr
 # dos seis que exige resposta online, e o `000` dele era inalcançável: medido em
 # f9abedd0, `rc=0` e saída vazia para um host que não resolve.
 rede_morta "URL de Supabase inalcançável é RECUSADA" reject v_supabase_url \
-  "https://abcdefghijklmnop.supabase.co" "não consegui alcançar"
+  "https://abcdefghijklmnop.supabase.co" "no pude llegar"
 
 # LADO 2 — o oposto, e pior para quem instala: com a rede fora, a chave CERTA
 # caía no ramo `*)` e era RECUSADA com "Confira a chave e o projeto" — o erro
 # acusando quem configurou, num laço do qual não se sai digitando certo. O código
 # sempre quis avisar e seguir; era a variável `000000` que não deixava.
 rede_morta "chave service_role correta SEGUE com aviso" pass v_service \
-  "$(mkjwt service_role abcdefghijklmnop)" "não consegui checar" "sigo com ela"
+  "$(mkjwt service_role abcdefghijklmnop)" "no pude chequear" "sigo con ella"
 rede_morta "chave anon correta SEGUE com aviso"         pass v_anon \
-  "$(mkjwt anon abcdefghijklmnop)"         "sigo com ela"
+  "$(mkjwt anon abcdefghijklmnop)"         "sigo con ella"
 
 # Os três de IA já seguiam (o `*)` deles também é tolerante), mas a mensagem
 # mostrava `000000` ao usuário. Aqui se cobra o ramo certo, não só o desfecho:
 # sem checar o texto, um `*)` disfarçado de `000` passaria.
-rede_morta "chave Anthropic segue pelo ramo 000"  pass v_anthropic  "sk-ant-abc123" "não consegui checar"
-rede_morta "chave OpenRouter segue pelo ramo 000" pass v_openrouter "sk-or-abc123"  "não consegui checar"
-rede_morta "chave OpenAI segue pelo ramo 000"     pass v_openai     "sk-abc123"     "não consegui checar"
+rede_morta "chave Anthropic segue pelo ramo 000"  pass v_anthropic  "sk-ant-abc123" "no pude chequear"
+rede_morta "chave OpenRouter segue pelo ramo 000" pass v_openrouter "sk-or-abc123"  "no pude chequear"
+rede_morta "chave OpenAI segue pelo ramo 000"     pass v_openai     "sk-abc123"     "no pude chequear"
 
 echo "leitura do .env (load_env)"
 . ./_common.sh
@@ -1728,11 +1728,11 @@ rodar() {
   if [ $# -ge 4 ]; then
     printf '%s' "$4" > "$VPS_RAIZ/respostas.txt"
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" CRONTAB_SANDBOX="$CRONTAB_SANDBOX" \
-      SUPABASE_ACCESS_TOKEN= \
+      SUPABASE_ACCESS_TOKEN= CRM_ACEPTA_CANAL_MOVIL="${CRM_ACEPTA_CANAL_MOVIL-1}" \
       bash "$VPS_RAIZ/$script" $flags <"$VPS_RAIZ/respostas.txt" 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   else
     (cd "$VPS_PROJ" && env PATH="$VPS_RAIZ/bin:$PATH" DOCKER_LOG="$VPS_LOG" CRONTAB_SANDBOX="$CRONTAB_SANDBOX" \
-      SUPABASE_ACCESS_TOKEN= \
+      SUPABASE_ACCESS_TOKEN= CRM_ACEPTA_CANAL_MOVIL="${CRM_ACEPTA_CANAL_MOVIL-1}" \
       bash "$VPS_RAIZ/$script" $flags 2>&1 || true) | sed -E 's/\x1b\[[0-9;]*m//g'
   fi
 }
@@ -2074,6 +2074,19 @@ case "$1" in
 esac
 exit 0
 STUB
+  # Sin versión resoluble se frena antes de tocar nada, salvo que ya haya una fija.
+  export CRM_ACEPTA_CANAL_MOVIL=0 REPO_URL="$TMP_PRIV/no-existe.git"
+  saida="$(rodar install.sh --yes)"
+  if ! printf '%s' "$saida" | grep -q "No pude fijar una versión" || grep -qE '^WORKER_IMAGE=' "$VPS_PROJ/.env"; then
+    printf '  ✗ sin versión fija el instalador siguió de largo\n'; exit 1
+  fi
+  saida="$(rodar install.sh --yes "APP_IMAGE='${IMG_NS}/deskcommcrm:1.10.0'")"
+  if printf '%s' "$saida" | grep -q "No pude fijar una versión" || [ "$(grep -cE '^(APP|WORKER|SCHEDULER)_IMAGE=.*:1\.10\.0' "$VPS_PROJ/.env")" != 3 ]; then
+    printf '  ✗ un servidor con versión fija quedó bloqueado por no poder resolver otra\n'; exit 1
+  fi
+  unset CRM_ACEPTA_CANAL_MOVIL REPO_URL
+  printf '  ✓ sin versión fija frena sin tocar nada; con una ya fijada, sigue\n'
+
   export DUBLE_GHCR=403          # pacote existe mas está PRIVADO
   saida="$(rodar install.sh --yes)"
   unset DUBLE_GHCR
@@ -3394,6 +3407,21 @@ if [ -n "$crases_no_sql" ]; then
   printf '%s\n' "$crases_no_sql" | sed 's/^/       /'; fail=1
 else
   printf '  ✓ o heredoc do bootstrap do dono está livre de crase\n'
+fi
+
+# ── LRN C6: ninguna pantalla muestra pedazos de un secreto ─────────────────
+echo "secretos fuera de la salida"
+_masc="$(mask 'sk-or-v1-PRINCIPIO-ficticio-FINAL123')"
+case "$_masc" in
+  *PRINCIPIO*|*sk-or*|*L123*) printf '  ✗ mask muestra parte del secreto: %s\n' "$_masc"; fail=1 ;;
+  *) printf '  ✓ mask solo dice el largo\n' ;;
+esac
+_sal="$(docker() { echo 'psql: error: could not translate host name "Ficticia99@aws-0.pooler.supabase.com" to address: x'; return 2; }
+        NEXT_PUBLIC_SUPABASE_URL="https://db.ejemplo.test" v_db_url 'postgresql://postgres:Clave@Ficticia99@aws-0.pooler.supabase.com:5432/postgres' 2>&1)"
+if printf '%s' "$_sal" | grep -q 'Ficticia99'; then
+  printf '  ✗ el error de psql deja ver parte de la contraseña\n'; fail=1
+else
+  printf '  ✓ el error de psql no cita la contraseña\n'
 fi
 
 echo

@@ -7,6 +7,7 @@ import { assertServiceBoundarySupabase } from "@/lib/atendimento/origem";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { conversaEhRedeSocial } from "@/lib/channels/rede-social";
 import { ApiError } from "@/lib/api/types";
 import { decidirElegibilidadeDaConversaViaSupabase } from "@/lib/ai/elegibilidade/consulta-supabase";
 import { ttlDaAutorizacaoMs } from "@/lib/ai/elegibilidade/gate";
@@ -100,6 +101,10 @@ export async function enviarTextoFixoPendente(
       const boundary = parseServiceBoundary((job.payload as Record<string, unknown>).service_boundary);
       await assertServiceBoundarySupabase(admin, boundary);
       const conversationId = boundary!.conversation_id;
+      if (await conversaEhRedeSocial(admin, job.organization_id as string, conversationId)) {
+        await settle(job.organization_id,job.id,jobClaim.acquired_at,true);
+        continue;
+      }
       // GATE DE ELEGIBILIDADE — este envio inline BYPASSA `executarTurnoDoAgente`
       // (é o atalho "sem cron e sem agent-worker"), então precisa da checagem
       // por conta própria. Mesma regra pura do drain/turno. Canal 'open' → passa.

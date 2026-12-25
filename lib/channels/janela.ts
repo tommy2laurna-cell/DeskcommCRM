@@ -121,4 +121,21 @@ export function formatarDecorrido(ms: number): string {
  */
 export const LIMIAR_URGENTE_MS = 2 * 60 * 60 * 1000;
 
+/** Instagram e Facebook: até quando uma PESSOA responde com `HUMAN_AGENT`. */
+export const JANELA_HUMANA_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Janela de um DM: até 24h envio normal; até 7 dias só uma pessoa, etiquetada;
+ * depois (ou sem nunca ter escrito) não sai nada.
+ */
+export function janelaSocial(
+  lastInboundAt: string | null,
+  agora: Date,
+): "normal" | "agente_humano" | "fechada" {
+  if (!lastInboundAt) return "fechada";
+  const ultimo = new Date(lastInboundAt);
+  if (windowRemainingMs(agora, ultimo) > 0) return "normal";
+  return agora.getTime() - ultimo.getTime() < JANELA_HUMANA_MS ? "agente_humano" : "fechada";
+}
+
 export { WINDOW_MS };

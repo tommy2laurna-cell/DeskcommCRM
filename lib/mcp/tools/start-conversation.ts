@@ -33,6 +33,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { sessaoEhRedeSocial, erroSoPessoa } from "@/lib/channels/rede-social";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
 import { sendMessageSchema } from "@/lib/schemas/messaging";
 import type { McpToolDefinition } from "../types";
@@ -114,6 +115,10 @@ export const crmStartConversationAndSend: McpToolDefinition<typeof inputShape> =
         };
       }
     }
+
+    // Antes de criar contato ou conversa: um token não abre conversa em rede social.
+    if (await sessaoEhRedeSocial(ctx.supabase, ctx.organizationId, input.channel_session_id))
+      throw new Error(erroSoPessoa());
 
     // Referencia a mesma origem autorizada que `open-with-contact` usa —
     // fn_service_begin decide reaproveitar a conversa aberta ou criar uma.

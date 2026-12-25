@@ -140,6 +140,10 @@ export {
   CalendarX,
   CalendarCheck,
   GoogleLogo,
+  // red de una conversación o canal
+  WhatsappLogo,
+  InstagramLogo,
+  FacebookLogo,
   MapPin,
   ArrowsOutSimple,
 } from "@phosphor-icons/react/dist/ssr";

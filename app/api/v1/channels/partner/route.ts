@@ -25,6 +25,8 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { requireRole } from "@/lib/auth/require-role";
 import {
   PARTNER_CHANNEL_LABEL,
+  PARTNER_PLATFORMS,
+  permiteConectarRedes,
   findPartnerSession,
   savePartnerSession,
   validatePartnerCredentials,
@@ -40,6 +42,7 @@ export const runtime = "nodejs";
 const conectarSchema = z.object({
   account_id: z.string().trim().min(1).max(200),
   api_key: z.string().trim().min(8).max(500),
+  platform: z.enum(PARTNER_PLATFORMS).default("whatsapp"),
 });
 
 /**
@@ -75,7 +78,15 @@ export async function GET(req: NextRequest): Promise<NextResponse> {
   if (!authz.ok) return authz.response;
   const orgId = authz.org.orgId;
 
-  const sessao = await findPartnerSession(createAdminClient(), orgId);
+  const platform = z
+    .enum(PARTNER_PLATFORMS)
+    .default("whatsapp")
+    .safeParse(req.nextUrl.searchParams.get("platform") ?? undefined);
+  if (!platform.success || (platform.data !== "whatsapp" && !permiteConectarRedes())) {
+    return fail("invalid_request", traduzir("Rede desconhecida.", authz.user.idioma), 422, { requestId });
+  }
+
+  const sessao = await findPartnerSession(createAdminClient(), orgId, platform.data);
   const conectado = !!sessao && !sessao.archivedAt;
 
   return ok(
@@ -113,10 +124,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return fail("invalid_request", t("account_id e api_key são obrigatórios"), 422, { requestId });
   }
 
+  if (parsed.data.platform !== "whatsapp" && !permiteConectarRedes()) {
+    return fail("invalid_request", t("Rede desconhecida."), 422, { requestId });
+  }
+
   // A rota não sabe com quem fala: pergunta se a credencial presta e o canal responde.
   const v = await validatePartnerCredentials({
     accountId: parsed.data.account_id,
     apiKey: parsed.data.api_key,
+    platform: parsed.data.platform,
   });
   if (!v.ok) return fail("invalid_request", v.reason, 422, { requestId });
 
@@ -138,7 +154,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     );
   }
 
-  const existente = await findPartnerSession(admin, orgId);
+  const existente = await findPartnerSession(admin, orgId, parsed.data.platform);
   // Reconectar por cima de um canal excluído RESSUSCITA a linha, e o token de
   // webhook é preservado para não invalidar o que já está colado do outro lado.
   const token = existente?.webhookPathToken ?? randomBytes(16).toString("hex");
@@ -146,6 +162,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   const { error } = await savePartnerSession(admin, {
     organizationId: orgId,
     existingId: existente?.id ?? null,
+    platform: parsed.data.platform,
     accountId: parsed.data.account_id.trim(),
     apiKeyEncrypted: chaveCifrada,
     webhookPathToken: token,

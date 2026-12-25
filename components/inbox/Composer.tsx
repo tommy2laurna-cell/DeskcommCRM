@@ -60,6 +60,8 @@ interface Props {
   contactName?: string | null;
   /** Contato da conversa — excluído do seletor de cartão compartilhado. */
   currentContactId?: string | null;
+  /** Instagram ou Facebook: sem áudio nem cartão de contato. */
+  redeSocial?: boolean;
 }
 
 export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
@@ -72,6 +74,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     currentContactId,
     respondendo,
     onCancelarResposta,
+    redeSocial,
   },
   ref,
 ) {
@@ -87,7 +90,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
   const createNote = useCreateNote();
   const templates = useMessageTemplates();
   const slash = resolveSlash(text);
-  const menuOpen = mode === "reply" && slash.open && !menuDismissed;
+  const menuOpen = !redeSocial && mode === "reply" && slash.open && !menuDismissed;
 
   useImperativeHandle(ref, () => ({
     focus: () => taRef.current?.focus(),
@@ -229,7 +232,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           mode === "note" && "border-warning/40 bg-warning-bg",
         )}
       >
-        {mode === "reply" && (
+        {!redeSocial && mode === "reply" && (
           <ReplyReviewPanel conversationId={conversationId} disabled={isDisabled} />
         )}
         <TemplateMenu
@@ -300,7 +303,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             <AttachMenu
               disabled={respostaBarrada}
               onPick={setPendingFile}
-              onPickContact={() => setContactPickerOpen(true)}
+              onPickContact={redeSocial ? undefined : () => setContactPickerOpen(true)}
             />
           )}
           <EmojiButton
@@ -360,7 +363,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
           />
-          {text.trim() || mode === "note" ? (
+          {text.trim() || mode === "note" || redeSocial ? (
             <Button
               type="button"
               size="icon"

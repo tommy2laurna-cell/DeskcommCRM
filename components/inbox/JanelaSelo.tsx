@@ -7,8 +7,11 @@ import {
   estadoDaJanela,
   formatarDecorrido,
   formatarRestante,
+  janelaSocial,
   LIMIAR_URGENTE_MS,
 } from "@/lib/channels/janela";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { windowRemainingMs } from "@/lib/agent-engine/guardrails/messaging-window";
 import { cn } from "@/lib/utils";
 
 /**
@@ -37,9 +40,11 @@ import { cn } from "@/lib/utils";
  */
 export function JanelaSelo({
   provider,
+  platform,
   lastInboundAt,
 }: {
   provider: string | null | undefined;
+  platform?: string | null;
   lastInboundAt: string | null;
 }) {
   const t = useT();
@@ -50,6 +55,22 @@ export function JanelaSelo({
     const t = setInterval(() => setAgora(new Date()), 30_000);
     return () => clearInterval(t);
   }, []);
+
+  if (ehRedeSocial(platform)) {
+    const janela = janelaSocial(lastInboundAt, agora);
+    return (
+      <Badge
+        variant="outline"
+        className={cn("h-4 px-1.5 text-[10px]", janela !== "normal" && "border-warning/40 text-warning-fg")}
+      >
+        {janela === "normal"
+          ? `${t("Janela")} ${formatarRestante(windowRemainingMs(agora, new Date(lastInboundAt!)))}`
+          : janela === "agente_humano"
+            ? t("Só uma pessoa · até 7 dias")
+            : t("Janela fechada")}
+      </Badge>
+    );
+  }
 
   const estado = estadoDaJanela(provider, lastInboundAt, agora);
   if (estado.tipo === "sem_restricao") return null;

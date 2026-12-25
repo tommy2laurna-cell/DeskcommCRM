@@ -55,6 +55,8 @@ import { ehHexValido, normalizarHex } from "@/lib/branding/rampa";
 import { useT } from "@/hooks/i18n/useT";
 
 interface Props {
+  /** `brandingLeido` de lo que se muestra: vuelve con el guardado para no pisar a otro administrador. */
+  readonly leido: string;
   /** El tema guardado (objeto del esquema) o `null` si la organización no tiene. */
   readonly guardado: Record<string, unknown> | null;
   /** El acento que ya resuelve la pila de marca (organización → instalación → .env), para la vista previa. */
@@ -71,6 +73,7 @@ const ERRO_EM_PORTUGUES: Record<string, string> = {
   unauthenticated: "Sua sessão expirou. Entre de novo para salvar.",
   forbidden_tenant: "Não consegui identificar sua empresa. Recarregue a página.",
   forbidden_role: "Só quem administra esta empresa pode mudar o tema.",
+  branding_conflict: "Alguém mudou a marca enquanto isso. Recarregue a página para ver o que ficou salvo.",
   mfa_required: "Confirme o código do seu aplicativo de duas etapas e tente de novo.",
   nao_gravou: "A alteração não chegou ao banco — nada foi mudado. Tente de novo.",
 };
@@ -202,7 +205,7 @@ function VistaPrevia({ tema, salida, modo }: { tema: Tema; salida: SalidaDelTema
   );
 }
 
-export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
+export function EditorDeTema({ leido, guardado, semillaDaPilha }: Props) {
   const t = useT();
   const router = useRouter();
   const [base, setBase] = useState<Tema>(() => (guardado ? leerTema(guardado) : defecto()));
@@ -231,7 +234,7 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
   function guardar() {
     setProblemas([]);
     empezar(async () => {
-      const r = await updateTemaDaOrganizacao(aObjeto(borrador));
+      const r = await updateTemaDaOrganizacao(aObjeto(borrador), leido);
       if (r.ok) {
         const guardadoAhora = structuredClone(borrador);
         setBase(guardadoAhora);
@@ -254,7 +257,7 @@ export function EditorDeTema({ guardado, semillaDaPilha }: Props) {
     setConfirmando(false);
     setProblemas([]);
     empezar(async () => {
-      const r = await updateTemaDaOrganizacao(null);
+      const r = await updateTemaDaOrganizacao(null, leido);
       if (r.ok) {
         const fabrica = defecto();
         setBase(fabrica);

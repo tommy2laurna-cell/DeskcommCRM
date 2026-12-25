@@ -53,7 +53,7 @@ export type OrigemDoProduto = (typeof ORIGENS_DO_PRODUTO)[number];
 export function precoParaCentavos(entrada: string): number | null {
   // Só moeda e espaço são ruído conhecido. O `\u00A0` é o espaço não-quebrável
   // que o Excel gera ao formatar como moeda, e ele não casa `\s` em toda engine.
-  const semRuido = entrada.replace(/\u00A0/g, " ").replace(/R\$/gi, " ").trim();
+  const semRuido = entrada.replace(/\u00A0/g, " ").replace(/^\s*R?\$/i, " ").trim();
   // Qualquer coisa fora de dígito e separador significa que não sabemos ler
   // esta célula — e não saber é um desfecho melhor que chutar.
   if (!/^\d[\d.,]*$/.test(semRuido)) return null;

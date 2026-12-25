@@ -1,0 +1,40 @@
+{
+  "_fuente": {
+    "urls": [
+      "https://docs.zernio.com/webhooks/inbox/message-received",
+      "https://docs.zernio.com/webhooks/inbox",
+      "https://developers.facebook.com/docs/messenger-platform/reference/webhook-events/messages/"
+    ],
+    "consultado": "2026-12-24",
+    "estado": "sin medir",
+    "nota": "Armado con la lista de campos documentada (Zernio no publica un JSON de ejemplo). Todos los valores son ficticios. Meta solo respalda qué es el id del remitente (IGSID/PSID); que Zernio lo entregue en sender.id no está medido."
+  },
+  "payload": {
+    "id": "evt_ficticio_facebook",
+    "event": "message.received",
+    "message": {
+      "id": "msg_ficticio_facebook",
+      "conversationId": "conv_ficticia_facebook",
+      "platform": "facebook",
+      "platformMessageId": "mid_ficticio_facebook",
+      "direction": "incoming",
+      "text": "Hola, mensaje de prueba",
+      "attachments": [],
+      "sender": {
+        "id": "300000000000003",
+        "name": "Persona Ficticia"
+      },
+      "sentAt": "2026-12-24T12:00:00.000Z",
+      "isRead": false
+    },
+    "conversation": {
+      "id": "conv_ficticia_facebook"
+    },
+    "account": {
+      "accountId": "acc_ficticia_facebook",
+      "profileId": "perfil_ficticio",
+      "pageId": "100000000000001"
+    },
+    "timestamp": "2026-12-24T12:00:01.000Z"
+  }
+}

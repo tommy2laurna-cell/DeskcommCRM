@@ -3112,6 +3112,9 @@ export const DICIONARIO: Traducoes = {
     es: "Revisá los campos: algún valor no está en el formato esperado.",
   },
   "Marca salva.": { es: "Marca guardada." },
+  "Alguém mudou a marca enquanto isso. Recarregue a página para ver o que ficou salvo.": {
+    es: "Alguien cambió la marca mientras tanto. Recargá la página para ver lo último guardado.",
+  },
   "Nome do sistema": { es: "Nombre del sistema" },
   "Deixe em branco para voltar ao nome padrão. Este nome já aparece no título da aba do navegador, nos menus laterais, nos e-mails que o sistema envia (para as empresas que não definiram um nome próprio), no aplicativo de verificação em duas etapas e no arquivo de códigos de recuperação que o usuário baixa. Ainda NÃO chega às telas de entrada e cadastro nem às da configuração inicial: essas continuam com o nome gravado no arquivo de instalação do servidor até a próxima atualização da stack.": {
     es: "Dejalo en blanco para volver al nombre predeterminado. Este nombre ya aparece en el título de la pestaña del navegador, en los menús laterales, en los emails que el sistema envía (para las empresas que no definieron un nombre propio), en la app de verificación en dos pasos y en el archivo de códigos de recuperación que el usuario descarga. Todavía NO llega a las pantallas de entrada y registro ni a las de la configuración inicial: esas siguen con el nombre grabado en el archivo de instalación del servidor hasta la próxima actualización del stack.",
@@ -7626,7 +7629,7 @@ export const DICIONARIO: Traducoes = {
   "atualizados": { es: "actualizados" },
   "linhas na planilha": { es: "líneas en la planilla" },
   "Não usei estas colunas:": { es: "No usé estas columnas:" },
-  "Linhas que não entraram:": { es: "Líneas que no entraron:" },
+  "Linhas para revisar:": { es: "Líneas para revisar:" },
   "…e mais": { es: "…y más" },
   "Código": { es: "Código" },
   "Preço de venda": { es: "Precio de venta" },
@@ -8047,6 +8050,12 @@ export const DICIONARIO: Traducoes = {
   },
   "sem nome do negócio nem do contato": { es: "sin nombre del negocio ni del contacto" },
   "valor não reconhecido (": { es: "valor no reconocido (" },
+  "e-mail não reconhecido (": { es: "correo no reconocido (" },
+  " — o negócio entrou sem e-mail": { es: " — el negocio entró sin correo" },
+  "estoque não reconhecido (": { es: "cantidad no reconocida (" },
+  " — o produto entrou com 0": { es: " — el producto entró con 0" },
+  "moeda não reconhecida (": { es: "moneda no reconocida (" },
+  " — use o código, ex.: ARS ou USD": { es: " — usá el código, ej.: ARS o USD" },
   " — escreva assim: 1.200,00": { es: " — escribilo así: 1.200,00" },
   "telefone não reconhecido (": { es: "teléfono no reconocido (" },
   " — o negócio entrou sem contato": { es: " — el negocio entró sin contacto" },
@@ -8315,6 +8324,24 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Conversations + Messages: handlers compartidos REST/MCP ───
   "Contato bloqueou o atendimento.": { es: "El contacto bloqueó la atención." },
+  "No Instagram e no Facebook só uma pessoa pode responder.": {
+    es: "En Instagram y Facebook solo puede responder una persona.",
+  },
+  "Instagram e Facebook não têm modelos de mensagem.": {
+    es: "Instagram y Facebook no tienen plantillas de mensaje.",
+  },
+  "Instagram e Facebook não aceitam nota de voz.": {
+    es: "Instagram y Facebook no aceptan notas de voz.",
+  },
+  "O Instagram aceita até 1000 bytes por mensagem. Encurte o texto ou mande em partes.": {
+    es: "Instagram acepta hasta 1000 bytes por mensaje. Acortá el texto o mandalo en partes.",
+  },
+  "Passaram mais de 7 dias desde a última mensagem da pessoa. Só dá para responder quando ela escrever de novo.": {
+    es: "Pasaron más de 7 días desde el último mensaje de la persona. Solo se puede responder cuando vuelva a escribir.",
+  },
+  "Outro aplicativo está com esta conversa (Meta Business Suite ou outra integração). Libere a conversa nele e tente de novo.": {
+    es: "Otra aplicación tiene esta conversación (Meta Business Suite u otra integración). Liberala ahí y volvé a intentar.",
+  },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "Un contacto anonimizado no puede ser compartido.",
   },
@@ -9631,6 +9658,19 @@ export const DICIONARIO: Traducoes = {
   "conversa a leitura falhou": { es: "conversación falló la lectura" },
   "conversas a leitura falhou": { es: "conversaciones falló la lectura" },
   "Cria o cadastro do cliente se ele ainda não existir, abre uma conversa nova no número de WhatsApp escolhido e manda a primeira mensagem para ele — de verdade, no celular dele.": { es: "Crea la ficha del cliente si todavía no existe, abre una conversación nueva en el número de WhatsApp elegido y le manda el primer mensaje: de verdad, a su celular." },
+  "Rede desconhecida.": { es: "Red desconocida." },
+  "Responde uma pessoa. A IA não responde no Instagram nem no Messenger.": { es: "Responde una persona. La IA no contesta en Instagram ni Messenger." },
+  "Conta conectada": { es: "Cuenta conectada" },
+  "É o identificador da conta no painel do provedor — não o da Meta.": { es: "Es el identificador de la cuenta en el panel del proveedor, no el de Meta." },
+  "Instagram e Facebook (opcional)": { es: "Instagram y Messenger (opcional)" },
+  "A conta sai desta lista.": { es: "La cuenta sale de esta lista." },
+  "Filtrar por canal": { es: "Filtrar por canal" },
+  "Todos os canais": { es: "Todos los canales" },
+  "Só uma pessoa · até 7 dias": { es: "Solo una persona · hasta 7 días" },
+  "Janela fechada": { es: "Ventana cerrada" },
+  "A pessoa ainda não escreveu. No Instagram e no Facebook só dá para responder depois que ela escreve.": { es: "La persona todavía no escribió. En Instagram y Facebook solo se puede responder después de que escriba." },
+  "Passaram mais de 24h: esta resposta sai como atendimento de uma pessoa, até 7 dias depois da última mensagem dela.": { es: "Pasaron más de 24 h: esta respuesta sale como atención de una persona, hasta 7 días después de su último mensaje." },
+  "Rede": { es: "Red" },
 };
 
 /**

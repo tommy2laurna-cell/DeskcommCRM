@@ -58,7 +58,7 @@ const cita = (o: Row = {}): Row => ({
 const seed = (citas: Row[], contactos?: Row[]) => ({
   calendar_appointments: citas,
   contacts: contactos ?? [{ id: "c-1", organization_id: ORG_A, name: "Rosa", display_name: null, phone_number: "+5491111111111", is_blocked: false }],
-  channel_sessions: [{ id: "ch-1", organization_id: ORG_A, status: "WORKING" }],
+  channel_sessions: [{ id: "ch-1", organization_id: ORG_A, status: "WORKING", platform: "whatsapp" }],
   organizations: [{ id: ORG_A, timezone: "America/Argentina/Buenos_Aires", locale: "es" }],
 });
 const llamar = (token = "cron-secret") =>
@@ -88,6 +88,13 @@ describe("recorrido real del cron de recordatorios", () => {
     expect(entrada.body).toContain("09:30"); // 12:30 UTC en Buenos Aires
     expect(db.tables.calendar_appointments![0]).toMatchObject({ reminder_sent_offsets_minutes: [60] });
     expect(h.audit).toHaveBeenCalledTimes(1);
+  });
+
+  it("una sesión social nunca es el canal del recordatorio", async () => {
+    const social = { id: "ig-1", organization_id: ORG_A, status: "WORKING", platform: "instagram" };
+    h.admin = fakeDb({ ...seed([cita()]), channel_sessions: [social] });
+    expect((await (await llamar()).json()).data.motivos).toEqual({ sem_canal: 1 });
+    expect(h.send).not.toHaveBeenCalled();
   });
 
   it("corrida repetida: lo ya avisado no se manda de nuevo", async () => {

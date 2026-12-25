@@ -23,6 +23,7 @@ import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { ConversaNoDossie } from "@/components/kanban/ConversaNoDossie";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 import { DialButton } from "@/components/voice/DialButton";
 import { LoRecomendo } from "@/components/contacts/LoRecomendo";
 import { OportunidadesDelContacto } from "@/components/contacts/OportunidadesDelContacto";
@@ -78,6 +79,14 @@ export function ContactDetailClient({ contactId }: Props) {
   // uma das DUAS que ignoravam o telefone: contato com número e sem nome
   // aparecia como "Sem nome" aqui e com o número no inbox.
   const displayName = rotuloDoContato(contact, t);
+  // Contato de Instagram ou Facebook não tem telefone: mostra a rede e o usuário.
+  const meta = (contact.source_metadata ?? {}) as { social_identity?: string; social_username?: string | null };
+  const rede = meta.social_identity?.startsWith("ig:")
+    ? { platform: "instagram", nome: "Instagram" }
+    : meta.social_identity?.startsWith("fb:")
+      ? { platform: "facebook", nome: "Messenger" }
+      : null;
+  const usuario = meta.social_username ? `@${meta.social_username}` : null;
 
   return (
     <div className="space-y-4 p-6">
@@ -106,6 +115,12 @@ export function ContactDetailClient({ contactId }: Props) {
             {contact.email && <span>{contact.email}</span>}
             {contact.email && contact.phone_number && <span>•</span>}
             {contact.phone_number && <span>{phoneForDisplay(contact.phone_number)}</span>}
+            {rede && (
+              <span className="inline-flex items-center gap-1">
+                <IconeDaRede platform={rede.platform} size={14} />
+                {usuario ?? rede.nome}
+              </span>
+            )}
           </div>
           <div className="mt-2 flex flex-wrap gap-1">
             {contact.tags.map((t) => (
@@ -147,9 +162,13 @@ export function ContactDetailClient({ contactId }: Props) {
             <h2 id="ficha-datos" className="text-sm font-semibold text-text">{t("Dados")}</h2>
             <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
               <Dato rotulo={t("Nome")}>{contact.name ?? "—"}</Dato>
-              <Dato rotulo={`${t("Nome")} · WhatsApp`}>{contact.display_name ?? "—"}</Dato>
+              <Dato rotulo={`${t("Nome")} · ${rede?.nome ?? "WhatsApp"}`}>{contact.display_name ?? "—"}</Dato>
               <Dato rotulo="Email">{contact.email ?? "—"}</Dato>
-              <Dato rotulo={t("Telefone")}>{contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}</Dato>
+              {rede && <Dato rotulo={t("Usuário")}>{usuario ?? "—"}</Dato>}
+              {rede && <Dato rotulo={t("Rede")}>{rede.nome}</Dato>}
+              {(!rede || contact.phone_number) && (
+                <Dato rotulo={t("Telefone")}>{contact.phone_number ? phoneForDisplay(contact.phone_number) : "—"}</Dato>
+              )}
               <Dato rotulo={t("Origem")}>{contact.source}</Dato>
               {detallesDeOrigen(contact.source_metadata).map(([rotulo, valor]) => (
                 <Dato key={rotulo} rotulo={t(rotulo)} testId={`origen-${rotulo}`}>{valor}</Dato>

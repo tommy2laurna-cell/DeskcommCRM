@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { sendMessageHandler } from "@/app/api/v1/messages/_handler";
+import { conversaEhRedeSocial } from "@/lib/channels/rede-social";
 import type { Actor } from "@/lib/api/handlers/types";
 import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -135,6 +136,8 @@ export async function sendFinalResponse(
   input: SendFinalResponseInput,
 ): Promise<string | null> {
   if (!input.text || input.text.trim().length === 0) return null;
+  if (await conversaEhRedeSocial(input.supabase, input.organizationId, input.conversationId))
+    return null;
 
   const actor: Actor = {
     type: "ai_agent",
