@@ -24,6 +24,8 @@ interface Props {
   cobertura?: CoberturaPorFunil;
   /** O acervo da organização, para a seção "o que ele consulta" (0181). */
   materiais?: MaterialDoAcervo[];
+  /** O bloco de operação (modo, pausa): abre a aba «Configuração». */
+  operacao?: React.ReactNode;
   agent: AgentRow;
   draft: AgentVersionRow | null;
   published: AgentVersionRow | null;
@@ -64,7 +66,8 @@ export function AgentTabs(props: Props) {
         <TabsTrigger value="proposals">{t("Propostas")}</TabsTrigger>
       </TabsList>
 
-      <TabsContent value="configuration" className="m-0">
+      <TabsContent value="configuration" className="m-0 flex flex-col gap-4">
+        {props.operacao}
         <AgentForm
           mode="edit"
           agent={props.agent}
