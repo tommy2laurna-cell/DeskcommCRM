@@ -203,6 +203,45 @@ describe("importar-base contra Postgres", () => {
     expect(await foto(tercera)).toEqual(antes);
   });
 
+  it("un contacto anonimizado no vuelve con sus datos al importar de nuevo, lo haya creado el importador o no", async () => {
+    const cuarta = randomUUID();
+    await q("insert into public.organizations (id, slug, display_name, legal_name, timezone) values ($1, $2, 'Ficticia cuarta', 'Ficticia cuarta', 'America/Argentina/Buenos_Aires')", [cuarta, `imp-cuarta-${cuarta.slice(0, 8)}`]);
+    // Bruno ya estaba cargado a mano: el importador lo reutiliza. A Ana la crea.
+    await q("insert into public.contacts (organization_id, name, phone_number) values ($1, 'Bruno cargado a mano', '+5493515550101')", [cuarta]);
+    await importar(db, cuarta, base, { aplicar: true });
+    const ids = await q("select id from public.contacts where organization_id = $1 and phone_number in ('+5491123456789', '+5493515550101')", [cuarta]);
+    expect(ids).toHaveLength(2);
+    for (const { id } of ids) await q("select public.fn_lgpd_cascade_redact_contact($1, $2, $3)", [cuarta, id, randomUUID()]);
+
+    /** Filas que la importación podría volver a cargar (las notas quedan de antes: no se agregan). */
+    const volvio = async () => {
+      const out: Record<string, unknown> = {};
+      for (const t of ["contacts", "lead_notes", "crm_leads", "crm_tasks", "calendar_appointments", "crm_lead_activities", "review_requests"])
+        out[t] = (await q(`select count(*)::int as n from public.${t} where organization_id = $1`, [cuarta]))[0]!.n;
+      out.personales = (await q(
+        "select count(*)::int as n from public.contacts where organization_id = $1 and (phone_number in ('+5491123456789', '+5493515550101') or email = 'ana@ejemplo.com' or name ~ '^(Ana|Bruno) ')",
+        [cuarta],
+      ))[0]!.n;
+      return out;
+    };
+    const antes = await volvio();
+    expect(antes.personales).toBe(0);
+
+    const r = await importar(db, cuarta, base, { aplicar: true });
+    expect(r.entidades.contacto).toMatchObject({ origen: 5, importados: 0, existentes: 2, rechazados: 3 });
+    expect(r.entidades.contacto!.motivos["en el Conectado está anonimizado: no se le vuelven a cargar datos"]).toBe(2);
+    expect(r.entidades.oportunidad!.importados).toBe(0);
+    expect(r.entidades.toque!.importados).toBe(0);
+    expect(await volvio()).toEqual(antes);
+
+    // La vuelta atrás sigue andando y no borra la ficha anonimizada ni el rastro que la reconoce.
+    const slug = (await q("select slug from public.organizations where id = $1", [cuarta]))[0]!.slug as string;
+    await db.query(readFileSync(join(process.cwd(), "lrn/importar-base/deshacer.sql"), "utf8").replaceAll(":'org'", `'${slug}'`));
+    const r3 = await importar(db, cuarta, base, { aplicar: true });
+    expect(r3.entidades.contacto!.motivos["en el Conectado está anonimizado: no se le vuelven a cargar datos"]).toBe(2);
+    expect((await volvio()).personales).toBe(0);
+  });
+
   it("una etapa que en el Conectado tiene otro cierre frena la importación sin escribir", async () => {
     await q("update public.crm_stages set is_lost = false where organization_id = $1 and name = 'Perdida'", [org]);
     const antes = await foto(org);

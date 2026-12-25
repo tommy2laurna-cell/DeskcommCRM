@@ -10,6 +10,7 @@
  * Env (o .env.local/.env): SUPABASE_DB_URL; para subir el logo, además NEXT_PUBLIC_SUPABASE_URL y
  * SUPABASE_SERVICE_ROLE_KEY. Nunca se imprimen.
  */
+import { createHash } from "node:crypto";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -23,6 +24,18 @@ import { sinceDoBucket } from "@/lib/leads/risk-since";
 import { type Base, type Fila, type Plan, type PlanToque, leerBase, planificar, recortar } from "./importar-base-plan";
 
 export const SOURCE = "importar-base";
+
+/**
+ * Id fijo (UUID v5) del contacto que crea el importador. La anonimización vacía `source_metadata`,
+ * teléfono y mail: el id es lo que queda para reconocerlo y no volver a cargarlo.
+ */
+function idDeContacto(org: string, ext: string): string {
+  const espacio = Buffer.from("8c0f5b1e6a2d4f7e9b3a1d5c7e9f2a46", "hex");
+  const h = createHash("sha1").update(espacio).update(`${org}:${SOURCE}:${ext}`).digest();
+  h[6] = (h[6]! & 0x0f) | 0x50;
+  h[8] = (h[8]! & 0x3f) | 0x80;
+  return h.toString("hex", 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})/, "$1-$2-$3-$4-");
+}
 
 export interface Marca {
   negocio?: string;
@@ -230,7 +243,15 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
   const SEL = "select id, phone_number, is_anonymized, is_merged_into, last_activity_at::text as last_activity_at, source, source_metadata->>'id_externo' as ext from public.contacts where organization_id = $1 and";
   for (const c of plan.contactos) {
     const ext = `c${c.baseId}`;
-    let ex = await uno<Hallado>(`${SEL} source = $2 and source_metadata->>'id_externo' = $3 order by created_at limit 1`, [org, SOURCE, ext]);
+    const idFijo = idDeContacto(org, ext);
+    let ex = await uno<Hallado>(`${SEL} ((source = $2 and source_metadata->>'id_externo' = $3) or id = $4) order by created_at limit 1`, [org, SOURCE, ext, idFijo]);
+    // Ya existía (se reutilizó) y después se anonimizó: quedan las notas y las oportunidades
+    // que dejó el importador, que la anonimización no desvincula. No guardan nada nuevo.
+    ex ??= await uno<Hallado>(
+      `${SEL} is_anonymized and (id in (select contact_id from public.lead_notes where organization_id = $1 and headline like $2)
+        or id in (select contact_id from public.crm_leads where organization_id = $1 and source = $3 and external_id = any($4))) limit 1`,
+      [org, `Base ${ext} · %`, SOURCE, plan.leads.filter((l) => l.contactoId === c.baseId).map((l) => `o${l.baseId}`)],
+    );
     // Fusionado a mano después de importar: seguimos al que quedó.
     if (ex?.is_merged_into) ex = await uno<Hallado>(`${SEL} id = $2`, [org, ex.is_merged_into]);
     // Dos fichas del Base son dos personas aunque compartan el fijo del local o el mail: nunca se unen.
@@ -263,7 +284,7 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
     const id =
       ex?.id ??
       (await crear("contacts", {
-        organization_id: org, name: c.nombre, phone_number: telefono, email, birthdate: c.nacimiento, tags: c.tags,
+        id: idFijo, organization_id: org, name: c.nombre, phone_number: telefono, email, birthdate: c.nacimiento, tags: c.tags,
         custom_fields: c.customFields, source: SOURCE, source_metadata: { via: SOURCE, id_externo: ext }, created_at: c.creado ?? undefined,
         // Posterga el cron que pide la foto de perfil a WhatsApp para todos los contactos nuevos a la vez.
         avatar_updated_at: ahora.toISOString(),

@@ -29,6 +29,16 @@ npx tsx lrn/scripts/importar-base.ts /ruta/copia.sqlite --org slug-del-cliente -
 Resultado esperado: `— REAL`, con los mismos números que el ensayo. Si termina con `✗`, no se escribió nada: corregí y repetí.
 Repetirlo es seguro: todo pasa a «Ya existentes».
 
+Un contacto que se anonimizó en el Conectado no vuelve: sale como rechazado y no se cargan sus oportunidades, notas, tareas ni turnos. Se lo reconoce así:
+
+- Si lo creó el importador, por su id fijo.
+- Si ya existía y se reutilizó, por las notas «Base c…» y las oportunidades que dejó la importación.
+
+**Límites** (ahí el importador lo trata como contacto nuevo):
+
+- Un contacto creado por una versión anterior del importador, o uno reutilizado, del que ya no quedan ni notas ni oportunidades importadas (por ejemplo, después de «apagar datos operativos»).
+- El informe `no-importado-*.json` sí trae la fila del Base del contacto rechazado, con sus datos: no se la entregues a quien no corresponda y borrala de la copia del cliente.
+
 `--salida` deja `informe-*.md` y `no-importado-*.json`. Tienen datos del cliente: entregáselos y no los subas a git.
 
 ## Comprobar
