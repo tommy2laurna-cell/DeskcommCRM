@@ -9583,7 +9583,7 @@ export const DICIONARIO: Traducoes = {
   "Nenhum roteador ainda": { es: "Todavía no hay enrutadores" },
   "Selecione um caso na lista": { es: "Elegí un caso de la lista" },
   "boas-vindas, novo-lead": { es: "bienvenida, nuevo-lead" },
-  "https://meusistema.com/webhook": { es: "https://misistema.com/webhook" },
+  "https://meusistema.com/webhook": { es: "https://misistema.example/webhook" },
   "Lead de Teste": { es: "Lead de prueba" },
   "Quando um horário for marcado": { es: "Cuando se agende un turno" },
   "Quando um horário pendente for confirmado": { es: "Cuando se confirme un turno pendiente" },

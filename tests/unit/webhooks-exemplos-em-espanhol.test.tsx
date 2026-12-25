@@ -37,7 +37,7 @@ describe("exemplos das automações em espanhol", () => {
 
   it("webhook de saída", () => {
     montar("call_webhook");
-    expect(screen.getByPlaceholderText("https://misistema.com/webhook")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("https://misistema.example/webhook")).toBeInTheDocument();
     expect(screen.getByPlaceholderText("una contraseña solo tuya")).toBeInTheDocument();
     expect(screen.getByText("Secreto (opcional)")).toBeInTheDocument();
   });
