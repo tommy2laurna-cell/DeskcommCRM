@@ -55,8 +55,9 @@ const DIVIDA_LGPD_CONHECIDA: Record<string, string> = {
     "Achado do levantamento 13 §2 (QAVivo/maestro). Guarda title e notes do compromisso. " +
     "Conserto DESPACHADO ao Arquiteto — sai desta lista no mesmo commit que acrescentar a tabela à cascata.",
   lead_notes:
-    "Anotação livre do atendente SOBRE o contato (coluna body). Dívida anterior à agenda; " +
-    "nenhum commit a declarou. Sai quando o cascade a alcançar.",
+    "Anotação livre do atendente SOBRE o contato (colunas headline e body). JÁ PROTEGIDA pelo " +
+    "trigger `trg_redactar_notas_al_anonimizar` (0306); o efeito é provado em " +
+    "`lgpd-notas-del-contacto-anonimizado.test.ts`. Fica aqui pela mesma razão de `crm_tasks`.",
   crm_tasks:
     "Migration 0210 (extração do PR #418). A tabela guarda `title` — texto livre que " +
     "na prática nomeia a pessoa (\"Ligar para Fulano confirmar o orçamento\"). " +
