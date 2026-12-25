@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 
@@ -52,7 +53,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
   // Opções do filtro: só manager+ (a rota /team é manager+). Agent nem vê o filtro.
   const team = useTeamMembers({ enabled: canCompare });
 
-  if (isLoading) return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+  if (isLoading) return <Carregando texto={t("Carregando…")} />;
   if (isError || !data)
     return <p className="text-sm text-destructive">{t("Erro ao carregar métricas.")}</p>;
 
@@ -66,7 +67,7 @@ export function MetricsClient({ canCompare, currentUserId }: Props) {
         <div className="flex items-center gap-3">
           <span className="text-sm text-muted-foreground">{t("Atendente")}</span>
           <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-64">
+            <SelectTrigger className="w-64" aria-label={t("Atendente")}>
               <SelectValue placeholder={t("Todos os atendentes")} />
             </SelectTrigger>
             <SelectContent>

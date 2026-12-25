@@ -2,8 +2,9 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Plus } from "@/lib/ui/icons";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { PageHeader } from "@/components/ui/page-header";
+import { Key, Plus } from "@/lib/ui/icons";
 import { PROVEDORES } from "@/lib/ai/pontos/provedores";
 import { useCredentialsList, type CredentialRow, type Provider } from "@/hooks/ai/useCredentials";
 import { useT } from "@/hooks/i18n/useT";
@@ -14,6 +15,7 @@ interface Props {
   initialData: CredentialRow[];
   canWrite: boolean;
   usageMap: Record<string, number>;
+  header?: { title: string; description: string };
 }
 
 // Rótulo e ordem saem da lista única — provedor novo aparece na tela sem que
@@ -24,7 +26,7 @@ const PROVIDER_LABELS: Record<string, string> = Object.fromEntries(
 
 const PROVIDER_ORDER: Provider[] = PROVEDORES.map((p) => p.id);
 
-export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
+export function CredentialsList({ initialData, canWrite, usageMap, header }: Props) {
   const t = useT();
   const { data } = useCredentialsList({ initialData });
   const [addOpen, setAddOpen] = useState(false);
@@ -44,19 +46,14 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
   if (credentials.length === 0) {
     return (
       <>
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <h2 className="font-medium">{t("Nenhuma chave cadastrada ainda")}</h2>
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t(
-              "Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada.",
-            )}
-          </p>
-          {canWrite && (
-            <Button className="mt-1" onClick={() => setAddOpen(true)}>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
-            </Button>
-          )}
-        </Card>
+        {header ? <PageHeader {...header} /> : null}
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={Key}
+          headline={t("Nenhuma chave cadastrada ainda")}
+          subcopy={t("Seus agentes só conseguem pensar depois que você cola aqui uma chave da Anthropic, da OpenAI ou do Google. A cobrança vai direto para a sua conta no provedor, e a chave fica guardada criptografada.")}
+          primary={canWrite ? { label: t("Adicionar credencial"), onClick: () => setAddOpen(true) } : undefined}
+        />
         <AddCredentialDialog open={addOpen} onOpenChange={setAddOpen} />
       </>
     );
@@ -64,13 +61,16 @@ export function CredentialsList({ initialData, canWrite, usageMap }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex sm:justify-end">
-        {canWrite && (
-          <Button onClick={() => setAddOpen(true)} className="w-full sm:w-auto">
-            <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          canWrite && (
+            <Button onClick={() => setAddOpen(true)}>
+              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar credencial")}
+            </Button>
+          )
+        }
+      />
       {PROVIDER_ORDER.map((p) => {
         // `?? []` porque a lista de provedores pode crescer sem que exista
         // credencial daquele provedor — o agrupamento só tem chave para quem

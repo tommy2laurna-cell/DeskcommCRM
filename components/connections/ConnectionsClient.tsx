@@ -236,7 +236,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
               ? t("Nenhum número conectado ainda.")
               : `${list.length} ${list.length === 1 ? t("número conectado") : t("números conectados")}.`}
         </p>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {list.length > 0 && (
             <Button
               variant="outline"
@@ -274,6 +274,9 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
       {!wahaConfigured && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
+          <p className="mt-1">{t("Falta um passo de instalação. Escreva para quem instalou o CRM.")}</p>
+          <details className="mt-2 break-words">
+            <summary className="cursor-pointer font-medium">{t("Detalhes para quem instala")}</summary>
           <p className="mt-1">
             {t("Faltam o endereço e a chave do serviço (")}
             <code>WAHA_API_BASE_URL</code> {t("e")} <code>WAHA_API_KEY</code>
@@ -288,6 +291,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
               ". Já apareceu aqui o caso oposto: o container no ar e o endereço configurado apontando para um lugar que não existe — subir o container de novo não conserta isso.",
             )}
           </p>
+          </details>
         </div>
       )}
 

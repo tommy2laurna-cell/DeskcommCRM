@@ -47,16 +47,16 @@ export function NotificationPrefsClient() {
       <table className="w-full text-sm">
         <thead className="border-b">
           <tr>
-            <th className="px-4 py-3 text-left font-medium">{t("Categoria")}</th>
-            <th className="px-4 py-3 text-center font-medium">Email</th>
-            <th className="px-4 py-3 text-center font-medium">In-app</th>
-            <th className="px-4 py-3 text-center font-medium">Push</th>
+            <th className="px-2 py-3 sm:px-4 text-left font-medium">{t("Categoria")}</th>
+            <th className="px-2 py-3 sm:px-4 text-center font-medium">Email</th>
+            <th className="px-2 py-3 sm:px-4 text-center font-medium">In-app</th>
+            <th className="px-2 py-3 sm:px-4 text-center font-medium">Push</th>
           </tr>
         </thead>
         <tbody>
           {NOTIFY_UI_CATEGORIES.map((cat) => (
             <tr key={cat} className="border-b last:border-0">
-              <td className="px-4 py-3">
+              <td className="px-2 py-3 sm:px-4">
                 {t(LABELS[cat])}
                 {cat === "message" && denied ? (
                   <p className="mt-1 text-xs text-muted-foreground">
@@ -66,17 +66,17 @@ export function NotificationPrefsClient() {
                   </p>
                 ) : null}
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className="px-2 py-3 sm:px-4 text-center">
                 <Switch checked={false} disabled aria-label={`${t(LABELS[cat])} via email`} />
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className="px-2 py-3 sm:px-4 text-center">
                 <Switch
                   checked={prefs[cat].in_app}
                   onCheckedChange={(on) => void onToggle(cat, "in_app", on)}
                   aria-label={`${t(LABELS[cat])} via in_app`}
                 />
               </td>
-              <td className="px-4 py-3 text-center">
+              <td className="px-2 py-3 sm:px-4 text-center">
                 <Switch
                   checked={prefs[cat].push}
                   disabled={denied || unsupported}

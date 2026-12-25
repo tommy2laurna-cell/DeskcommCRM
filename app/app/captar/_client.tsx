@@ -5,6 +5,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ListChecks } from "@/lib/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Dialog,
   DialogContent,
@@ -58,7 +61,7 @@ function useFormularios() {
 const select =
   "h-10 w-full rounded-sm border border-border bg-bg px-3 text-sm";
 
-export function CaptarClient() {
+export function CaptarClient({ header }: { header?: { title: string; description: string } } = {}) {
   const t = useT();
   const qc = useQueryClient();
   const { data, isLoading } = useFormularios();
@@ -75,19 +78,26 @@ export function CaptarClient() {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <Button onClick={() => setEditando("nuevo")} data-testid="captar-nuevo">
-          {t("Novo formulário")}
-        </Button>
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          <Button onClick={() => setEditando("nuevo")} data-testid="captar-nuevo">
+            {t("Novo formulário")}
+          </Button>
+        }
+      />
 
       {isLoading ? null : formularios.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Você ainda não criou nenhum formulário.")}</p>
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={ListChecks}
+          headline={t("Você ainda não criou nenhum formulário.")}
+        />
       ) : (
         <ul className="flex flex-col gap-2" data-testid="captar-lista">
           {formularios.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 basis-full sm:basis-0 sm:grow">
                 <p className="truncate text-sm font-medium">{f.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {f.kind === "encuesta" ? t("Pesquisa") : t("Formulário")}

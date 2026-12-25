@@ -154,7 +154,7 @@ function construir(org, idx) {
 
   // agentes de IA
   const agente = id("agente", 1), version = id("agente-v", 1);
-  add("ai_agents", { id: agente, organization_id: O, name: `Asistente de ${org.nombre}`, description: "Responde consultas frecuentes y pasa a una persona cuando hace falta.", is_active: true, is_default: true, model: "demo", system_prompt: "Sos el asistente del negocio. Respondé corto y amable.", config: {}, guardrails: {}, created_at: iso(-45), updated_at: iso(-3), created_by: USUARIO.id, published_version_id: version, priority: 0, kind: "responder", operation_mode: "live", operation_revision: 1 });
+  add("ai_agents", { id: agente, organization_id: O, name: `Asistente de ${org.nombre}`, description: "Responde consultas frecuentes y pasa a una persona cuando hace falta.", is_active: true, is_default: true, model: "demo", system_prompt: "Sos el asistente del negocio. Respondé corto y amable.", config: {}, guardrails: {}, created_at: iso(-45), updated_at: iso(-3), created_by: USUARIO.id, published_version_id: version, priority: 0, kind: "mcp_agent", operation_mode: "live", operation_revision: 1 });
   add("ai_agent_versions", { id: version, organization_id: O, agent_id: agente, version_number: 1, system_prompt: "Sos el asistente del negocio. Respondé corto y amable.", provider: "anthropic", model: "modelo-demo", tool_ids: [], trigger_config: { events: ["message"], filters: { ignore_groups: true, ignore_self: true, keyword_regex: null, business_hours: null }, concurrency: "one_per_conversation" }, followup: { enabled: false, flow_pointer_ids: [] }, max_steps: 6, token_budget: 4000, cost_budget_cents: 50, history_message_window: 20, history_token_window: 4000, handoff_keywords: ["humano", "persona"], handoff_tool_enabled: true, status: "published", published_at: iso(-3), created_at: iso(-3), created_by: USUARIO.id });
 
 
@@ -183,7 +183,7 @@ function construir(org, idx) {
   t.ai_agent_versions[0].credential_id = cred;
 
   // central de avisos y casos
-  add("agent_inbox_items", { id: id("aviso", 1), organization_id: O, kind: "handoff_pending", severity: "warning", title: `${contactos[2].name} pidió hablar con una persona`, body: "La IA pasó la conversación: el cliente quiere confirmar precio y plazo.", ref_kind: "conversation", ref_id: id("conv", 2), status: "open", created_at: haceMin(95) });
+  add("agent_inbox_items", { id: id("aviso", 1), organization_id: O, kind: "handoff_pending", severity: "warn", title: `${contactos[2].name} pidió hablar con una persona`, body: "La IA pasó la conversación: el cliente quiere confirmar precio y plazo.", ref_kind: "conversation", ref_id: id("conv", 2), status: "open", created_at: haceMin(95) });
   add("agent_inbox_items", { id: id("aviso", 2), organization_id: O, kind: "task_overdue", severity: "info", title: "Una tarea quedó vencida", body: "«Cobrar saldo pendiente» venció hace 2 días.", ref_kind: "task", ref_id: id("tarea", 4), status: "open", created_at: haceMin(600) });
   add("agent_cases", { id: id("caso", 1), organization_id: O, conversation_id: id("conv", 2), lead_id: id("lead", 2), agent_id: agente, status: "awaiting_human", title: "Cliente pide confirmar precio y plazo", summary: "Quiere saber disponibilidad y si puede retirar hoy.", blocker: "Falta confirmar stock con el depósito.", context_snapshot: {}, source: "agent", followup_attempts: 0, opened_at: haceMin(300), created_at: haceMin(300), updated_at: haceMin(120), kind: "question" });
 

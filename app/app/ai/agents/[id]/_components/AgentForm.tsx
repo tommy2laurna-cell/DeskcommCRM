@@ -1016,6 +1016,8 @@ export function AgentForm(props: Props) {
               </div>
             </div>
             <Textarea
+              id="system_prompt"
+              aria-label={t("As instruções dele")}
               value={form.system_prompt}
               onChange={(e) => patch({ system_prompt: e.target.value })}
               disabled={disabled}

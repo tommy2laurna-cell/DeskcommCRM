@@ -167,26 +167,26 @@ function PipelineEditor({ pipeline }: { pipeline: PipelineRow }) {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <div className="space-y-1">
-          <Label className="text-xs">Lead</Label>
-          <Input value={lead} onChange={(e) => setLead(e.target.value)} />
+          <Label htmlFor={`${pipeline.id}-lead`} className="text-xs">Lead</Label>
+          <Input id={`${pipeline.id}-lead`} value={lead} onChange={(e) => setLead(e.target.value)} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Deal</Label>
-          <Input value={deal} onChange={(e) => setDeal(e.target.value)} />
+          <Label htmlFor={`${pipeline.id}-deal`} className="text-xs">Deal</Label>
+          <Input id={`${pipeline.id}-deal`} value={deal} onChange={(e) => setDeal(e.target.value)} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Won</Label>
-          <Input value={won} onChange={(e) => setWon(e.target.value)} />
+          <Label htmlFor={`${pipeline.id}-won`} className="text-xs">Won</Label>
+          <Input id={`${pipeline.id}-won`} value={won} onChange={(e) => setWon(e.target.value)} />
         </div>
         <div className="space-y-1">
-          <Label className="text-xs">Lost</Label>
-          <Input value={lost} onChange={(e) => setLost(e.target.value)} />
+          <Label htmlFor={`${pipeline.id}-lost`} className="text-xs">Lost</Label>
+          <Input id={`${pipeline.id}-lost`} value={lost} onChange={(e) => setLost(e.target.value)} />
         </div>
       </div>
 
       <div className="space-y-1">
-        <Label className="text-xs">{t("Motivos de perda (separados por vírgula)")}</Label>
-        <Input value={reasonsText} onChange={(e) => setReasonsText(e.target.value)} />
+        <Label htmlFor={`${pipeline.id}-reasons`} className="text-xs">{t("Motivos de perda (separados por vírgula)")}</Label>
+        <Input id={`${pipeline.id}-reasons`} value={reasonsText} onChange={(e) => setReasonsText(e.target.value)} />
       </div>
 
       <div className="space-y-2">

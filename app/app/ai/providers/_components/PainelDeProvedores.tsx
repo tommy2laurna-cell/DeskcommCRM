@@ -24,6 +24,7 @@
  * carrega o sintoma em português de gente — é o que liga uma linha de
  * configuração a algo que a pessoa já viu acontecer no negócio dela.
  */
+import { Carregando } from "@/components/ui/carregando";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -170,13 +171,13 @@ export function PainelDeProvedores() {
   }
 
   if (!dados) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return <Carregando texto={t("Carregando…")} className="p-6" />;
   }
 
   const semChave = dados.credenciais.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="painel-de-provedores">
+    <div className="w-full max-w-5xl p-6" data-testid="painel-de-provedores">
       <header className="mb-6">
         <h1 className="text-2xl font-semibold tracking-tight">{t("Provedores de IA")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
@@ -302,7 +303,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-48">
-          <Label className="text-xs">{t("Provedor")}</Label>
+          <Label htmlFor="padrao-provider" className="text-xs">{t("Provedor")}</Label>
           <Select
             value={provider}
             onValueChange={(v) => {
@@ -313,7 +314,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
               setModelId("");
             }}
           >
-            <SelectTrigger data-testid="padrao-provider">
+            <SelectTrigger id="padrao-provider" aria-label={t("Provedor")} data-testid="padrao-provider">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -327,7 +328,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
         </div>
 
         <div className="min-w-64">
-          <Label className="text-xs">{t("Modelo")}</Label>
+          <Label htmlFor="padrao-modelo" className="text-xs">{t("Modelo")}</Label>
           {/*
             AQUI VALE A MESMA REGRA DO `CartaoDoPonto`, e pelo mesmo motivo: o
             `baseline.sql` semeia `ai_models` só para anthropic/openai/google, e
@@ -341,9 +342,10 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
           {modelosDoProvedor.length === 0 ? (
             <>
               <Input
+                id="padrao-modelo"
                 value={modelId}
                 onChange={(e) => setModelId(e.target.value)}
-                placeholder="ex.: meta-llama/llama-3.3-70b-instruct"
+                placeholder={t("ex.: meta-llama/llama-3.3-70b-instruct")}
                 data-testid="padrao-modelo"
               />
               <p className="mt-1 text-xs text-muted-foreground">
@@ -354,7 +356,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
             </>
           ) : (
             <Select value={modelId} onValueChange={setModelId}>
-              <SelectTrigger data-testid="padrao-modelo">
+              <SelectTrigger id="padrao-modelo" aria-label={t("Modelo")} data-testid="padrao-modelo">
                 <SelectValue placeholder={t("escolha")} />
               </SelectTrigger>
               <SelectContent>
@@ -578,7 +580,7 @@ function CartaoDoPonto({
                 <Input
                   value={modelId}
                   onChange={(e) => setModelId(e.target.value)}
-                  placeholder="ex.: meta-llama/llama-3.3-70b-instruct"
+                  placeholder={t("ex.: meta-llama/llama-3.3-70b-instruct")}
                   data-testid={`modelo-${ponto.id}`}
                 />
                 <p className="mt-1 text-xs text-muted-foreground">

@@ -177,7 +177,6 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <AgentOperation agent={agent} readOnly={readOnly} />
       {(agent.kind ?? "rag_bot") !== "mcp_agent" && !agent.published_version_id && (
         <LegacyRecovery
           agent={agent}
@@ -188,6 +187,7 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
         />
       )}
       <AgentTabs
+        operacao={<AgentOperation agent={agent} readOnly={readOnly} />}
         agent={agent}
         draft={draft}
         published={published}

@@ -331,6 +331,12 @@ function BlocoDeAgendamento({
   const trilha = pessoa?.trilha ?? 1;
   const doGoogle = agendamento.origem === "google_sync";
   const cancelado = agendamento.situacao === "cancelled";
+  // A segunda linha do cartão. Sai daqui para a tela E para o nome acessível,
+  // que precisa começar pelo texto que se vê (axe label-content-name-mismatch).
+  const segundaLinha =
+    duracao >= 45
+      ? `${format(comeca, "HH:mm")}${agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido}` : ""}`
+      : null;
 
   return (
     <button
@@ -368,7 +374,7 @@ function BlocoDeAgendamento({
       // `titulo` é DADO DO OPERADOR — a rota grava `title ?? tipo.name`, e
       // `tipo.name` é o nome que ele cadastrou em Tipos de agendamento. Passá-lo
       // por `t()` fazia "Retorno" virar "Seguimiento" na leitura de tela.
-      aria-label={`${agendamento.titulo}, ${format(comeca, "HH:mm")} ${t("às")} ${format(termina, "HH:mm")}${
+      aria-label={`${agendamento.titulo}${segundaLinha ? ` ${segundaLinha}` : ""}, ${format(comeca, "HH:mm")} ${t("às")} ${format(termina, "HH:mm")}${
         agendamento.quemSeraAtendido ? `, ${t("com")} ${agendamento.quemSeraAtendido}` : ""
       }${pessoa ? `, ${t("atendido por")} ${pessoa.nome}` : ""}${
         doGoogle ? `, ${t("ocupado na agenda do Google")}` : ""
@@ -426,11 +432,12 @@ function BlocoDeAgendamento({
       />
       <span className="ml-1 truncate text-[11px] font-semibold leading-4 text-text">
         {agendamento.titulo}
+        {/* Sem este espaço as duas linhas se leem "Silva10:00". Não aparece na tela. */}
+        {segundaLinha ? " " : ""}
       </span>
-      {duracao >= 45 && (
+      {segundaLinha && (
         <span className="ml-1 truncate text-[10px] leading-3 tabular-nums text-text-muted">
-          {format(comeca, "HH:mm")}
-          {agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido}` : ""}
+          {segundaLinha}
         </span>
       )}
     </button>

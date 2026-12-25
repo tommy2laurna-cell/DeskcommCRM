@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Dialog,
   DialogContent,
@@ -35,6 +37,7 @@ import { useT } from "@/hooks/i18n/useT";
 interface Props {
   initialState: { routers: RouterListItem[] };
   channelSessions: ChannelSessionLite[];
+  header?: { title: string; description: string };
 }
 
 function channelLabel(
@@ -47,7 +50,7 @@ function channelLabel(
   return s.phone_number ? `${s.display_name} · ${s.phone_number}` : s.display_name;
 }
 
-export function RoutersClient({ initialState, channelSessions }: Props) {
+export function RoutersClient({ initialState, channelSessions, header }: Props) {
   const t = useT();
   const { data } = useRouters(initialState);
   const routers = data?.routers ?? [];
@@ -56,28 +59,26 @@ export function RoutersClient({ initialState, channelSessions }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex sm:justify-end">
-        {canManagePerm && (
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus /> {t("Novo roteador")}
-          </Button>
-        )}
-      </div>
+      <PageHeader
+        {...header}
+        action={
+          canManagePerm &&
+          routers.length > 0 && (
+            <Button onClick={() => setCreateOpen(true)}>
+              <Plus /> {t("Novo roteador")}
+            </Button>
+          )
+        }
+      />
 
       {routers.length === 0 ? (
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <Signpost size={32} className="text-muted-foreground" aria-hidden />
-          <p className="max-w-md text-sm text-muted-foreground">
-            {t(
-              "Um roteador entende o que o cliente quer e entrega a conversa para o agente certo — um número de vendas fala com quem quer comprar, um de suporte com quem já é cliente, tudo no mesmo WhatsApp. Crie um para o seu número e escolha quais agentes ele aciona.",
-            )}
-          </p>
-          {canManagePerm && (
-            <Button onClick={() => setCreateOpen(true)}>
-              <Plus /> {t("Criar meu primeiro roteador")}
-            </Button>
-          )}
-        </Card>
+        <EmptyState
+          className={VAZIO_EM_PAINEL}
+          icon={Signpost}
+          headline={t("Nenhum roteador ainda")}
+          subcopy={t("Um roteador entende o que o cliente quer e entrega a conversa para o agente certo — um número de vendas fala com quem quer comprar, um de suporte com quem já é cliente, tudo no mesmo WhatsApp. Crie um para o seu número e escolha quais agentes ele aciona.")}
+          primary={canManagePerm ? { label: t("Criar meu primeiro roteador"), onClick: () => setCreateOpen(true) } : undefined}
+        />
       ) : (
         <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
           {routers.map((r) => (

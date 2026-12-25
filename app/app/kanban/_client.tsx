@@ -9,6 +9,7 @@ import { ImportarLeads } from "./_components/ImportarLeads";
 import { EmptyPipeline } from "@/components/empty";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/types";
@@ -60,7 +61,9 @@ export function FunisClient({
   funis: funisDoServidor,
   podeGerenciar,
   podeImportar,
+  header,
 }: {
+  header?: { title: string; description: string };
   funis: FunilDaLista[];
   /** Espelha o `requireRole("manager")` das rotas — ver o comentário da page. */
   podeGerenciar: boolean;
@@ -178,7 +181,8 @@ export function FunisClient({
 
   if (funis.length === 0) {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-4">
+      <div className="flex flex-1 flex-col gap-4">
+        {header ? <PageHeader {...header} /> : null}
         {formularioDeCriacao}
         {novo === null && (
           // ⚠️ O BOTÃO CRIA AQUI MESMO. O texto anterior mandava "Ir para
@@ -205,20 +209,25 @@ export function FunisClient({
 
   return (
     <div className="flex flex-col gap-4">
-      {(podeGerenciar || podeImportar) && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      <PageHeader
+        {...header}
+        action={
+          (podeGerenciar || podeImportar) && (
+            <>
           {/* A porta da importação fica AQUI, e não numa tela própria: é desta
               lista que se escolhe o funil, e a planilha precisa de um destino.
               Uma rota nova exigiria um item de menu para uma coisa que se faz
               uma vez por mês — ruído permanente para um gesto ocasional. */}
           {podeImportar ? <ImportarLeads funis={funis} /> : null}
           {podeGerenciar && novo === null ? (
-            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="w-full sm:w-auto">
+            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
               <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
             </Button>
           ) : null}
-        </div>
-      )}
+            </>
+          )
+        }
+      />
 
       {formularioDeCriacao}
 

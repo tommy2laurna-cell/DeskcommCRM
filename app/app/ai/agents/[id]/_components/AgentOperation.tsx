@@ -26,10 +26,10 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
       className="flex flex-wrap items-center gap-3 rounded-md border p-3"
       aria-label={t("Operação do agente")}
     >
-      <label className="text-sm">
+      <label className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
         {t("Operação do agente")}{" "}
         <select
-          className="ml-2 rounded-md border bg-background p-2"
+          className="max-w-full rounded-md border bg-background p-2"
           aria-label={t("Modo de operação")}
           value={agent.operation_mode ?? "automatic"}
           disabled={readOnly || busy}

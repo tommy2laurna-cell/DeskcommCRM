@@ -4,6 +4,8 @@ import * as Sentry from "@sentry/nextjs";
 import { useEffect, useState } from "react";
 
 import { copyToClipboard } from "@/lib/clipboard";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { normalizarIdioma, parseAcceptLanguage } from "@/lib/i18n/idiomas";
 
 export default function GlobalError({
   error,
@@ -15,6 +17,11 @@ export default function GlobalError({
   const [eventId, setEventId] = useState<string | undefined>(undefined);
   const [copied, setCopied] = useState(false);
 
+  const idioma = normalizarIdioma(
+    parseAcceptLanguage(typeof navigator !== "undefined" ? navigator.language : null),
+  );
+  const t = (texto: string) => traduzir(texto, idioma);
+
   useEffect(() => {
     const id = Sentry.captureException(error);
     setEventId(id);
@@ -23,14 +30,14 @@ export default function GlobalError({
   const displayId = eventId ?? error.digest ?? "—";
 
   return (
-    <html lang="pt-BR">
+    <html lang={idioma === "es" ? "es-AR" : "pt-BR"}>
       <body
         style={{
           margin: 0,
           fontFamily:
             "ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif",
-          background: "#fafaf9",
-          color: "#1c1917",
+          background: "#EEF0F4",
+          color: "#0E0E12",
           minHeight: "100vh",
           display: "flex",
           alignItems: "center",
@@ -38,31 +45,31 @@ export default function GlobalError({
           padding: "2rem",
         }}
       >
-        <div
+        <main
           style={{
             maxWidth: 480,
             width: "100%",
-            background: "white",
-            border: "1px solid #e7e5e4",
-            borderRadius: 12,
+            background: "#FFFFFF",
+            border: "1px solid #D8DCE5",
+            borderRadius: 13,
             padding: "2rem",
             textAlign: "center",
           }}
         >
           <h1 style={{ fontSize: "1.5rem", margin: "0 0 0.5rem", fontWeight: 600 }}>
-            Algo deu errado
+            {t("Algo deu errado")}
           </h1>
-          <p style={{ color: "#57534e", margin: "0 0 1.5rem" }}>
-            Tente novamente em instantes. Se persistir, contate o suporte com o ID abaixo.
+          <p style={{ color: "#5C5C69", margin: "0 0 1.5rem", fontSize: "0.875rem" }}>
+            {t("Tente novamente em instantes. Se persistir, contate o suporte com o ID abaixo.")}
           </p>
           <div
             style={{
               fontFamily: "ui-monospace, monospace",
               fontSize: "0.75rem",
-              background: "#f5f5f4",
-              padding: "0.5rem",
-              borderRadius: 6,
-              marginBottom: "1rem",
+              background: "#F4F5F8",
+              padding: "0.5rem 0.75rem",
+              borderRadius: 12,
+              marginBottom: "1.25rem",
               wordBreak: "break-all",
             }}
           >
@@ -81,30 +88,33 @@ export default function GlobalError({
               }}
               style={{
                 padding: "0.5rem 1rem",
-                border: "1px solid #d6d3d1",
-                background: "white",
-                borderRadius: 6,
+                border: "1px solid #D8DCE5",
+                background: "#FFFFFF",
+                color: "#0E0E12",
+                borderRadius: 12,
                 cursor: "pointer",
+                fontWeight: 500,
               }}
             >
-              {copied ? "Copiado!" : "Copiar ID"}
+              {copied ? t("Copiado!") : t("Copiar ID")}
             </button>
             <button
               type="button"
               onClick={() => reset()}
               style={{
                 padding: "0.5rem 1rem",
-                border: "1px solid #1c1917",
-                background: "#1c1917",
-                color: "white",
-                borderRadius: 6,
+                border: "1px solid #0E0E12",
+                background: "#0E0E12",
+                color: "#FFFFFF",
+                borderRadius: 12,
                 cursor: "pointer",
+                fontWeight: 500,
               }}
             >
-              Tentar de novo
+              {t("Tentar de novo")}
             </button>
           </div>
-        </div>
+        </main>
       </body>
     </html>
   );

@@ -6,6 +6,9 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { BookOpen } from "@/lib/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { useRealtimeChannel } from "@/hooks/realtime/useRealtimeChannel";
 import {
   chaveQueryKey,
@@ -33,9 +36,10 @@ interface Props {
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
+  header?: { title: string; description: string };
 }
 
-export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
+export function AcervoClient({ initialSources, initialChave, agentes, header }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -70,19 +74,23 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
 
   return (
     <div className="space-y-5">
+      <PageHeader
+        {...header}
+        action={
+          <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
+            <Plus className="mr-2 h-4 w-4" aria-hidden />
+            {t("Adicionar material")}
+          </Button>
+        }
+      />
+
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
 
-      <div className="flex items-center justify-between gap-3">
-        <p className="text-sm text-text-muted">
-          {lista.length === 0
-            ? t("Nenhum material ainda.")
-            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
-        </p>
-        <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
-          <Plus className="mr-2 h-4 w-4" aria-hidden />
-          {t("Adicionar material")}
-        </Button>
-      </div>
+      <p className="text-sm text-text-muted">
+        {lista.length === 0
+          ? t("Nenhum material ainda.")
+          : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
+      </p>
 
       <NovoMaterialDialog
         aberto={novoAberto}
@@ -92,16 +100,13 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
       />
 
       {lista.length === 0 ? (
-        <div
-          className="rounded-lg border border-dashed border-border p-8 text-center"
-          data-testid="acervo-vazio"
-        >
-          <p className="text-sm font-medium">{t("O agente ainda não conhece o seu negócio")}</p>
-          <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
-            {t(
-              "Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.",
-            )}
-          </p>
+        <div data-testid="acervo-vazio">
+          <EmptyState
+            className={VAZIO_EM_PAINEL}
+            icon={BookOpen}
+            headline={t("O agente ainda não conhece o seu negócio")}
+            subcopy={t("Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.")}
+          />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">

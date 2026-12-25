@@ -17,15 +17,7 @@ export default async function ApiTokensPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">API Tokens</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir("Tokens server-to-server. Plaintext exibido", idioma)}{" "}
-          <strong>{traduzir("uma única vez", idioma)}</strong>{" "}
-          {traduzir("na criação.", idioma)}
-        </p>
-      </header>
-      <ApiTokensClient />
+      <ApiTokensClient header={{ title: traduzir("Tokens de API", idioma), description: traduzir("Chaves para outro sistema conversar com o seu CRM. Cada token aparece uma única vez, na criação.", idioma) }} />
     </div>
   );
 }

@@ -9,7 +9,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useProposals,
   useDecidirProposta,
@@ -18,6 +18,8 @@ import {
 } from "@/hooks/leads/useProposals";
 import { Check, X } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
+import { Lightbulb } from "@/lib/ui/icons";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
 
 function quando(iso: string, locale: Locale): string {
   const d = new Date(iso);
@@ -32,16 +34,15 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
   const decidir = useDecidirProposta();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")}>
-        <TabsList>
-          <TabsTrigger value="pending">
-            {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
-          </TabsTrigger>
-          <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+    <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")} className="flex min-h-0 flex-1 flex-col gap-4">
+      <TabsList>
+        <TabsTrigger value="pending">
+          {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
+        </TabsTrigger>
+        <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
+      </TabsList>
 
+      <TabsContent value={tab} className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-20 w-full" />
@@ -57,7 +58,8 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
       ) : (
         <Historico itens={data?.history ?? []} />
       )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 
@@ -173,10 +175,5 @@ function Historico({ itens }: { itens: DecisaoPassada[] }) {
 }
 
 function Vazio({ titulo, detalhe }: { titulo: string; detalhe: string }) {
-  return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center">
-      <p className="text-sm font-medium">{titulo}</p>
-      <p className="max-w-md text-xs text-muted-foreground">{detalhe}</p>
-    </div>
-  );
+  return <EmptyState className={VAZIO_EM_PAINEL} icon={Lightbulb} headline={titulo} subcopy={detalhe} />;
 }

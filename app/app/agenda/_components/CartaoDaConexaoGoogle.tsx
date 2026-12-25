@@ -72,16 +72,7 @@ export function CartaoDaConexaoGoogle({
         ) : (
           <p className="mt-1 text-xs leading-4 text-text-muted">
             {t("Esta instalação não tem as credenciais do Google cadastradas — não é nada que você tenha feito. Quem instalou o sistema precisa configurar")}
-            {falta.length > 0 ? (
-              <>
-                {" "}
-                <span data-testid="o-que-falta" className="font-mono text-[11px]">
-                  {falta.join(` ${t("e")} `)}
-                </span>
-              </>
-            ) : (
-              ` ${t("as credenciais")}`
-            )}
+            {` ${t("as credenciais")}`}.
           </p>
         )}
         {linkDeConfiguracao ? (
@@ -93,27 +84,37 @@ export function CartaoDaConexaoGoogle({
             {t("Cadastrar as credenciais do Google")}
           </a>
         ) : null}
-        {enderecoDeRetorno ? (
-          <p className="mt-2 text-xs leading-4 text-text-muted">
-            {/* ⚠️ ESTE BLOCO EXISTE PORQUE A AUSÊNCIA DELE JÁ CUSTOU UMA SESSÃO.
-                O Google compara o endereço de retorno BYTE A BYTE, e recusa com
-                `redirect_uri_mismatch` — um erro que aponta para o Google e não
-                para a divergência. Quem cria a credencial no console registra o
-                endereço do app (`http://.../`) e não o da ROTA, porque nada no
-                produto dizia qual é. Agora diz, e dá para copiar. */}
-            {t("E, no console do Google, registrar este endereço de retorno —")}{" "}
-            <span className="font-medium">{t("exatamente assim")}</span>:{" "}
-            <code
-              data-testid="endereco-de-retorno"
-              className="select-all break-all font-mono text-[11px] text-text"
-            >
-              {enderecoDeRetorno}
-            </code>
-          </p>
-        ) : null}
         <p className="mt-2 text-xs leading-4 text-text-muted">
           {t("Até lá a agenda funciona normalmente, só não troca compromissos com o Google.")}
         </p>
+        {enderecoDeRetorno || (!linkDeConfiguracao && falta.length > 0) ? (
+          <details className="mt-2 text-xs text-text-muted">
+            <summary className="cursor-pointer font-medium">{t("Detalhes para quem instala")}</summary>
+            {!linkDeConfiguracao && falta.length > 0 ? (
+              <p data-testid="o-que-falta" className="mt-2 break-all font-mono text-[11px]">
+                {falta.join(` ${t("e")} `)}
+              </p>
+            ) : null}
+            {enderecoDeRetorno ? (
+              <p className="mt-2 text-xs leading-4 text-text-muted">
+                {/* ⚠️ ESTE BLOCO EXISTE PORQUE A AUSÊNCIA DELE JÁ CUSTOU UMA SESSÃO.
+                    O Google compara o endereço de retorno BYTE A BYTE, e recusa com
+                    `redirect_uri_mismatch` — um erro que aponta para o Google e não
+                    para a divergência. Quem cria a credencial no console registra o
+                    endereço do app (`http://.../`) e não o da ROTA, porque nada no
+                    produto dizia qual é. Agora diz, e dá para copiar. */}
+                {t("E, no console do Google, registrar este endereço de retorno —")}{" "}
+                <span className="font-medium">{t("exatamente assim")}</span>:{" "}
+                <code
+                  data-testid="endereco-de-retorno"
+                  className="select-all break-all font-mono text-[11px] text-text"
+                >
+                  {enderecoDeRetorno}
+                </code>
+              </p>
+            ) : null}
+          </details>
+        ) : null}
       </div>
     );
   }

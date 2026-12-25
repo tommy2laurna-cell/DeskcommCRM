@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import Link from "next/link";
 import { useState } from "react";
 
@@ -109,7 +110,7 @@ export function ActivityReportClient() {
     return (
       <div className="flex flex-col gap-6">
         {seletor}
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <Carregando texto={t("Carregando…")} />
       </div>
     );
   }

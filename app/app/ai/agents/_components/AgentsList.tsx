@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { PageHeader } from "@/components/ui/page-header";
 import { Robot, Plus } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useAgentsList } from "@/hooks/ai/useAgents";
@@ -15,9 +17,10 @@ import { deriveAgentStatus } from "./AgentStatusBadge";
 interface Props {
   initialData: AgentRow[];
   canWrite: boolean;
+  header?: { title: string; description: string };
 }
 
-export function AgentsList({ initialData, canWrite }: Props) {
+export function AgentsList({ initialData, canWrite, header }: Props) {
   const t = useT();
   const { data, isLoading } = useAgentsList({ initialData });
   const [status, setStatus] = useState<StatusFilter>("all");
@@ -37,29 +40,32 @@ export function AgentsList({ initialData, canWrite }: Props) {
     });
   }, [agents, status, query, showArchived]);
 
+  const novoAgente = canWrite ? (
+    <Link href="/app/ai/agents/new">
+      <Button>
+        <Plus size={14} aria-hidden className="mr-2" /> {t("Novo agente")}
+      </Button>
+    </Link>
+  ) : null;
+
   if (!isLoading && agents.length === 0) {
     return (
-      <Card className="flex flex-col items-center gap-3 p-10 text-center">
-        <Robot size={36} aria-hidden className="text-muted-foreground" />
-        <h2 className="font-medium">{t("Nenhum agent configurado")}</h2>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          {t(
-            "Crie um agent para responder a conversas no WhatsApp com IA. Você configura prompt, tools, gatilhos e janela de contexto.",
-          )}
-        </p>
-        {canWrite && (
-          <Link href="/app/ai/agents/new">
-            <Button className="mt-1">
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Novo agente")}
-            </Button>
-          </Link>
-        )}
-      </Card>
+      <div className="flex flex-col gap-6">
+      {header ? <PageHeader {...header} /> : null}
+      <EmptyState
+        className={VAZIO_EM_PAINEL}
+        icon={Robot}
+        headline={t("Nenhum agent configurado")}
+        subcopy={t("Crie um agent para responder a conversas no WhatsApp com IA. Você configura prompt, tools, gatilhos e janela de contexto.")}
+        primary={canWrite ? { label: t("Novo agente"), href: "/app/ai/agents/new" } : undefined}
+      />
+      </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-4">
+      {header ? <PageHeader {...header} action={novoAgente} /> : null}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <AgentsListFilters
           status={status}
@@ -69,13 +75,7 @@ export function AgentsList({ initialData, canWrite }: Props) {
           showArchived={showArchived}
           onShowArchivedChange={setShowArchived}
         />
-        {canWrite && (
-          <Link href="/app/ai/agents/new">
-            <Button>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Novo agente")}
-            </Button>
-          </Link>
-        )}
+        {header ? null : novoAgente}
       </div>
 
       {filtered.length === 0 ? (

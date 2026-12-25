@@ -123,12 +123,12 @@ export async function triggerSlaAlarm(
       const appUrl = env.NEXT_PUBLIC_APP_URL;
       const requestUrl = `${appUrl}/app/lgpd/requests/${request.id}`;
 
-      const subject = `[LGPD] Solicitação ${shortId} próxima do vencimento`;
+      const subject = `[Ley 25.326] Solicitud #${shortId} próxima a vencer`;
 
       const thresholdLabel = ROTULO_DO_PRAZO[request.request_type];
 
-      const dueFmt = new Date(request.due_at).toLocaleString("pt-BR", {
-        timeZone: "America/Sao_Paulo",
+      const dueFmt = new Date(request.due_at).toLocaleString("es-AR", {
+        timeZone: "America/Argentina/Buenos_Aires",
         day: "2-digit",
         month: "2-digit",
         year: "numeric",
@@ -139,35 +139,37 @@ export async function triggerSlaAlarm(
       // verde deixa de comunicar urgência — a cor aqui é a informação.
       const overdueNote =
         daysOverdue > 0
-          ? `<p style="color:#dc2626;font-weight:600;">⚠ Esta solicitação está ${daysOverdue} dia(s) em atraso.</p>`
-          : `<p>O prazo vence em <strong>${dueFmt}</strong>.</p>`;
+          ? `<p style="color:#dc2626;font-weight:600;">Esta solicitud lleva ${daysOverdue} día(s) de atraso.</p>`
+          : `<p>El plazo vence el <strong>${dueFmt}</strong>.</p>`;
 
       const html = `<!doctype html>
-<html lang="pt-BR">
-<body style="font-family:-apple-system,Helvetica,Arial,sans-serif;color:${NEUTROS_DE_SAIDA.texto};line-height:1.5;max-width:560px;margin:0 auto;padding:24px;">
-  <h2 style="margin:0 0 12px;font-size:18px;">[LGPD] Alerta de SLA — Solicitação #${shortId}</h2>
-  <p>Olá,</p>
-  <p>A solicitação LGPD <strong>#${shortId}</strong> de <strong>${orgName}</strong> atingiu o limiar <strong>${thresholdLabel}</strong>.</p>
-  ${overdueNote}
-  <p>Status atual: <code>${request.request_type}</code> / <code>${request.status}</code></p>
-  <p style="margin:24px 0;">
-    <a href="${requestUrl}" style="background:${marca.accent};color:${marca.accentFg};padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;">Ver solicitação no painel</a>
-  </p>
-  <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Base legal: LGPD Lei nº 13.709/2018, Art. 18. SLA obrigatório conforme regulamentação vigente.</p>
+<html lang="es-AR">
+<body style="margin:0;padding:0;background:${NEUTROS_DE_SAIDA.fundo};font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:${NEUTROS_DE_SAIDA.texto};line-height:1.5;">
+  <div style="max-width:560px;margin:0 auto;padding:32px 24px;">
+    <h2 style="margin:0 0 12px;font-size:18px;color:${NEUTROS_DE_SAIDA.texto};">Alerta de plazo — Solicitud #${shortId}</h2>
+    <p>Hola,</p>
+    <p>La solicitud de datos <strong>#${shortId}</strong> de <strong>${orgName}</strong> alcanzó el aviso de <strong>${thresholdLabel}</strong>.</p>
+    ${overdueNote}
+    <p>Estado actual: <code>${request.request_type}</code> / <code>${request.status}</code></p>
+    <p style="margin:24px 0;">
+      <a href="${requestUrl}" style="background:${marca.accent};color:${marca.accentFg};padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block;font-weight:600;">Ver solicitud en el panel</a>
+    </p>
+    <p style="font-size:12px;color:${NEUTROS_DE_SAIDA.suave};">Base legal: Ley 25.326 de Protección de Datos Personales. Plazo obligatorio según la normativa vigente.</p>
+  </div>
 </body>
 </html>`;
 
       // Texto puro não escapa: `&amp;` no corpo de um alarme é ruído.
-      const text = `[LGPD] Alerta de SLA — Solicitação #${shortId}
+      const text = `Alerta de plazo — Solicitud #${shortId}
 
-A solicitação LGPD #${shortId} de ${organizationName || marca.nome} atingiu o limiar ${thresholdLabel}.
-${daysOverdue > 0 ? `Esta solicitação está ${daysOverdue} dia(s) em atraso.` : `Prazo: ${dueFmt}.`}
+La solicitud de datos #${shortId} de ${organizationName || marca.nome} alcanzó el aviso de ${thresholdLabel}.
+${daysOverdue > 0 ? `Esta solicitud lleva ${daysOverdue} día(s) de atraso.` : `Plazo: ${dueFmt}.`}
 
-Status: ${request.request_type} / ${request.status}
+Estado: ${request.request_type} / ${request.status}
 
-Acesse: ${requestUrl}
+Ver en el panel: ${requestUrl}
 
-Base legal: LGPD Lei nº 13.709/2018, Art. 18.`;
+Base legal: Ley 25.326 de Protección de Datos Personales.`;
 
       const result = await sendEmail({
         to: recipientEmail,

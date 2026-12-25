@@ -1,8 +1,10 @@
 import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
+import { Card } from "@/components/ui/card";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
+import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 
 /**
  * A casca das telas de acesso — login, cadastro, recuperação, MFA.
@@ -41,17 +43,20 @@ export default async function PublicLayout({ children }: { children: React.React
   // A maioria destas telas roda ANTES do login (não há usuário nenhum), mas
   // duas — `/login/mfa` e, em parte, `/login/recovery` — rodam com uma sessão
   // parcial já criada (primeiro fator verificado, segundo pendente). Onde há
-  // sessão, o idioma salvo no perfil vale; sem ela, `IdiomaProvider` já cai no
-  // padrão pt-BR sozinho (ver o cabeçalho do provider) — nunca lança.
+  // sessão, o idioma salvo no perfil vale; sem ela, vale o do navegador.
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const locale = (user?.user_metadata?.locale as string | undefined) ?? null;
+  // Mesma resolução das páginas (perfil → Accept-Language → padrão): sem isso o
+  // título saía em espanhol e o formulário, em português.
+  const locale = await idiomaDoVisitante(
+    (user?.user_metadata?.locale as string | undefined) ?? null,
+  );
 
   return (
     <IdiomaProvider locale={locale}>
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <main className="flex min-h-screen items-center justify-center p-6">
         <div className="w-full max-w-sm space-y-6">
           {marca.logoUrl ? (
             <div className="flex justify-center">
@@ -91,9 +96,9 @@ export default async function PublicLayout({ children }: { children: React.React
               <LogotipoDoProduto nome={marca.nome} className="h-12 w-auto" />
             </div>
           ) : null}
-          {children}
+          <Card className="p-6 sm:p-8">{children}</Card>
         </div>
-      </div>
+      </main>
     </IdiomaProvider>
   );
 }

@@ -522,7 +522,7 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
             <Composer
               ref={composerRef}
               conversationId={selectedConversation.id}
-              blockedReason={supportReadonly ? "Acompanhamento somente leitura" : blockedReason}
+              blockedReason={supportReadonly ? t("Acompanhamento somente leitura") : blockedReason}
               janelaFechada={motivoDaJanela ?? motivoDaRede}
               redeSocial={social}
               disabled={selectedConversation.status === "closed"}

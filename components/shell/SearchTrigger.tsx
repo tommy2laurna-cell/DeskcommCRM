@@ -21,11 +21,10 @@ export function SearchTrigger() {
         size="sm"
         className="h-11 w-11 shrink-0 justify-center gap-2 border border-border bg-transparent px-0 text-muted-foreground md:h-9 md:w-full md:max-w-xs md:justify-start md:px-3"
         onClick={() => setOpen(true)}
-        aria-label={t("Buscar...")}
       >
         <MagnifyingGlass size={14} aria-hidden />
-        <span className="hidden md:inline">{t("Buscar...")}</span>
-        <kbd className="ml-2 hidden md:inline rounded-md border bg-muted px-1.5 py-0.5 text-[10px]">⌘K</kbd>
+        <span className="sr-only md:not-sr-only">{t("Buscar...")}</span>
+        <kbd aria-hidden="true" className="ml-2 hidden md:inline rounded-md border bg-muted px-1.5 py-0.5 text-[10px]">⌘K</kbd>
       </Button>
       <CommandPalette open={open} onOpenChange={setOpen} />
     </>

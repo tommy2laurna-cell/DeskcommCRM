@@ -112,7 +112,7 @@ function TarjetaDeReceta({
         />
       </div>
 
-      <Button variant="ghost" size="sm" className="mt-2 px-0" onClick={() => setAbierta((v) => !v)}>
+      <Button variant="outline" size="sm" className="mt-3" onClick={() => setAbierta((v) => !v)}>
         {abierta ? t("Ocultar texto e modelo") : t("Editar texto e modelo")}
       </Button>
 

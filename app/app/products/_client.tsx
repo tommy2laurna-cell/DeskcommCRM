@@ -7,6 +7,9 @@ import { toast } from "sonner";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { Button } from "@/components/ui/button";
+import { EmptyState, VAZIO_EM_PAINEL } from "@/components/empty/EmptyState";
+import { ListChecks } from "@/lib/ui/icons";
+import { PageHeader } from "@/components/ui/page-header";
 import { apiClient } from "@/lib/api/client";
 import { formatCents } from "@/lib/money";
 import { precoParaCentavos, type Produto } from "@/lib/schemas/produtos";
@@ -154,11 +157,30 @@ export function ProdutosClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="tela-produtos">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold">{textos.titulo}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">{textos.subtitulo}</p>
-      </header>
+    <div className="w-full max-w-5xl p-6" data-testid="tela-produtos">
+      <div className="mb-6">
+        <PageHeader
+          title={textos.titulo}
+          description={textos.subtitulo}
+          action={
+            podeEditar ? (
+              <>
+                <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
+                  {t(criando ? "Cancelar" : "Novo produto")}
+                </Button>
+                <Button
+                  variant="outline"
+                  disabled={importando}
+                  onClick={() => arquivoRef.current?.click()}
+                  data-testid="importar-planilha"
+                >
+                  {t(importando ? "Importando…" : "Importar planilha")}
+                </Button>
+              </>
+            ) : null
+          }
+        />
+      </div>
 
       <div className="mb-4 flex items-center gap-3">
         <input
@@ -169,10 +191,6 @@ export function ProdutosClient({
           data-testid="busca-produto"
         />
         {podeEditar ? (
-          <>
-            <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
-              {t(criando ? "Cancelar" : "Novo produto")}
-            </Button>
             <input
               ref={arquivoRef}
               type="file"
@@ -184,15 +202,6 @@ export function ProdutosClient({
                 if (f) void importar(f);
               }}
             />
-            <Button
-              variant="outline"
-              disabled={importando}
-              onClick={() => arquivoRef.current?.click()}
-              data-testid="importar-planilha"
-            >
-              {t(importando ? "Importando…" : "Importar planilha")}
-            </Button>
-          </>
         ) : null}
       </div>
 
@@ -340,15 +349,14 @@ export function ProdutosClient({
       ) : null}
 
       {filtrados.length === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center" data-testid="produtos-vazio">
-          <p className="font-medium">{textos.vazio}</p>
-          <p className="mt-1 text-sm text-muted-foreground">{textos.vazioDica}</p>
+        <div data-testid="produtos-vazio">
+          <EmptyState className={VAZIO_EM_PAINEL} icon={ListChecks} headline={textos.vazio} subcopy={textos.vazioDica} />
         </div>
       ) : (
         <ul className="divide-y rounded-lg border" data-testid="lista-produtos">
           {filtrados.map((p) => (
-            <li key={p.id} className="flex items-center gap-4 p-3" data-testid={`produto-${p.codigo}`}>
-              <div className="min-w-0 flex-1">
+            <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 p-3" data-testid={`produto-${p.codigo}`}>
+              <div className="min-w-0 flex-1 basis-full sm:basis-0">
                 <p className={`truncate font-medium ${p.ativo ? "" : "text-muted-foreground line-through"}`}>
                   {p.nome}
                 </p>

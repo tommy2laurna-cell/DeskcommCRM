@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
+import { cn } from "@/lib/utils";
 
 export interface EmptyStateAction {
   label: string;
@@ -17,7 +18,11 @@ export interface EmptyStateProps {
   subcopy?: string;
   primary?: EmptyStateAction;
   secondary?: EmptyStateAction;
+  className?: string;
 }
+
+/** O painel padrão do vazio, para telas em que ele é o único conteúdo. */
+export const VAZIO_EM_PAINEL = "rounded-lg border border-border bg-surface";
 
 function ActionButton({
   action,
@@ -46,6 +51,7 @@ export function EmptyState({
   subcopy,
   primary,
   secondary,
+  className,
 }: EmptyStateProps) {
   // A tradução mora AQUI, no ponto de render, e não em `variants.tsx`: as
   // variantes são chamadas de função com texto literal, e envolvê-las uma a uma
@@ -54,7 +60,7 @@ export function EmptyState({
   // não têm entrada, então nenhuma variante piora.
   const t = useT();
   return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
+    <div className={cn("flex flex-col items-center justify-center px-6 py-12 text-center", className)}>
       <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-muted text-muted-foreground">
         <Icon size={24} weight="duotone" />
       </div>

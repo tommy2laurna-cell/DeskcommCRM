@@ -18,16 +18,7 @@ export default async function CaptarPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Captar", user.idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Formulários, pesquisas e códigos QR para trazer contatos de fora do WhatsApp, com a origem de cada um à vista.",
-            user.idioma,
-          )}
-        </p>
-      </header>
-      <CaptarClient />
+      <CaptarClient header={{ title: traduzir("Captar", user.idioma), description: traduzir("Formulários, pesquisas e códigos QR para trazer contatos de fora do WhatsApp, com a origem de cada um à vista.", user.idioma) }} />
     </div>
   );
 }

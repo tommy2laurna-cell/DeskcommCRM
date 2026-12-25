@@ -2,7 +2,7 @@
 
 import { useT } from "@/hooks/i18n/useT";
 import { useMemo, useState } from "react";
-import { FUSOS_OFERECIDOS } from "@/lib/tempo/fusos";
+import { FUSOS_OFERECIDOS, fusoForaDaLista } from "@/lib/tempo/fusos";
 
 import {
   useAttendants,
@@ -144,10 +144,11 @@ function ScheduleDialog({
   const initial = attendant.availability?.schedule;
   const [timezone, setTimezone] = useState(initial?.timezone || "America/Sao_Paulo");
   const [windows, setWindows] = useState<ScheduleWindow[]>(initial?.windows ?? []);
+  const fusoSalvoFora = fusoForaDaLista(initial?.timezone);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("Horário de")} {attendant.name}</DialogTitle>
           <DialogDescription>
@@ -170,9 +171,10 @@ function ScheduleDialog({
               onChange={(e) => setTimezone(e.target.value)}
               className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
             >
+              {fusoSalvoFora ? <option value={fusoSalvoFora}>{fusoSalvoFora}</option> : null}
               {FUSOS_OFERECIDOS.map((f) => (
                 <option key={f.codigo} value={f.codigo}>
-                  {f.rotulo} — {f.codigo}
+                  {t(f.rotulo)} — {f.codigo}
                 </option>
               ))}
             </select>
@@ -194,13 +196,13 @@ function ScheduleDialog({
                     )
                   }
                 >
-                  <SelectTrigger className="w-[90px]" aria-label="Dia da semana">
+                  <SelectTrigger className="w-[90px]" aria-label={t("Dia da semana")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
                     {DOW_LABELS.map((d, idx) => (
                       <SelectItem key={idx} value={String(idx)}>
-                        {d}
+                        {t(d)}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -219,7 +221,7 @@ function ScheduleDialog({
                 <Input
                   type="time"
                   value={w.end}
-                  aria-label="Fim"
+                  aria-label={t("Fim")}
                   onChange={(e) =>
                     setWindows((ws) =>
                       ws.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)),
@@ -229,7 +231,7 @@ function ScheduleDialog({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Remover janela"
+                  aria-label={t("Remover janela")}
                   onClick={() => setWindows((ws) => ws.filter((_, j) => j !== i))}
                 >
                   <Trash size={18} />
@@ -243,17 +245,17 @@ function ScheduleDialog({
                 setWindows((ws) => [...ws, { dow: 1, start: "08:00", end: "18:00" }])
               }
             >
-              <Plus size={16} className="mr-1" /> Adicionar janela
+              <Plus size={16} className="mr-1" /> {t("Adicionar janela")}
             </Button>
           </div>
         </div>
 
         <DialogFooter>
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            Cancelar
+            {t("Cancelar")}
           </Button>
           <Button disabled={isPending} onClick={() => onSave(windows, timezone)}>
-            Salvar
+            {t("Salvar")}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -311,25 +313,21 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
       <CardContent className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-1.5">
-            <Label>Modo</Label>
+            <Label>{t("Modo")}</Label>
             <Select
               value={current.mode}
               disabled={!canManage}
               onValueChange={(v) => set({ mode: v as RoutingConfig["mode"] })}
             >
-              <SelectTrigger aria-label="Modo de roteamento">
+              <SelectTrigger aria-label={t("Modo de roteamento")}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 {ROUTING_MODES.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {MODE_LABELS[m]}
+                    {t(MODE_LABELS[m])}
                   </SelectItem>
                 ))}
-                {/* 'load' (balanceamento por carga) é pós-MVP: a API rejeita — desabilitado. */}
-                <SelectItem value="load" disabled>
-                  Balanceamento por carga (em breve)
-                </SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -346,7 +344,7 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="backoff">Backoff (s)</Label>
+            <Label htmlFor="backoff">{t("Espera entre tentativas (s)")}</Label>
             <Input
               id="backoff"
               type="number"
@@ -365,7 +363,7 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
               onClick={() => update.mutate(current, { onSuccess: () => setDraft(null) })}
               className="w-full sm:w-auto"
             >
-              Salvar
+              {t("Salvar")}
             </Button>
           </div>
         ) : null}
@@ -428,7 +426,7 @@ export function AttendantsClient({ canManage }: Props) {
             ))}
           </div>
         ) : isError ? (
-          <p className="p-4 text-sm text-destructive">Erro ao carregar atendentes.</p>
+          <p className="p-4 text-sm text-destructive">{t("Erro ao carregar atendentes.")}</p>
         ) : attendants.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             {t("Nenhum atendente na organização. Convide membros com papel de atendente ou superior.")}
@@ -438,7 +436,7 @@ export function AttendantsClient({ canManage }: Props) {
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Atendente")}</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("Carga")}</TableHead>
                 <TableHead>{t("Capacidade")}</TableHead>
                 <TableHead>{t("Horário")}</TableHead>
@@ -474,7 +472,7 @@ export function AttendantsClient({ canManage }: Props) {
                           max={1000}
                           defaultValue={capacity}
                           className="h-8 w-20"
-                          aria-label={`Capacidade de ${a.name}`}
+                          aria-label={`${t("Capacidade de")} ${a.name}`}
                           onBlur={(e) => {
                             const next = Number(e.target.value);
                             if (Number.isInteger(next) && next >= 1 && next !== capacity) {
@@ -494,7 +492,7 @@ export function AttendantsClient({ canManage }: Props) {
                             variant="ghost"
                             size="icon"
                             className="h-7 w-7"
-                            aria-label={`Editar horário de ${a.name}`}
+                            aria-label={`${t("Editar horário de")} ${a.name}`}
                             onClick={() => setScheduleFor(a)}
                           >
                             <Clock size={16} />
@@ -506,7 +504,7 @@ export function AttendantsClient({ canManage }: Props) {
                       <TableCell>
                         <Switch
                           checked={!!a.availability?.is_available}
-                          aria-label={`Disponibilidade de ${a.name}`}
+                          aria-label={`${t("Disponibilidade de")} ${a.name}`}
                           onCheckedChange={(v) =>
                             patch.mutate({ userId: a.userId, patch: { is_available: v } })
                           }

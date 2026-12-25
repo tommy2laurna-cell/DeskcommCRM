@@ -1,5 +1,6 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,6 +14,7 @@ import {
 import { copyToClipboard } from "@/lib/clipboard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -59,7 +61,7 @@ const SCOPES: { id: string; label: string }[] = [
   { id: "audit:read", label: "Ler o log de auditoria" },
 ];
 
-export function ApiTokensClient() {
+export function ApiTokensClient({ header }: { header?: { title: string; description: React.ReactNode } } = {}) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const { data, isLoading } = useApiTokens();
@@ -102,14 +104,13 @@ export function ApiTokensClient() {
 
   return (
     <>
-      <div className="flex sm:justify-end">
-        <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-          {t("Criar token")}
-        </Button>
-      </div>
+      <PageHeader
+        {...header}
+        action={<Button onClick={() => setCreateOpen(true)}>{t("Criar token")}</Button>}
+      />
 
       {isLoading ? (
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <Carregando texto={t("Carregando…")} />
       ) : tokens.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Nenhum token criado ainda.")}</p>
       ) : (
@@ -120,7 +121,7 @@ export function ApiTokensClient() {
                 <TableHead>{t("Nome")}</TableHead>
                 <TableHead>{t("Prefixo")}</TableHead>
                 <TableHead>{t("Escopos")}</TableHead>
-                <TableHead>Status</TableHead>
+                <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("Expira")}</TableHead>
                 <TableHead className="w-[120px]" />
               </TableRow>
@@ -178,7 +179,7 @@ export function ApiTokensClient() {
           <DialogHeader>
             <DialogTitle>{t("Criar novo token")}</DialogTitle>
             <DialogDescription>
-              {t("O plaintext será mostrado apenas uma vez.")}
+              {t("O token aparece uma única vez. Copie antes de fechar.")}
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={onCreate} className="space-y-4">

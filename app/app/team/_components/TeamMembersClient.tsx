@@ -1,11 +1,13 @@
 "use client";
 
+import { Carregando } from "@/components/ui/carregando";
 import { MemberInterfaceDialog } from "@/components/team/MemberInterfaceDialog";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState } from "react";
 import { toast } from "sonner";
 
 import { useT } from "@/hooks/i18n/useT";
+import { ROTULO_DE_PAPEL } from "@/lib/auth/rotulo-de-papel";
 import { useTeamMembers, type TeamMember } from "@/hooks/team/useTeamMembers";
 import { useChangeRole } from "@/hooks/team/useChangeRole";
 import { useReactivateMember } from "@/hooks/team/useReactivateMember";
@@ -61,7 +63,7 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
   const [revokeDialog, setRevokeDialog] = useState<TeamMember | null>(null);
 
   if (isLoading) {
-    return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
+    return <Carregando texto={t("Carregando…")} />;
   }
   if (isError) {
     return <p className="text-sm text-destructive">{t("Erro ao carregar membros.")}</p>;
@@ -78,7 +80,7 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
           <TableHeader>
             <TableRow>
               <TableHead>{t("Membro")}</TableHead>
-              <TableHead>Role</TableHead>
+              <TableHead>{t("Função")}</TableHead>
               <TableHead>{t("Interface")}</TableHead>
               <TableHead>{t("Status")}</TableHead>
               <TableHead>{t("Última atividade")}</TableHead>
@@ -111,38 +113,35 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
                       <SelectContent>
                         {ROLES.map((r) => (
                           <SelectItem key={r} value={r}>
-                            {r}
+                            {t(ROTULO_DE_PAPEL[r])}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
                   ) : (
-                    <Badge variant="secondary">{m.role}</Badge>
+                    <Badge variant="secondary">{t(ROTULO_DE_PAPEL[m.role as Role] ?? m.role)}</Badge>
                   )}
                 </TableCell>
                 <TableCell>
-                  {canManage ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={`${t("Interface de")} ${m.full_name ?? m.email ?? m.user_id}`}
-                      onClick={() => setInterfaceMember(m)}
-                    >
-                      {m.interface_settings?.destinos
-                        ? t("Personalizada")
-                        : m.interface_settings?.preset === "simplificada"
-                          ? t("Simplificada")
-                          : t("Completa")}
-                    </Button>
-                  ) : (
-                    <span>
-                      {m.interface_settings?.destinos
-                        ? t("Personalizada")
-                        : m.interface_settings?.preset === "simplificada"
-                          ? t("Simplificada")
-                          : t("Completa")}
-                    </span>
-                  )}
+                  {(() => {
+                    const rotuloInterface = m.interface_settings?.destinos
+                      ? t("Personalizada")
+                      : m.interface_settings?.preset === "simplificada"
+                        ? t("Simplificada")
+                        : t("Completa");
+                    return canManage ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`${rotuloInterface} — ${t("Interface de")} ${m.full_name ?? m.email ?? m.user_id}`}
+                        onClick={() => setInterfaceMember(m)}
+                      >
+                        {rotuloInterface}
+                      </Button>
+                    ) : (
+                      <span>{rotuloInterface}</span>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell>
                   {/*

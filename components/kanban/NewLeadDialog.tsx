@@ -175,7 +175,8 @@ export function NewLeadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      {/* Formulário alto: rola por dentro em vez de cortar o título numa tela de 900px. */}
+      <DialogContent className="max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("Novo Lead")}</DialogTitle>
           <DialogDescription>
@@ -219,7 +220,7 @@ export function NewLeadDialog({
               value={stageId}
               onValueChange={(v) => form.setValue("stage_id", v)}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("Etapa")}>
                 <SelectValue placeholder={t("Selecione a etapa")} />
               </SelectTrigger>
               <SelectContent>

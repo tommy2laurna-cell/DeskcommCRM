@@ -48,6 +48,19 @@ export const FUSOS_OFERECIDOS: { codigo: string; rotulo: string }[] = [
 ];
 
 /**
+ * As opções de um seletor: a lista oferecida e, se o valor salvo não estiver
+ * nela, ele também. Sem isso o campo sai VAZIO, como se nada estivesse salvo.
+ */
+export function fusoForaDaLista(atual?: string | null): string | null {
+  return atual && !FUSOS_OFERECIDOS.some((f) => f.codigo === atual) ? atual : null;
+}
+
+export function fusosParaSelecao(atual?: string | null): { codigo: string; rotulo: string }[] {
+  const fora = fusoForaDaLista(atual);
+  return fora ? [{ codigo: fora, rotulo: fora }, ...FUSOS_OFERECIDOS] : FUSOS_OFERECIDOS;
+}
+
+/**
  * O fuso de quem ainda não escolheu — e o mesmo valor das outras duas pontas:
  * o DEFAULT da coluna `organizations.timezone` (baseline.sql) e o
  * `availabilityScheduleSchema` da jornada (`lib/schemas/routing.ts`).

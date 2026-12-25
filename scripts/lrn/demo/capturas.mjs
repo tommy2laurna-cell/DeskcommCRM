@@ -1,6 +1,7 @@
 // Demo local del CRM contra un Supabase FALSO (en memoria, solo 127.0.0.1) + capturas con Playwright.
 //   node scripts/lrn/demo/capturas.mjs [--salida <carpeta>] [--orgs nautica,estetica,ferreteria]
-//                                      [--tema <archivo.json>] [--solo <fragmento-de-ruta>] [--rapido] [--reusar] [--mantener]
+//                                      [--tema <archivo.json>] [--solo <fragmentos,separados,por,coma>] [--rapido] [--reusar] [--mantener]
+//                                      [--ancho 390|1440] [--tema-claro | --tema-oscuro]
 // Levanta: (1) Supabase falso :54321, (2) `next dev` :3100. Al terminar los apaga. No lee archivos de entorno.
 import { spawn, spawnSync } from "node:child_process";
 import { readFileSync, mkdirSync, writeFileSync, readdirSync, existsSync, openSync } from "node:fs";
@@ -15,6 +16,8 @@ const arg = (n, def) => { const i = process.argv.indexOf(`--${n}`); return i >= 
 const flag = (n) => process.argv.includes(`--${n}`);
 
 const SALIDA = arg("salida", join(tmpdir(), "demo-conectado", "capturas"));
+const ARCHIVO_INFORME = arg("informe", "");
+const CORRER_AXE = flag("axe");
 const PUERTO_APP = Number(arg("puerto-app", 3100));
 const PUERTO_DB = Number(arg("puerto-db", 54321));
 const ORGS_A_CAPTURAR = arg("orgs", "nautica").split(",").map((s) => ORGS.find((o) => o.slug.startsWith(s)) ?? (() => { throw new Error(`org desconocida: ${s}`); })());
@@ -23,8 +26,11 @@ const ARCHIVO_TEMA = arg("tema", "");
 const TEMA_ORG = ARCHIVO_TEMA ? JSON.parse(readFileSync(ARCHIVO_TEMA, "utf8")) : null;
 const BASE = `http://127.0.0.1:${PUERTO_APP}`;
 const RAPIDO = flag("rapido"); // solo 1440 oscuro: para iterar
-const VIEWPORTS = RAPIDO ? [{ ancho: 1440, alto: 900 }] : [{ ancho: 1440, alto: 900 }, { ancho: 390, alto: 844 }];
-const TEMAS = RAPIDO ? [{ nombre: "oscuro", valor: "dark" }] : [{ nombre: "oscuro", valor: "dark" }, { nombre: "claro", valor: "light" }];
+const ANCHO = Number(arg("ancho", 0));
+const VIEWPORTS = [{ ancho: 1440, alto: 900 }, { ancho: 390, alto: 844 }]
+  .filter((v) => (ANCHO ? v.ancho === ANCHO : !RAPIDO || v.ancho === 1440));
+const TEMAS = [{ nombre: "oscuro", valor: "dark" }, { nombre: "claro", valor: "light" }]
+  .filter((t) => (flag("tema-claro") ? t.valor === "light" : flag("tema-oscuro") || RAPIDO ? t.valor === "dark" : true));
 
 // ---------- pantallas: salen de lib/navigation/catalogo.ts ----------
 function pantallas(org) {
@@ -44,7 +50,16 @@ function pantallas(org) {
       { href: `/app/ai/agents/${i.agente}`, nombre: "extra-agente-ficha" },
     );
   }
-  return lista.filter((p) => p.href.includes(SOLO) || p.nombre.includes(SOLO));
+  // Pantallas sin sesión: acceso, registro, invitación y errores (ver VEREDICTOS para lo que no abre acá).
+  if (!flag("sin-extras")) {
+    for (const [href, nombre] of [
+      ["/login", "acceso-entrar"], ["/login/forgot", "acceso-recuperar"], ["/login/reset", "acceso-clave-nueva"], ["/login/recovery", "acceso-codigo-recuperacion"],
+      ["/login/mfa", "acceso-segundo-factor"], ["/signup", "acceso-registro"], ["/team/accept-invite/demo", "acceso-invitacion"],
+      ["/403", "error-403"], ["/500", "error-500"], ["/503", "error-503"], ["/esta-pagina-no-existe", "error-404"],
+    ]) lista.push({ href, nombre, sinSesion: nombre.startsWith("acceso-") && nombre !== "acceso-segundo-factor" });
+  }
+  const trozos = SOLO.split(",");
+  return lista.filter((p) => trozos.some((x) => p.href.includes(x) || p.nombre.includes(x)));
 }
 
 // ---------- procesos ----------
@@ -125,6 +140,7 @@ try {
   } else console.log(`[demo] reusando next dev que ya corre en ${BASE}`);
 
   navegador = await chromium.launch({ executablePath: rutaChromium() });
+  const AxeBuilder = CORRER_AXE ? (await import("@axe-core/playwright")).default : null;
   const sesion = sesionDemo();
   const valorCookie = "base64-" + Buffer.from(JSON.stringify(sesion)).toString("base64url");
   console.log(`[demo] ${pantallas(ORGS_A_CAPTURAR[0]).length} pantallas × ${ORGS_A_CAPTURAR.length} negocio(s) × ${VIEWPORTS.length} tamaños × ${TEMAS.length} temas`);
@@ -138,8 +154,12 @@ try {
         { name: "active_org", value: org.id, url: BASE },
       ]);
       await ctx.addInitScript((t) => { try { localStorage.setItem("deskcomm-theme", t); } catch { /* */ } }, tema.valor);
-      const pag = await ctx.newPage();
+      const conSesion = await ctx.newPage();
+      const anonimo = await navegador.newContext({ viewport: { width: vp.ancho, height: vp.alto }, locale: "es-AR", colorScheme: tema.valor });
+      await anonimo.addInitScript((t) => { try { localStorage.setItem("deskcomm-theme", t); } catch { /* */ } }, tema.valor);
+      const sinSesion = await anonimo.newPage();
       for (const p of pantallas(org)) {
+        const pag = p.sinSesion ? sinSesion : conSesion;
         const sufijo = ORGS_A_CAPTURAR.length > 1 ? `${org.slug}-` : "";
         const archivo = `${sufijo}${p.nombre}-${tema.nombre}-${vp.ancho}.png`;
         const t0 = Date.now();
@@ -185,6 +205,24 @@ try {
             return [...vistos].slice(0, 15);
           });
           await pag.addStyleTag({ content: "nextjs-portal{display:none!important} .tsqd-parent-container,.tsqd-open-btn-container,[class*='tsqd-']{display:none!important}" });
+          if (AxeBuilder && vp.ancho >= 1440) {
+            const axeRes = await new AxeBuilder({ page: pag })
+              .exclude("nextjs-portal")
+              .exclude(".tsqd-parent-container")
+              .exclude(".tsqd-open-btn-container")
+              .analyze()
+              .catch(() => null);
+            if (axeRes) {
+              const graves = axeRes.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+              reg.axeGraves = graves.map((v) => ({
+                id: v.id,
+                impact: v.impact,
+                nodos: v.nodes.length,
+                ejemplo: v.nodes[0]?.target?.join(" ")?.slice(0, 120) ?? "",
+                resumen: v.nodes[0]?.failureSummary?.replace(/\s+/g, " ")?.slice(0, 180) ?? "",
+              }));
+            }
+          }
           await pag.screenshot({ path: join(SALIDA, archivo) });
         } catch (e) {
           reg.fallo = String(e.message ?? e).split("\n")[0];
@@ -193,15 +231,17 @@ try {
         reg.erroresConsola = errores.length;
         reg.ms = Date.now() - t0;
         informe.push(reg);
-        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.fallo ? " " + reg.fallo : ""}`);
+        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.axeGraves?.length ? " AXE:" + reg.axeGraves.map((x) => `${x.id}(${x.nodos})`).join(",") : ""}${reg.fallo ? " " + reg.fallo : ""}`);
       }
+      await anonimo.close();
       await ctx.close();
     }
   }
-  writeFileSync(join(dirTmp, "informe.json"), JSON.stringify(informe, null, 1));
+  const rutaInforme = ARCHIVO_INFORME || join(dirTmp, "informe.json");
+  writeFileSync(rutaInforme, JSON.stringify(informe, null, 1));
   const resumen = await (await fetch(`http://127.0.0.1:${PUERTO_DB}/__demo/resumen`)).json();
   writeFileSync(join(dirTmp, "resumen-db.json"), JSON.stringify(resumen, null, 1));
-  console.log(`[demo] listo. Informe: ${join(dirTmp, "informe.json")}  Sin datos/RPC desconocidos: ${resumen.desconocidas.length}`);
+  console.log(`[demo] listo. Informe: ${rutaInforme}  Sin datos/RPC desconocidos: ${resumen.desconocidas.length}`);
 } catch (e) {
   console.error("[demo] ERROR:", e);
   process.exitCode = 1;

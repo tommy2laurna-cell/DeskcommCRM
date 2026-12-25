@@ -315,3 +315,31 @@ describe("remarcar pelo TECLADO — o mesmo mecanismo do arraste", () => {
     expect(screen.getByTestId("agendamento-a1")).toHaveAttribute("data-arrastavel", "false");
   });
 });
+
+describe("o nome acessível do compromisso contém o texto que se vê", () => {
+  // axe `label-content-name-mismatch`: quem dita por voz fala o que LÊ.
+  it.each([
+    ["longo, com quem será atendido", "11:00", "Maria"],
+    ["longo, sem contato", "11:00", undefined],
+    ["curto", "10:30", "Maria"],
+  ])("cartão %s", (_caso, fim, quemSeraAtendido) => {
+    montar({
+      agendamentos: [
+        {
+          id: "c1",
+          titulo: "Retorno",
+          ...(quemSeraAtendido ? { quemSeraAtendido } : {}),
+          responsavelId: "p1",
+          comeca: `${DIA}T10:00:00`,
+          termina: `${DIA}T${fim}:00`,
+          origem: "ui",
+          situacao: "confirmed",
+        },
+      ],
+    });
+    const cartao = screen.getByTestId("agendamento-c1");
+    // `textContent`, sem separador: é assim que o axe junta as duas linhas.
+    expect(cartao.getAttribute("aria-label")!.startsWith(cartao.textContent!)).toBe(true);
+    expect(cartao.getAttribute("aria-label")).toContain("10:00 às");
+  });
+});
