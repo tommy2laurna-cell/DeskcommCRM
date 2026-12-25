@@ -1,7 +1,8 @@
-import { requireAuth } from "@/lib/auth/server";
+import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
 import { SEM_PREFERENCIA_DE_IDIOMA } from "@/lib/schemas/settings";
+import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "./_form";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,9 @@ export default async function ProfilePage() {
   //                    uma preferência que ela nunca escolheu — e daí em diante
   //                    a troca de idioma da empresa passaria por cima dela.
   const idioma = user.idioma;
+  // Quem nunca escolheu fuso vê o da empresa: um padrão fixo aqui seria gravado
+  // no perfil no primeiro "Salvar", mesmo sem a pessoa ter mexido nele.
+  const fuso = meta.timezone ?? (await fusoDaOrganizacao(user));
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <header>
@@ -39,8 +43,20 @@ export default async function ProfilePage() {
         initialFullName={meta.full_name}
         initialAvatarUrl={meta.avatar_url}
         initialLocale={user.locale ? normalizarIdioma(user.locale) : SEM_PREFERENCIA_DE_IDIOMA}
-        initialTimezone={meta.timezone ?? "America/Sao_Paulo"}
+        initialTimezone={fuso}
       />
     </div>
   );
+}
+
+async function fusoDaOrganizacao(user: Awaited<ReturnType<typeof requireAuth>>): Promise<string> {
+  const org = await resolveActiveOrg(user);
+  if (!org) return "America/Argentina/Buenos_Aires";
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("organizations")
+    .select("timezone")
+    .eq("id", org.orgId)
+    .maybeSingle();
+  return data?.timezone ?? "America/Argentina/Buenos_Aires";
 }
