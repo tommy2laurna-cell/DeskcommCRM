@@ -1837,6 +1837,16 @@ STUB
   fi
   printf '  ✓ em --yes a cor sai DECLARADA e vazia (o "estado de fábrica" do resolve.ts)\n'
 
+  # LRN: sin SIGNUP_MODE la app queda en «aberto» y cualquiera crea cuenta en el servidor.
+  if [ "$(valor_no_env "$VPS_PROJ/.env" SIGNUP_MODE)" != so_convite ]; then
+    printf '  ✗ instalação nova sem SIGNUP_MODE=so_convite: o cadastro fica aberto\n'; exit 1
+  fi
+  saida="$(rodar install.sh --yes "SIGNUP_MODE='aberto'")"
+  if [ "$(valor_no_env "$VPS_PROJ/.env" SIGNUP_MODE)" != aberto ]; then
+    printf '  ✗ o instalador trocou o SIGNUP_MODE que a pessoa tinha escolhido\n'; exit 1
+  fi
+  printf '  ✓ instalação nova só por convite; SIGNUP_MODE já definido é conservado\n'
+
   # ── A regra de ouro da doutrina de packaging, no ponto onde ela vale ───────
   # Uma instalação nova gravava `APP_IMAGE=…:latest`, e `latest` aqui significa
   # TOPO DA MAIN (o canal segue a branch default), não a última
