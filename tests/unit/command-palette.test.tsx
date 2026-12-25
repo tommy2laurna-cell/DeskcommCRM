@@ -115,3 +115,12 @@ describe("tela escondida da busca enquanto está fora do menu", () => {
     ).toContain("/app/integrations/nuvemshop");
   });
 });
+
+describe("sem resultado", () => {
+  it("o campo não aponta para uma lista que não existe", async () => {
+    const user = userEvent.setup();
+    abrir();
+    await user.type(screen.getByRole("combobox"), "zzzzzz");
+    expect(screen.getByRole("combobox").getAttribute("aria-controls")).toBeNull();
+  });
+});

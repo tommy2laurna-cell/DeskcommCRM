@@ -112,7 +112,7 @@ function Resultados({ aoEscolher }: { aoEscolher: () => void }) {
           autoFocus
           role="combobox"
           aria-expanded
-          aria-controls="palette-resultados"
+          aria-controls={resultados.length ? "palette-resultados" : undefined}
           aria-activedescendant={resultados[destacado] ? `palette-${destacado}` : undefined}
           value={busca}
           onChange={(e) => aoDigitar(e.target.value)}

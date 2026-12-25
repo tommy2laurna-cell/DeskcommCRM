@@ -256,7 +256,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                 setAdvancedRows({});
               }}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("Gatilho")}>
                 <SelectValue placeholder={t("Escolha o gatilho")} />
               </SelectTrigger>
               <SelectContent>
@@ -297,7 +297,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                           updateCondition(idx, { field: v, op: f?.op ?? "eq" });
                         }}
                       >
-                        <SelectTrigger className="flex-1 basis-40">
+                        <SelectTrigger aria-label={t("Campo")} className="flex-1 basis-40">
                           <SelectValue placeholder={t("Campo")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -313,7 +313,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                       value={cond.op}
                       onValueChange={(v) => updateCondition(idx, { op: v as Op })}
                     >
-                      <SelectTrigger className="w-28">
+                      <SelectTrigger aria-label={t("Operador")} className="w-28">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
@@ -333,7 +333,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
                         value={cond.value}
                         onValueChange={(v) => updateCondition(idx, { value: v })}
                       >
-                        <SelectTrigger className="flex-1 basis-40">
+                        <SelectTrigger aria-label={t("Etapa")} className="flex-1 basis-40">
                           <SelectValue placeholder={t("Etapa")} />
                         </SelectTrigger>
                         <SelectContent>
@@ -435,7 +435,7 @@ export function RuleEditor({ open, onOpenChange, rule }: Props) {
               onValueChange={(v) => addAction(v as ActionType)}
               disabled={actions.length >= 10}
             >
-              <SelectTrigger>
+              <SelectTrigger aria-label={t("Adicionar ação")}>
                 <SelectValue placeholder={t("Adicionar ação")} />
               </SelectTrigger>
               <SelectContent>

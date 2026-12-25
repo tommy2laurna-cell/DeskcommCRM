@@ -55,3 +55,21 @@ describe("modo de roteamento", () => {
     expect(fonte).not.toMatch(/em breve|value="load"/);
   });
 });
+
+// Achados ao abrir os diálogos pela primeira vez (axe `button-name`).
+describe("campos e rótulos dos diálogos", () => {
+  it("cada seletor de «criar lead» tem nome", () => {
+    render(
+      <IdiomaProvider locale="es">
+        <ActionConfigForm action={defaultActionConfig("create_or_move_lead")} onChange={() => {}} />
+      </IdiomaProvider>,
+    );
+    expect(screen.getByRole("combobox", { name: "Embudo" })).toBeInTheDocument();
+    expect(screen.getByRole("combobox", { name: "Etapa" })).toBeInTheDocument();
+  });
+
+  it("os dias da jornada passam pela tradução", () => {
+    const fonte = readFileSync("app/app/team/_components/AttendantsClient.tsx", "utf8");
+    expect(fonte).toMatch(/\{t\(d\)\}/);
+  });
+});

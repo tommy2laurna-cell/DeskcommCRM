@@ -86,7 +86,7 @@ function CreateOrMoveLeadForm({
           onValueChange={(v) => onChange({ pipeline_id: v, stage_id: "" })}
           disabled={pipelinesLoading}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Funil")}>
             <SelectValue placeholder={t("Escolha o funil")} />
           </SelectTrigger>
           <SelectContent>
@@ -105,7 +105,7 @@ function CreateOrMoveLeadForm({
           onValueChange={(v) => onChange({ ...config, stage_id: v })}
           disabled={!config.pipeline_id || stagesLoading}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Etapa")}>
             <SelectValue
               placeholder={t(config.pipeline_id ? "Escolha a etapa" : "Escolha o funil primeiro")}
             />
@@ -158,7 +158,7 @@ function SendWhatsappForm({
           value={config.channel_session_id}
           onValueChange={(v) => onChange({ ...config, channel_session_id: v })}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Número de WhatsApp")}>
             <SelectValue placeholder={t("Escolha o número")} />
           </SelectTrigger>
           <SelectContent>
@@ -239,7 +239,7 @@ function SendAiMessageForm({
           value={config.agent_id}
           onValueChange={(v) => onChange({ ...config, agent_id: v })}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Agente")}>
             <SelectValue placeholder={t("Escolha o agente")} />
           </SelectTrigger>
           <SelectContent>
@@ -263,7 +263,7 @@ function SendAiMessageForm({
           value={config.channel_session_id}
           onValueChange={(v) => onChange({ ...config, channel_session_id: v })}
         >
-          <SelectTrigger>
+          <SelectTrigger aria-label={t("Número de WhatsApp")}>
             <SelectValue placeholder={t("Escolha o número")} />
           </SelectTrigger>
           <SelectContent>
@@ -340,7 +340,7 @@ function AssignOwnerForm({ config, onChange }: FormProps<{ user_id: string }>) {
     <div className="space-y-1">
       <Label>{t("Atendente")}</Label>
       <Select value={config.user_id} onValueChange={(v) => onChange({ user_id: v })}>
-        <SelectTrigger>
+        <SelectTrigger aria-label={t("Atendente")}>
           <SelectValue placeholder={t("Escolha o atendente")} />
         </SelectTrigger>
         <SelectContent>
@@ -419,7 +419,7 @@ function StartMessageFlowForm({ config, onChange }: FormProps<{ flow_pointer_id:
         onValueChange={(v) => onChange({ flow_pointer_id: v })}
         disabled={isLoading}
       >
-        <SelectTrigger>
+        <SelectTrigger aria-label={t("Fluxo")}>
           <SelectValue placeholder={t("Escolha um fluxo publicado")} />
         </SelectTrigger>
         <SelectContent>

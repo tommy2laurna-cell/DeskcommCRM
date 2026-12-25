@@ -202,7 +202,7 @@ function ScheduleDialog({
                   <SelectContent>
                     {DOW_LABELS.map((d, idx) => (
                       <SelectItem key={idx} value={String(idx)}>
-                        {d}
+                        {t(d)}
                       </SelectItem>
                     ))}
                   </SelectContent>
