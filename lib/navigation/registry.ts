@@ -165,5 +165,7 @@ export function searchable(
   const visible = new Set<string>(
     destinosDaInterface(settings, isPlatformAdmin, role).map((d) => d.href),
   );
-  return NAV_DESTINATIONS.filter((d) => visible.has(d.href));
+  return NAV_DESTINATIONS.filter(
+    (d) => visible.has(d.href) && (d.sidebar || !d.semBuscaForaDoMenu || !!settings?.destinos),
+  );
 }

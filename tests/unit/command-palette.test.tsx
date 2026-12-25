@@ -12,6 +12,8 @@ import userEvent from "@testing-library/user-event";
 
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
+import type { InterfaceSettings } from "@/lib/schemas/interface-settings";
+import { searchable } from "@/lib/navigation/registry";
 
 const push = vi.fn();
 const authRef: { user: Pick<AuthUser, "is_platform_admin">; activeOrg: ActiveOrg | null } = {
@@ -96,5 +98,20 @@ describe("CommandPalette", () => {
     await user.type(screen.getByRole("combobox"), "zzzzzz");
     expect(screen.queryAllByRole("option")).toHaveLength(0);
     expect(screen.getByText(/Nada encontrado/i)).toBeTruthy();
+  });
+});
+
+describe("tela escondida da busca enquanto está fora do menu", () => {
+  it("Nuvemshop não aparece no ⌘K", async () => {
+    const user = userEvent.setup();
+    abrir();
+    await user.type(screen.getByRole("combobox"), "nuvemshop");
+    expect(screen.queryByRole("option", { name: /Nuvemshop/ })).toBeNull();
+  });
+
+  it("e volta para a organização que a pôs no menu dela", () => {
+    expect(
+      searchable(false, "admin", { destinos: ["/app/integrations/nuvemshop"] } as InterfaceSettings).map((d) => d.href),
+    ).toContain("/app/integrations/nuvemshop");
   });
 });

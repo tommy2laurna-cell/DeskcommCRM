@@ -43,6 +43,8 @@ export interface NavMetadata {
   /** Ausente = só no hub. `true` = uso diário, sobe para o sidebar. */
   sidebar?: boolean;
   healthDot?: boolean;
+  /** Enquanto estiver fora do menu, também não aparece no ⌘K. A rota segue de pé. */
+  semBuscaForaDoMenu?: boolean;
 }
 
 /**
@@ -461,15 +463,12 @@ export const NAV_CATALOG = [
     // integração não é usada nesta instalação e ocupava uma linha de "Canais"
     // toda vez que alguém abria o app.
     //
-    // Continua sendo DESTINO, e é por isso que a linha some em vez do bloco
-    // inteiro: `searchable()` (abaixo) filtra só por papel, então a tela segue
-    // no ⌘K; a rota, a página e as Server Actions ficam intactas; e
-    // `tests/unit/navegacao-completude.test.ts` continua vendo uma porta para
-    // `/app/integrations/nuvemshop` — apagar a entrada exigiria justificá-la na
-    // allowlist de "rota sem porta", que é coisa de rota morta, e esta não está.
-    //
-    // ⚠️ O grupo "canais" não tem hub, então o ⌘K passa a ser a ÚNICA porta
-    // navegável. Para voltar a mostrá-la, basta devolver `sidebar: true`.
+    // Também fica fora do ⌘K enquanto estiver fora do menu
+    // (`semBuscaForaDoMenu`). A rota, a página e as Server Actions ficam
+    // intactas, e a entrada continua aqui para a porta existir: devolver
+    // `sidebar: true` a traz de volta ao menu e à busca. Organização que a
+    // escolhe nos destinos da própria interface a vê nos dois.
+    semBuscaForaDoMenu: true,
   },
   {
     href: "/app/captar",
