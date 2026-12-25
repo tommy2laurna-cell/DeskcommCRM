@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Backup diario: pg_dump de la base del cliente + tar del volumen waha-media,
-# cifrado con AES-256 y subido FUERA del VPS con rclone. Retención 14 diarios + 4 semanales.
+# Backup diario: pg_dump de la base del cliente + tar del volumen waha-media + los
+# archivos de Supabase Storage (incremental, ver storage.sh), cifrado con AES-256 y subido FUERA del VPS con rclone. Retención 14 diarios + 4 semanales.
 #   crontab:  0 3 * * *  /ruta/repo/operacion/backup.sh >> /var/log/deskcomm-backup.log 2>&1
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
+source "$(dirname "${BASH_SOURCE[0]}")/storage.sh"
 # Un backup que falla en silencio es la peor falla: se descubre al restaurar. Avisa por mail.
 avisar_falla() {
-  enviar_mail "[${CLIENTE_NOMBRE:-${APP_NAME:-cliente}}] Backup FALLÓ" "El backup diario de ${CLIENTE_NOMBRE:-${APP_NAME:-cliente}} falló (línea $1). Revisar /var/log/deskcomm-backup.log en el VPS. Hora: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
+  enviar_mail "[${CLIENTE_NOMBRE:-${APP_NAME:-cliente}}] Backup FALLÓ" "El backup diario de ${CLIENTE_NOMBRE:-${APP_NAME:-cliente}} falló (línea $1).${DETALLE:+ $DETALLE} Revisar /var/log/deskcomm-backup.log en el VPS. Hora: $(date -u +%Y-%m-%dT%H:%M:%SZ)" || true
 }
 trap 'avisar_falla $LINENO' ERR
 cargar_env
@@ -44,11 +45,25 @@ T2=$(date +%s)
 log "subiendo a $BACKUP_REMOTE"
 for f in "$TMP"/*.enc; do rclone copyto "$f" "${BACKUP_REMOTE%/}/$(basename "$f")" --checksum; done
 T3=$(date +%s)
+BYTES="$(du -cb "$TMP"/*.enc | tail -1 | cut -f1)"
 
-# 4) Retención sobre lo que hay en el remoto
+# 4) Archivos de Supabase Storage. Va después: si falla, la base y la media ya están afuera.
+log "copiando los archivos de Storage"
+ST_OK=1; DETALLE=''
+storage_copiar "$URL" "$STAMP" "$TMP" || { ST_OK=0; DETALLE="No se pudieron copiar los archivos de Storage."; }
+if [ "$ST_OK" = 1 ] && [ "$STORAGE_FALLADOS" -gt 0 ]; then DETALLE="$STORAGE_FALLADOS archivo(s) de Storage no se copiaron."; fi
+T4=$(date +%s)
+
+# 5) Retención sobre lo que hay en el remoto
 rclone lsf "$BACKUP_REMOTE" 2>/dev/null | sed -n 's/^[a-z]*-\([0-9]\{8\}T[0-9]\{6\}Z\)\..*/\1/p' | retener_stamps | while read -r s; do
   log "retención: borro $s"
-  for n in "db-$s.dump.enc" "auth-$s.dump.enc" "media-$s.tgz.enc"; do rclone deletefile "${BACKUP_REMOTE%/}/$n" 2>/dev/null || true; done
+  for n in "db-$s.dump.enc" "auth-$s.dump.enc" "media-$s.tgz.enc" "storage-$s.json.enc"; do rclone deletefile "${BACKUP_REMOTE%/}/$n" 2>/dev/null || true; done
 done
 
-echo "backup_ok stamp=$STAMP base_s=$((T1-T0)) media_s=$((T2-T1)) subida_s=$((T3-T2)) total_s=$((T3-T0)) bytes=$(du -cb "$TMP"/*.enc | tail -1 | cut -f1)"
+# Con un índice sin subir no se sabe qué está en uso: no se borra ningún archivo.
+if [ "$ST_OK" = 1 ] && ! storage_limpiar "$TMP"; then
+  DETALLE="$DETALLE No se pudo leer un índice de Storage: no se borró ningún archivo viejo."
+fi
+
+[ -z "$DETALLE" ] || die "$DETALLE La base y la media de WhatsApp sí quedaron subidas (sello $STAMP)."
+echo "backup_ok stamp=$STAMP base_s=$((T1-T0)) media_s=$((T2-T1)) subida_s=$((T3-T2)) storage_s=$((T4-T3)) storage_archivos=$STORAGE_TOTAL storage_bajados=$STORAGE_BAJADOS total_s=$(($(date +%s)-T0)) bytes=$BYTES"
