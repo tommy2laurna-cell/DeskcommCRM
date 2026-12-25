@@ -122,5 +122,6 @@ describe("sem resultado", () => {
     abrir();
     await user.type(screen.getByRole("combobox"), "zzzzzz");
     expect(screen.getByRole("combobox").getAttribute("aria-controls")).toBeNull();
+    expect(screen.getByRole("combobox").getAttribute("aria-expanded")).toBe("false");
   });
 });
