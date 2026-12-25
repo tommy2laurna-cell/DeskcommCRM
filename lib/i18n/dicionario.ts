@@ -9582,6 +9582,9 @@ export const DICIONARIO: Traducoes = {
   "Nenhum roteador ainda": { es: "Todavía no hay enrutadores" },
   "Selecione um caso na lista": { es: "Elegí un caso de la lista" },
   "Detalhes para quem instala": { es: "Detalles para quien instala" },
+  "Falta um passo de instalação. Escreva para quem instalou o CRM.": {
+    es: "Falta un paso de instalación. Escribile a quien te instaló el CRM.",
+  },
   "Nova lista": { es: "Nueva lista" },
   "ex.:": { es: "ej.:" },
   "ID do pedido": { es: "ID del pedido" },

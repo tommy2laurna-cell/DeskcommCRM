@@ -143,11 +143,15 @@ export function CanalVozClient({ wacallsConfigured }: { wacallsConfigured: boole
     return (
       <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
         <p className="font-medium">{t("A chamada de voz não está configurada.")}</p>
-        <p className="mt-1">
-          {t("Falta o endereço do serviço (")}
-          <code>WACALLS_API_BASE_URL</code>
-          {t(") nas variáveis de ambiente desta instalação.")}
-        </p>
+        <p className="mt-1">{t("Falta um passo de instalação. Escreva para quem instalou o CRM.")}</p>
+        <details className="mt-2 break-words">
+          <summary className="cursor-pointer font-medium">{t("Detalhes para quem instala")}</summary>
+          <p className="mt-1">
+            {t("Falta o endereço do serviço (")}
+            <code>WACALLS_API_BASE_URL</code>
+            {t(") nas variáveis de ambiente desta instalação.")}
+          </p>
+        </details>
       </div>
     );
   }
