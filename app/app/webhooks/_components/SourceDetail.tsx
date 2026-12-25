@@ -105,7 +105,7 @@ export function SourceDetail({ source, open, onOpenChange }: Props) {
       const res = await fetch(`/api/v1/webhooks/in/${source.path_token}`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nome: "Lead de Teste", telefone: "11999990000", utm_source: "teste" }),
+        body: JSON.stringify({ nome: t("Lead de Teste"), telefone: "11999990000", utm_source: "teste" }),
       });
       if (!res.ok) {
         const body = await res.json().catch(() => null);

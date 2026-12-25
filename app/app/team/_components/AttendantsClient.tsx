@@ -328,10 +328,6 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
                     {MODE_LABELS[m]}
                   </SelectItem>
                 ))}
-                {/* 'load' (balanceamento por carga) é pós-MVP: a API rejeita — desabilitado. */}
-                <SelectItem value="load" disabled>
-                  Balanceamento por carga (em breve)
-                </SelectItem>
               </SelectContent>
             </Select>
           </div>
