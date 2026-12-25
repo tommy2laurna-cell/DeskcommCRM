@@ -49,11 +49,17 @@ jobs:
       - name: Segunda corrida del instalador
         run: bash "$ENSAYO_DIR/ensayo.sh" repetir
 
+      - name: Copia antes de actualizar
+        run: bash "$ENSAYO_DIR/ensayo.sh" copiar
+
       - name: Actualizar a la última versión
         run: bash "$ENSAYO_DIR/ensayo.sh" actualizar
 
       - name: Volver a la anterior
         run: bash "$ENSAYO_DIR/ensayo.sh" volver
+
+      - name: Restaurar la copia (cambiar un dato, restaurar y comprobar que volvió)
+        run: bash "$ENSAYO_DIR/ensayo.sh" restaurar
 
       - name: Ningún secreto en salidas ni logs
         if: always()
