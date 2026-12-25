@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 
 import { CommandPalette } from "@/components/shell/CommandPalette";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
-import type { InterfaceSettings } from "@/lib/schemas/interface-settings";
+import type { InterfaceSettings } from "@/lib/navigation/interface";
 import { searchable } from "@/lib/navigation/registry";
 
 const push = vi.fn();

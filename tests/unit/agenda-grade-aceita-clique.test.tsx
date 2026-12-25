@@ -328,13 +328,13 @@ describe("o nome acessível do compromisso contém o texto que se vê", () => {
         {
           id: "c1",
           titulo: "Retorno",
-          quemSeraAtendido,
+          ...(quemSeraAtendido ? { quemSeraAtendido } : {}),
           responsavelId: "p1",
           comeca: `${DIA}T10:00:00`,
           termina: `${DIA}T${fim}:00`,
-          origem: "human",
-          situacao: "scheduled",
-        } as Agendamento,
+          origem: "ui",
+          situacao: "confirmed",
+        },
       ],
     });
     const cartao = screen.getByTestId("agendamento-c1");
