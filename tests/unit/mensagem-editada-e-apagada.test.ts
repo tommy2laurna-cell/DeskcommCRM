@@ -88,6 +88,13 @@ function chain(tabela: string, op: string, payload?: unknown): Record<string, un
 
 const admin = {
   from: (t: string) => ({
+    // A sessão do webhook, para a guarda de plataforma.
+    select: () => ({
+      eq() {
+        return this;
+      },
+      maybeSingle: async () => ({ data: { platform: "whatsapp" }, error: null }),
+    }),
     update: (p: unknown) => chain(t, "update", p),
     insert: (p: unknown) => chain(t, "insert", p),
     delete: () => chain(t, "delete"),
@@ -101,7 +108,7 @@ beforeEach(() => {
 
 describe("aplicar na linha que já existe", () => {
   it("edição sobrescreve o corpo e carimba quando", async () => {
-    const r = await aplicarEdicaoZernio(admin, "org", {
+    const r = await aplicarEdicaoZernio(admin, { organizationId: "org", channelSessionId: "s-wa" }, {
       externalId: "wamid.ABC",
       tipo: "edited",
       body: "preço novo: 300",
@@ -115,7 +122,7 @@ describe("aplicar na linha que já existe", () => {
   it("apagar NÃO apaga a linha — carimba `revoked_at`", async () => {
     // Sumir com a linha deixaria a resposta seguinte respondendo ao nada, e
     // levaria junto o histórico de quem atendeu.
-    await aplicarEdicaoZernio(admin, "org", { externalId: "wamid.ABC", tipo: "deleted", body: null });
+    await aplicarEdicaoZernio(admin, { organizationId: "org", channelSessionId: "s-wa" }, { externalId: "wamid.ABC", tipo: "deleted", body: null });
     expect(ops.some((o) => o.op === "delete")).toBe(false);
     const up = ops.find((o) => o.op === "update");
     expect(up?.payload).toHaveProperty("revoked_at");
@@ -126,7 +133,7 @@ describe("aplicar na linha que já existe", () => {
 
   it("edição sem corpo novo não ZERA o texto", async () => {
     // Trocar a versão velha (útil) por vazio (inútil) é pior que não aplicar.
-    await aplicarEdicaoZernio(admin, "org", { externalId: "wamid.ABC", tipo: "edited", body: null });
+    await aplicarEdicaoZernio(admin, { organizationId: "org", channelSessionId: "s-wa" }, { externalId: "wamid.ABC", tipo: "edited", body: null });
     const up = ops.find((o) => o.op === "update");
     expect(up?.payload).not.toHaveProperty("body");
     expect(up?.payload).toHaveProperty("edited_at");
@@ -135,15 +142,15 @@ describe("aplicar na linha que já existe", () => {
   it("casa por organização E por id externo — nunca só pelo id", async () => {
     // O id do provider não é garantidamente único entre tenants; sem a org,
     // uma edição de um cliente poderia reescrever a mensagem de outro.
-    await aplicarEdicaoZernio(admin, "org", { externalId: "wamid.ABC", tipo: "deleted", body: null });
+    await aplicarEdicaoZernio(admin, { organizationId: "org", channelSessionId: "s-wa" }, { externalId: "wamid.ABC", tipo: "deleted", body: null });
     const f = Object.fromEntries(ops.find((o) => o.op === "update")!.filtros);
-    expect(f).toMatchObject({ organization_id: "org", external_id: "wamid.ABC" });
+    expect(f).toMatchObject({ organization_id: "org", channel_session_id: "s-wa", external_id: "wamid.ABC" });
   });
 
   it("mensagem desconhecida devolve `sem_alvo`, sem inventar linha", async () => {
     afetadas = [];
     expect(
-      await aplicarEdicaoZernio(admin, "org", { externalId: "nao-existe", tipo: "edited", body: "x" }),
+      await aplicarEdicaoZernio(admin, { organizationId: "org", channelSessionId: "s-wa" }, { externalId: "nao-existe", tipo: "edited", body: "x" }),
     ).toBe("sem_alvo");
     expect(ops.some((o) => o.op === "insert")).toBe(false);
   });

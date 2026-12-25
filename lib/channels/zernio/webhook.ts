@@ -57,7 +57,10 @@ export type ZernioEventKind =
   /** Só mudou o desfecho de uma mensagem que já existe. */
   | "status";
 
-/** Redes que este canal reconhece. Só `whatsapp` é ingerido (ver `ingest.ts`). */
+/**
+ * Redes que este canal reconhece. Instagram e Facebook só entram numa sessão
+ * configurada com essa plataforma (ver `ingest.ts`).
+ */
 export type ZernioPlatform = "whatsapp" | "instagram" | "facebook";
 
 const lerPlataforma = (v: unknown): ZernioPlatform | null =>
@@ -83,6 +86,11 @@ export interface ZernioInboundMessage {
   attachments: { type: string; url: string }[];
   sentAt: string | null;
   identity: ZernioIdentity;
+  /**
+   * Instagram e Facebook: id (IGSID/PSID) e @usuário de quem está do OUTRO lado.
+   * `null` no WhatsApp. Sem medir contra o provider real (PR0 do plano).
+   */
+  social: { id: string; username: string | null } | null;
   /**
    * O objeto `referral` do evento, cru — presente quando a conversa começou
    * por um clique em anúncio "Clique para o WhatsApp" da Meta. Repassado sem
@@ -227,6 +235,19 @@ export function parseZernioInbound(payload: unknown): ZernioInboundMessage | nul
 
   const saida = str(m.direction) === "outgoing";
 
+  // Fora do WhatsApp não há telefone nem BSUID: o remetente é `sender.id` e, na
+  // saída (onde o `sender` somos nós), o `participantId` da conversa.
+  let social: ZernioInboundMessage["social"] = null;
+  let nomeSocial: string | null = null;
+  if (platform !== "whatsapp") {
+    const c = obj(p.conversation);
+    const s = obj(m.sender);
+    const id = saida ? str(c?.participantId) : str(s?.id);
+    const username = saida ? str(c?.participantUsername) : str(s?.username);
+    nomeSocial = saida ? str(c?.participantName) : (str(s?.name) ?? str(s?.displayName));
+    social = id ? { id, username } : null;
+  }
+
   return {
     platform,
     direction: saida ? "outbound" : "inbound",
@@ -245,12 +266,12 @@ export function parseZernioInbound(payload: unknown): ZernioInboundMessage | nul
     // traz o número da empresa. Usá-lo criaria um contato com o próprio número
     // do negócio, e toda conversa de saída viraria uma conversa com a gente
     // mesmo. Quem está do outro lado está em `conversation.participantId`.
-    identity: saida
-      ? // Fora do WhatsApp o `participantId` é um id da rede, não um telefone.
-        resolveZernioIdentity(
-          platform === "whatsapp" ? participanteDaConversa(obj(p.conversation)) : null,
-        )
-      : resolveZernioIdentity(obj(m.sender)),
+    identity:
+      platform !== "whatsapp"
+        ? // O id da rede vai em `social`; aqui nunca há âncora nem telefone.
+          resolveZernioIdentity(nomeSocial ? { name: nomeSocial } : null)
+        : resolveZernioIdentity(saida ? participanteDaConversa(obj(p.conversation)) : obj(m.sender)),
+    social,
     // Posição exata NÃO VERIFICADA contra o provider real (nunca chegou um
     // clique de anúncio nesta instalação) — tenta na mensagem primeiro (forma
     // documentada da Cloud API), cai para o nível do evento como fallback.
