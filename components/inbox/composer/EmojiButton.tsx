@@ -1,6 +1,7 @@
 "use client";
 import { lazy, Suspense, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
+import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -44,10 +45,11 @@ export function EmojiButton({ disabled, onPick }: Props) {
 }
 
 function EmojiPickerLazy({ onPick }: { onPick: (emoji: string) => void }) {
+  const idioma = useIdioma();
   return (
     <Picker
       data={async () => (await import("@emoji-mart/data")).default}
-      locale="pt"
+      locale={idioma.startsWith("es") ? "es" : idioma.startsWith("zh") ? "zh" : "pt"}
       previewPosition="none"
       onEmojiSelect={(e: { native: string }) => onPick(e.native)}
     />
