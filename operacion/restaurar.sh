@@ -3,7 +3,8 @@
 #   RESTORE_DB_URL=postgresql://... operacion/restaurar.sh [latest|<sello>]
 # Opcional: MEDIA_RESTORE_VOLUME=<volumen> restaura también la media de WhatsApp.
 #           RESTORE_SUPABASE_URL y RESTORE_SERVICE_KEY (los del proyecto NUEVO) suben los archivos
-#           de Storage. Sin ellas se restaura la base y faltan los archivos.
+#           de Storage. Sin ellas se restaura la base, faltan los archivos
+#           y termina con `restauracion_sin_archivos` y código 3.
 #           RESTORE_APPLY_BASELINE=0 salta el re-aplicado de supabase/baseline.sql (por defecto 1).
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
@@ -66,7 +67,7 @@ if [ -n "${MEDIA_RESTORE_VOLUME:-}" ] && rclone lsf "$BACKUP_REMOTE" | grep -qx 
 fi
 T4=$(date +%s)
 # 5) Archivos de Storage. Las copias viejas no tienen índice: se restauran igual, sin archivos.
-STORAGE_SUBIDOS=0; STORAGE_FALLADOS=0
+STORAGE_SUBIDOS=0; STORAGE_FALLADOS=0; RESULTADO=restauracion_sin_archivos
 rclone lsf "$BACKUP_REMOTE" > "$TMP/remoto.lista"
 if ! grep -qx "storage-$SEL.json.enc" "$TMP/remoto.lista"; then
   log "AVISO: la copia $SEL no tiene archivos de Storage (es anterior a esta función o esa parte falló). FALTAN los archivos: adjuntos, documentos y logos. Si hay otra copia con storage-<sello>.json.enc, restaurá esa."
@@ -78,6 +79,8 @@ else
   log "subiendo los archivos de Storage a $RESTORE_SUPABASE_URL"
   storage_restaurar "$DEST" "$TMP" || die "no pude leer el índice de Storage: la base quedó restaurada, faltan los archivos"
   [ "$STORAGE_FALLADOS" = 0 ] || die "la base quedó restaurada, pero $STORAGE_FALLADOS archivo(s) de Storage no se subieron (ver arriba)"
+  RESULTADO=restauracion_ok
 fi
 T5=$(date +%s)
-echo "restauracion_ok stamp=$SEL descarga_s=$((T1-T0)) datos_s=$((T2-T1)) baseline_s=$((T3-T2)) media_s=$((T4-T3)) storage_s=$((T5-T4)) storage_subidos=$STORAGE_SUBIDOS total_s=$((T5-T0))"
+echo "$RESULTADO stamp=$SEL descarga_s=$((T1-T0)) datos_s=$((T2-T1)) baseline_s=$((T3-T2)) media_s=$((T4-T3)) storage_s=$((T5-T4)) storage_subidos=$STORAGE_SUBIDOS total_s=$((T5-T0))"
+[ "$RESULTADO" = restauracion_ok ] || exit 3

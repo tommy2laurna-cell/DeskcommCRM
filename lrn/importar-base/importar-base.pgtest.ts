@@ -237,6 +237,9 @@ describe("importar-base contra Postgres", () => {
     // La vuelta atrás sigue andando y no borra la ficha anonimizada ni el rastro que la reconoce.
     const slug = (await q("select slug from public.organizations where id = $1", [cuarta]))[0]!.slug as string;
     await db.query(readFileSync(join(process.cwd(), "lrn/importar-base/deshacer.sql"), "utf8").replaceAll(":'org'", `'${slug}'`));
+    const quedan = await q("select c.is_anonymized from public.crm_leads l join public.contacts c on c.id = l.contact_id where l.organization_id = $1 and l.source = 'importar-base'", [cuarta]);
+    expect(quedan.length).toBeGreaterThan(0);
+    expect(quedan.every((f) => f.is_anonymized)).toBe(true);
     const r3 = await importar(db, cuarta, base, { aplicar: true });
     expect(r3.entidades.contacto!.motivos["en el Conectado está anonimizado: no se le vuelven a cargar datos"]).toBe(2);
     expect((await volvio()).personales).toBe(0);

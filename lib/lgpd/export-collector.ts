@@ -135,6 +135,14 @@ export interface AppointmentRow {
  * saber não só que a empresa escreveu algo sobre ele, mas quando ela combinou
  * agir — que é a informação que dá sentido ao texto.
  */
+/** Nota sobre el titular (`lead_notes`): la anonimización la limpia (0306), el acceso la entrega. */
+export interface LeadNoteRow {
+  id: string;
+  headline: string;
+  body: string;
+  created_at: string;
+}
+
 export interface TaskRow {
   id: string;
   title: string;
@@ -237,6 +245,7 @@ export interface ExportPayload {
   activities: ActivityRow[];
   appointments: AppointmentRow[];
   tasks: TaskRow[];
+  lead_notes: LeadNoteRow[];
   webhook_captures: CaptureRow[];
   audit_log_extract: AuditRow[];
   meeting_deliveries: MeetingDeliveryRow[];
@@ -620,6 +629,26 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     }
   }
 
+  // Notas del contacto — contact_id directo en lead_notes.
+  let lead_notes: LeadNoteRow[] = [];
+  if (contactId) {
+    const { data, error } = await admin
+      .from("lead_notes")
+      .select("id, headline, body, created_at")
+      .eq("organization_id", organizationId)
+      .eq("contact_id", contactId)
+      .order("created_at", { ascending: false })
+      .limit(500);
+    if (error) {
+      logger.warn("[lgpd-export-worker] lead_notes load failed", {
+        request_id: requestId,
+        error: error.message,
+      });
+    } else if (data) {
+      lead_notes = data;
+    }
+  }
+
   // Chamadas de voz — `contact_id` direto em `voice_calls` (migration 0232).
   //
   // O que existe aqui é o REGISTRO da ligação, nunca o áudio: gravação está
@@ -873,6 +902,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     activities,
     appointments,
     tasks,
+    lead_notes,
     webhook_captures,
     audit_log_extract,
     reply_drafts,
@@ -906,6 +936,7 @@ function emptyPayload(
     activities: [],
     appointments: [],
     tasks: [],
+    lead_notes: [],
     webhook_captures: [],
     audit_log_extract: [],
     meeting_deliveries: [],

@@ -81,7 +81,7 @@ jobs:
           echo "::add-mask::$SERVICE_ROLE_KEY"
           { echo "API_URL=$API_URL"; echo "SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"; } >> "$GITHUB_ENV"
           source operacion/storage.sh
-          api() { st_curl "$SERVICE_ROLE_KEY" -o /dev/null -w '%{http_code}' "$@"; }
+          api() { st_curl "$SERVICE_ROLE_KEY" -o "$RUNNER_TEMP/respuesta" -w '%{http_code}' "$@"; }
           subir() { # bucket nombre tipo -> código HTTP
             api -X POST -H "Content-Type: $3" -T "$RUNNER_TEMP/archivo" "$API_URL/storage/v1/object/$(urlenc "$1/$2")"
           }
@@ -90,7 +90,7 @@ jobs:
           cargar() { # bucket nombre tipo
             head -c 200000 /dev/urandom > "$RUNNER_TEMP/archivo"
             code="$(subir "$@")"
-            [[ "$code" = 2* ]] || return 1
+            [[ "$code" = 2* ]] || { echo "::notice::Storage respondió $code a «$2»: $(head -c 300 "$RUNNER_TEMP/respuesta")"; return 1; }
             printf '%s|%s|%s\n' "$1" "$2" "$(sha256sum < "$RUNNER_TEMP/archivo" | cut -c1-64)" >> "$RUNNER_TEMP/archivos.txt"
           }
           cargar whatsapp-media 'org-a/conv 1/foto.jpg' image/jpeg
