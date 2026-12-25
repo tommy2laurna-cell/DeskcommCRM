@@ -97,7 +97,7 @@ export function CaptarClient({ header }: { header?: { title: string; description
         <ul className="flex flex-col gap-2" data-testid="captar-lista">
           {formularios.map((f) => (
             <li key={f.id} className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
-              <div className="min-w-0 flex-1">
+              <div className="min-w-0 basis-full sm:basis-0 sm:grow">
                 <p className="truncate text-sm font-medium">{f.name}</p>
                 <p className="text-xs text-muted-foreground">
                   {f.kind === "encuesta" ? t("Pesquisa") : t("Formulário")}

@@ -39,6 +39,10 @@ vi.mock("@/lib/supabase/server", () => ({
   })),
 }));
 
+// Sem perfil, o idioma sai do `Accept-Language` — que também só existe dentro
+// de uma requisição.
+vi.mock("next/headers", () => ({ headers: vi.fn(async () => new Headers()) }));
+
 const MARCA: MarcaDeSaida = {
   nome: "Vendas Turbo",
   logoUrl: null,

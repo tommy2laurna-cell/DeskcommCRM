@@ -123,28 +123,25 @@ export function TeamMembersClient({ currentUserId, canManage }: Props) {
                   )}
                 </TableCell>
                 <TableCell>
-                  {canManage ? (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      aria-label={`${t("Interface de")} ${m.full_name ?? m.email ?? m.user_id}`}
-                      onClick={() => setInterfaceMember(m)}
-                    >
-                      {m.interface_settings?.destinos
-                        ? t("Personalizada")
-                        : m.interface_settings?.preset === "simplificada"
-                          ? t("Simplificada")
-                          : t("Completa")}
-                    </Button>
-                  ) : (
-                    <span>
-                      {m.interface_settings?.destinos
-                        ? t("Personalizada")
-                        : m.interface_settings?.preset === "simplificada"
-                          ? t("Simplificada")
-                          : t("Completa")}
-                    </span>
-                  )}
+                  {(() => {
+                    const rotuloInterface = m.interface_settings?.destinos
+                      ? t("Personalizada")
+                      : m.interface_settings?.preset === "simplificada"
+                        ? t("Simplificada")
+                        : t("Completa");
+                    return canManage ? (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        aria-label={`${rotuloInterface} — ${t("Interface de")} ${m.full_name ?? m.email ?? m.user_id}`}
+                        onClick={() => setInterfaceMember(m)}
+                      >
+                        {rotuloInterface}
+                      </Button>
+                    ) : (
+                      <span>{rotuloInterface}</span>
+                    );
+                  })()}
                 </TableCell>
                 <TableCell>
                   {/*

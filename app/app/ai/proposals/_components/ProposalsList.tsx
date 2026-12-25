@@ -9,7 +9,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useProposals,
   useDecidirProposta,
@@ -34,16 +34,15 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
   const decidir = useDecidirProposta();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")}>
-        <TabsList>
-          <TabsTrigger value="pending">
-            {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
-          </TabsTrigger>
-          <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
-        </TabsList>
-      </Tabs>
+    <Tabs value={tab} onValueChange={(v) => setTab(v as "pending" | "history")} className="flex min-h-0 flex-1 flex-col gap-4">
+      <TabsList>
+        <TabsTrigger value="pending">
+          {t("Aguardando decisão")}{data ? ` (${data.pending.length})` : ""}
+        </TabsTrigger>
+        <TabsTrigger value="history">{t("Já decididas")}</TabsTrigger>
+      </TabsList>
 
+      <TabsContent value={tab} className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
       {isLoading ? (
         <div className="space-y-2">
           <Skeleton className="h-20 w-full" />
@@ -59,7 +58,8 @@ export function ProposalsList({ canDecide }: { canDecide: boolean }) {
       ) : (
         <Historico itens={data?.history ?? []} />
       )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 

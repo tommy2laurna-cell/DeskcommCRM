@@ -156,13 +156,13 @@ export function TriggerEditor({ value, onChange, disabled }: Props) {
       </div>
 
       <div className="space-y-1">
-        <Label>{t("Quantos atendimentos ao mesmo tempo")}</Label>
+        <Label htmlFor="trigger_concurrency">{t("Quantos atendimentos ao mesmo tempo")}</Label>
         <Select
           value={value.concurrency}
           onValueChange={(v) => onChange({ ...value, concurrency: v as TriggerValue["concurrency"] })}
           disabled={disabled}
         >
-          <SelectTrigger>
+          <SelectTrigger id="trigger_concurrency" aria-label={t("Quantos atendimentos ao mesmo tempo")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>

@@ -228,6 +228,7 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
             aria-valuenow={pct}
             aria-valuemin={0}
             aria-valuemax={100}
+            aria-label={t("Uso e orçamento")}
             role="progressbar"
           />
         </div>

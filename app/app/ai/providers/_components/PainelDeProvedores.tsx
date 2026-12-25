@@ -303,7 +303,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
 
       <div className="mt-4 flex flex-wrap items-end gap-3">
         <div className="min-w-48">
-          <Label className="text-xs">{t("Provedor")}</Label>
+          <Label htmlFor="padrao-provider" className="text-xs">{t("Provedor")}</Label>
           <Select
             value={provider}
             onValueChange={(v) => {
@@ -314,7 +314,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
               setModelId("");
             }}
           >
-            <SelectTrigger data-testid="padrao-provider">
+            <SelectTrigger id="padrao-provider" aria-label={t("Provedor")} data-testid="padrao-provider">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -328,7 +328,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
         </div>
 
         <div className="min-w-64">
-          <Label className="text-xs">{t("Modelo")}</Label>
+          <Label htmlFor="padrao-modelo" className="text-xs">{t("Modelo")}</Label>
           {/*
             AQUI VALE A MESMA REGRA DO `CartaoDoPonto`, e pelo mesmo motivo: o
             `baseline.sql` semeia `ai_models` só para anthropic/openai/google, e
@@ -342,6 +342,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
           {modelosDoProvedor.length === 0 ? (
             <>
               <Input
+                id="padrao-modelo"
                 value={modelId}
                 onChange={(e) => setModelId(e.target.value)}
                 placeholder={t("ex.: meta-llama/llama-3.3-70b-instruct")}
@@ -355,7 +356,7 @@ function CartaoDoPadrao({ dados, aoSalvar }: { dados: Dados; aoSalvar: () => Pro
             </>
           ) : (
             <Select value={modelId} onValueChange={setModelId}>
-              <SelectTrigger data-testid="padrao-modelo">
+              <SelectTrigger id="padrao-modelo" aria-label={t("Modelo")} data-testid="padrao-modelo">
                 <SelectValue placeholder={t("escolha")} />
               </SelectTrigger>
               <SelectContent>

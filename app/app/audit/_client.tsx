@@ -70,28 +70,30 @@ export function AuditClient() {
       <Card className="p-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
           <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Ação contém")}</label>
+            <label htmlFor="audit-action" className="block text-xs text-muted-foreground">{t("Ação contém")}</label>
             <Input
+              id="audit-action"
               value={actionInput}
               onChange={(e) => setActionInput(e.target.value)}
               placeholder={`${t("ex.:")} lead.created`}
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Tipo de recurso")}</label>
+            <label htmlFor="audit-resource" className="block text-xs text-muted-foreground">{t("Tipo de recurso")}</label>
             <Input
+              id="audit-resource"
               value={resourceType}
               onChange={(e) => setResourceType(e.target.value)}
               placeholder={`${t("ex.:")} contact`}
             />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("De")}</label>
-            <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <label htmlFor="audit-from" className="block text-xs text-muted-foreground">{t("De")}</label>
+            <Input id="audit-from" type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Até")}</label>
-            <Input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
+            <label htmlFor="audit-to" className="block text-xs text-muted-foreground">{t("Até")}</label>
+            <Input id="audit-to" type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
           </div>
           <div className="flex items-end">
             <Button variant="outline" className="w-full" onClick={handleExport}>

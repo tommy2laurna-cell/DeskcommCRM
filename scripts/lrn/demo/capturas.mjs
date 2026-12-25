@@ -16,6 +16,8 @@ const arg = (n, def) => { const i = process.argv.indexOf(`--${n}`); return i >= 
 const flag = (n) => process.argv.includes(`--${n}`);
 
 const SALIDA = arg("salida", join(tmpdir(), "demo-conectado", "capturas"));
+const ARCHIVO_INFORME = arg("informe", "");
+const CORRER_AXE = flag("axe");
 const PUERTO_APP = Number(arg("puerto-app", 3100));
 const PUERTO_DB = Number(arg("puerto-db", 54321));
 const ORGS_A_CAPTURAR = arg("orgs", "nautica").split(",").map((s) => ORGS.find((o) => o.slug.startsWith(s)) ?? (() => { throw new Error(`org desconocida: ${s}`); })());
@@ -138,6 +140,7 @@ try {
   } else console.log(`[demo] reusando next dev que ya corre en ${BASE}`);
 
   navegador = await chromium.launch({ executablePath: rutaChromium() });
+  const AxeBuilder = CORRER_AXE ? (await import("@axe-core/playwright")).default : null;
   const sesion = sesionDemo();
   const valorCookie = "base64-" + Buffer.from(JSON.stringify(sesion)).toString("base64url");
   console.log(`[demo] ${pantallas(ORGS_A_CAPTURAR[0]).length} pantallas × ${ORGS_A_CAPTURAR.length} negocio(s) × ${VIEWPORTS.length} tamaños × ${TEMAS.length} temas`);
@@ -202,6 +205,24 @@ try {
             return [...vistos].slice(0, 15);
           });
           await pag.addStyleTag({ content: "nextjs-portal{display:none!important} .tsqd-parent-container,.tsqd-open-btn-container,[class*='tsqd-']{display:none!important}" });
+          if (AxeBuilder && vp.ancho >= 1440) {
+            const axeRes = await new AxeBuilder({ page: pag })
+              .exclude("nextjs-portal")
+              .exclude(".tsqd-parent-container")
+              .exclude(".tsqd-open-btn-container")
+              .analyze()
+              .catch(() => null);
+            if (axeRes) {
+              const graves = axeRes.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+              reg.axeGraves = graves.map((v) => ({
+                id: v.id,
+                impact: v.impact,
+                nodos: v.nodes.length,
+                ejemplo: v.nodes[0]?.target?.join(" ")?.slice(0, 120) ?? "",
+                resumen: v.nodes[0]?.failureSummary?.replace(/\s+/g, " ")?.slice(0, 180) ?? "",
+              }));
+            }
+          }
           await pag.screenshot({ path: join(SALIDA, archivo) });
         } catch (e) {
           reg.fallo = String(e.message ?? e).split("\n")[0];
@@ -210,16 +231,17 @@ try {
         reg.erroresConsola = errores.length;
         reg.ms = Date.now() - t0;
         informe.push(reg);
-        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.fallo ? " " + reg.fallo : ""}`);
+        console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.axeGraves?.length ? " AXE:" + reg.axeGraves.map((x) => `${x.id}(${x.nodos})`).join(",") : ""}${reg.fallo ? " " + reg.fallo : ""}`);
       }
       await anonimo.close();
       await ctx.close();
     }
   }
-  writeFileSync(join(dirTmp, "informe.json"), JSON.stringify(informe, null, 1));
+  const rutaInforme = ARCHIVO_INFORME || join(dirTmp, "informe.json");
+  writeFileSync(rutaInforme, JSON.stringify(informe, null, 1));
   const resumen = await (await fetch(`http://127.0.0.1:${PUERTO_DB}/__demo/resumen`)).json();
   writeFileSync(join(dirTmp, "resumen-db.json"), JSON.stringify(resumen, null, 1));
-  console.log(`[demo] listo. Informe: ${join(dirTmp, "informe.json")}  Sin datos/RPC desconocidos: ${resumen.desconocidas.length}`);
+  console.log(`[demo] listo. Informe: ${rutaInforme}  Sin datos/RPC desconocidos: ${resumen.desconocidas.length}`);
 } catch (e) {
   console.error("[demo] ERROR:", e);
   process.exitCode = 1;

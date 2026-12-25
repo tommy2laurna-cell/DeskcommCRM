@@ -18,7 +18,10 @@ async function login(page: Page, email: string) {
 }
 const nav = (page: Page) => page.getByRole("navigation", { name: "Navegação principal" });
 async function customize(page: Page, email: string, only?: string) {
-  await page.getByRole("button", { name: `Interface de ${email}`, exact: true }).click();
+  const escaped = email.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page
+    .getByRole("button", { name: new RegExp(`^(Completa|Simplificada|Personalizada) — Interface de ${escaped}$`) })
+    .click();
   const dialog = page.getByRole("dialog");
   await dialog.getByLabel("Perfil de interface").selectOption("simplificada");
   if (only) {

@@ -7,7 +7,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useCases, type CaseListItem } from "@/hooks/ai/useCases";
 import { STATUS_BADGE_VARIANT, STATUS_LABEL, tipoDeCasoLabel } from "@/lib/ai/case-copy";
 import { Robot } from "@/lib/ui/icons";
@@ -34,14 +34,13 @@ export function CaseList() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 md:flex-row">
-      <div className={cn("flex w-full shrink-0 flex-col gap-4", vazio ? "" : "md:max-w-xs")}>
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
-          <TabsList>
-            <TabsTrigger value="open">{t("Abertos")}{data ? ` (${data.open_count})` : ""}</TabsTrigger>
-            <TabsTrigger value="resolved">{t("Concluídos")}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+      <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")} className={cn("flex w-full shrink-0 flex-col gap-4", vazio ? "" : "md:max-w-xs")}>
+        <TabsList>
+          <TabsTrigger value="open">{t("Abertos")}{data ? ` (${data.open_count})` : ""}</TabsTrigger>
+          <TabsTrigger value="resolved">{t("Concluídos")}</TabsTrigger>
+        </TabsList>
 
+        <TabsContent value={tab} className="mt-0 flex flex-col gap-4">
         {isLoading ? (
           <div className="space-y-2">
             <Skeleton className="h-16 w-full" />
@@ -70,7 +69,8 @@ export function CaseList() {
             ))}
           </ul>
         )}
-      </div>
+        </TabsContent>
+      </Tabs>
 
       {vazio ? null : (
         <div className="min-w-0 flex-1">

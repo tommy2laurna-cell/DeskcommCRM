@@ -151,7 +151,7 @@ export function RequestsTable() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[170px]">
+          <SelectTrigger className="h-9 w-[170px]" aria-label={t("Status")}>
             <SelectValue placeholder={t("Status: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -171,7 +171,7 @@ export function RequestsTable() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[200px]">
+          <SelectTrigger className="h-9 w-[200px]" aria-label={t("Tipo")}>
             <SelectValue placeholder={t("Tipo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -189,7 +189,7 @@ export function RequestsTable() {
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[160px]">
+          <SelectTrigger className="h-9 w-[160px]" aria-label="SLA">
             <SelectValue placeholder={t("SLA: todos")} />
           </SelectTrigger>
           <SelectContent>

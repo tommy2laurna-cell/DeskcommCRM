@@ -8,7 +8,7 @@ import { formatDistanceToNowStrict } from "date-fns";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useAgentInbox,
   useResolveAllInboxItems,
@@ -37,16 +37,14 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
   const resolveAll = useResolveAllInboxItems();
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")} className="flex min-h-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
-          <TabsList>
-            <TabsTrigger value="open">
-              {t("Abertos")}{data ? ` (${data.open_count})` : ""}
-            </TabsTrigger>
-            <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <TabsList>
+          <TabsTrigger value="open">
+            {t("Abertos")}{data ? ` (${data.open_count})` : ""}
+          </TabsTrigger>
+          <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
+        </TabsList>
         {canResolve && tab === "open" && data && data.items.length > 0 ? (
           <Button
             size="sm"
@@ -60,6 +58,7 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
         ) : null}
       </div>
 
+      <TabsContent value={tab} className="mt-0 flex min-h-0 flex-1 flex-col gap-4">
       {isError ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-lg border border-border p-4 text-sm">
           <p className="min-w-0 flex-1">{t(acessoNegado ? "Seu acesso aos avisos não está disponível. Confira sua sessão e tente novamente." : data ? "Não foi possível atualizar os avisos. A lista abaixo pode estar desatualizada." : "Não foi possível carregar os avisos. Tente novamente.")}</p>
@@ -101,7 +100,8 @@ export function AgentInboxList({ canResolve }: { canResolve: boolean }) {
           ))}
         </ul>
       )}
-    </div>
+      </TabsContent>
+    </Tabs>
   );
 }
 
