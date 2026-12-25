@@ -55,7 +55,7 @@ psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -v org=slug-del-cliente -f lrn/import
 
 Resultado esperado: una línea `DELETE n` por paso y `COMMIT`. Quedan los contactos que ya existían; las respuestas rápidas y la marca se ajustan desde las pantallas.
 
-Si el cliente ya trabajó encima, no lo corras: se decide caso por caso. Ojo: `restore.sh` sobre una base con datos no borra lo que se agregó después de la copia, así que no sirve para deshacer una importación.
+Si el cliente ya trabajó encima, no lo corras: se decide caso por caso. No uses `restore.sh` para deshacer una importación: vuelve la base ENTERA (todas las organizaciones) al momento de la copia.
 
 ## Probar sin un cliente
 
