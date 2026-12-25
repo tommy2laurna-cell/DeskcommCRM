@@ -1837,6 +1837,16 @@ STUB
   fi
   printf '  ✓ em --yes a cor sai DECLARADA e vazia (o "estado de fábrica" do resolve.ts)\n'
 
+  # LRN: sin SIGNUP_MODE la app queda en «aberto» y cualquiera crea cuenta en el servidor.
+  if [ "$(valor_no_env "$VPS_PROJ/.env" SIGNUP_MODE)" != so_convite ]; then
+    printf '  ✗ instalação nova sem SIGNUP_MODE=so_convite: o cadastro fica aberto\n'; exit 1
+  fi
+  saida="$(rodar install.sh --yes "SIGNUP_MODE='aberto'")"
+  if [ "$(valor_no_env "$VPS_PROJ/.env" SIGNUP_MODE)" != aberto ]; then
+    printf '  ✗ o instalador trocou o SIGNUP_MODE que a pessoa tinha escolhido\n'; exit 1
+  fi
+  printf '  ✓ instalação nova só por convite; SIGNUP_MODE já definido é conservado\n'
+
   # ── A regra de ouro da doutrina de packaging, no ponto onde ela vale ───────
   # Uma instalação nova gravava `APP_IMAGE=…:latest`, e `latest` aqui significa
   # TOPO DA MAIN (o canal segue a branch default), não a última
@@ -3423,6 +3433,56 @@ if printf '%s' "$_sal" | grep -q 'Ficticia99'; then
 else
   printf '  ✓ el error de psql no cita la contraseña\n'
 fi
+
+# ── LRN: restore.sh restaura de verdad, en una transacción, o falla y lo dice ──
+echo "restore.sh: datos en una sola transacción, y ✓ solo si salió bien"
+TMP_REST="$(mktemp -d)"
+(
+  mkdir -p "$TMP_REST/bin"
+  cp restore.sh _common.sh "$TMP_REST/"
+  : > "$TMP_REST/docker-compose.prod.yml"
+  printf 'NEXT_PUBLIC_SUPABASE_URL="https://db.ejemplo.test"\nSUPABASE_DB_URL="postgresql://ficticio/x"\n' > "$TMP_REST/.env"
+  cat > "$TMP_REST/bin/docker" <<'STUB'
+#!/usr/bin/env bash
+case "$*" in
+  compose*"ps --services"*) echo app ;;
+  compose*) printf '%s\n' "$*" >> compose.log ;;
+  *psql*) printf '%s\n' "$*" > psql.args; cat > psql.sql; exit "${DUBLE_PSQL_RC:-0}" ;;
+esac
+STUB
+  chmod +x "$TMP_REST/bin/docker"
+  cd "$TMP_REST" || exit 1
+  export PATH="$TMP_REST/bin:$PATH"
+  printf '%s\n' 'CREATE SCHEMA auth;' 'COPY auth.users (id) FROM stdin;' 'u1' '\.' \
+    'COPY public.organizations (id, slug) FROM stdin;' 'o1	uno' '\.' \
+    'COPY storage.objects (id) FROM stdin;' 'COPY public.ajena FROM stdin;' '\.' \
+    "SELECT pg_catalog.setval('public.x_seq', 7, true);" '-- PostgreSQL database dump complete' | gzip > db-1.sql.gz
+  restaurar() { echo RESTAURAR | bash restore.sh db-1.sql.gz > salida 2>&1; }
+  falla() { printf '  ✗ %s\n' "$*"; tail -n 15 salida; exit 1; }
+
+  restaurar || falla 'la restauración buena salió con error'
+  grep -q 'banco restaurado' salida || falla 'no dijo que restauró'
+  { grep -q -- '--single-transaction' psql.args && grep -q 'ON_ERROR_STOP=1' psql.args; } || falla 'psql sin transacción única o sin ON_ERROR_STOP'
+  for t in 'DELETE FROM public.organizations;' 'DELETE FROM auth.users;' 'COPY auth.users (id) FROM stdin;' "setval('public.x_seq'"; do
+    grep -qF "$t" psql.sql || falla "falta en lo que se manda a la base: $t"
+  done
+  if grep -qE 'CREATE SCHEMA|storage\.objects|public\.ajena' psql.sql; then falla 'se manda esquema, Storage o texto de otra tabla'; fi
+  { grep -q 'stop app' compose.log && grep -q 'start app' compose.log; } || falla 'no frenó y volvió a levantar el CRM'
+  printf '  ✓ restaura solo datos, en una transacción\n'
+
+  : > compose.log
+  if DUBLE_PSQL_RC=3 restaurar; then falla 'psql falló y el script salió bien'; fi
+  if grep -q 'banco restaurado' salida; then falla 'dijo ✓ con psql fallando'; fi
+  grep -q 'start app' compose.log || falla 'tras la falla no volvió a levantar el CRM'
+  printf '  ✓ si la base rechaza algo, falla sin ✓ y levanta el CRM\n'
+
+  rm psql.sql
+  gunzip -c db-1.sql.gz | head -n 3 | gzip > db-2.sql.gz; mv db-2.sql.gz db-1.sql.gz
+  if restaurar; then falla 'un volcado cortado salió bien'; fi
+  [ ! -f psql.sql ] || falla 'un volcado cortado llegó a la base'
+  printf '  ✓ un volcado cortado no toca la base\n'
+) || fail=1
+rm -rf "$TMP_REST"
 
 echo
 if [ "$fail" = 0 ]; then echo "todos os validadores passaram"; else echo "FALHOU"; fi

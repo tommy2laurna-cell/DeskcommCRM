@@ -35,6 +35,7 @@ jobs:
           bash operacion/test-retencion.sh
           bash operacion/test-salud.sh
           bash operacion/test-alertas.sh
+          bash operacion/test-storage.sh
 
       - name: Instalar rclone
         run: sudo apt-get update -qq && sudo apt-get install -y -qq rclone
@@ -74,6 +75,31 @@ jobs:
           docker volume create waha-media >/dev/null
           docker run --rm -v waha-media:/data alpine:3.20 sh -c 'for i in $(seq 1 100); do head -c 200000 /dev/urandom > /data/m$i.bin; done'
 
+      - name: Archivos reales en Storage (varios buckets, uno con nombre raro)
+        run: |
+          eval "$(supabase status -o env)"
+          echo "::add-mask::$SERVICE_ROLE_KEY"
+          { echo "API_URL=$API_URL"; echo "SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"; } >> "$GITHUB_ENV"
+          source operacion/storage.sh
+          api() { st_curl "$SERVICE_ROLE_KEY" -o "$RUNNER_TEMP/respuesta" -w '%{http_code}' "$@"; }
+          subir() { # bucket nombre tipo -> código HTTP
+            api -X POST -H "Content-Type: $3" -T "$RUNNER_TEMP/archivo" "$API_URL/storage/v1/object/$(urlenc "$1/$2")"
+          }
+          api -X POST -H 'Content-Type: application/json' --data-raw '{"id":"ci-pruebas","name":"ci-pruebas","public":false}' "$API_URL/storage/v1/bucket" | grep -q '^2'
+          : > "$RUNNER_TEMP/archivos.txt"
+          cargar() { # bucket nombre tipo
+            head -c 200000 /dev/urandom > "$RUNNER_TEMP/archivo"
+            code="$(subir "$@")"
+            [[ "$code" = 2* ]] || { echo "::notice::Storage respondió $code a «$2»: $(head -c 300 "$RUNNER_TEMP/respuesta")"; return 1; }
+            printf '%s|%s|%s\n' "$1" "$2" "$(sha256sum < "$RUNNER_TEMP/archivo" | cut -c1-64)" >> "$RUNNER_TEMP/archivos.txt"
+          }
+          cargar whatsapp-media 'org-a/conv 1/foto.jpg' image/jpeg
+          cargar brand-logos 'org-a/logo.png' image/png
+          cargar ci-pruebas 'org-a/para borrar.txt' text/plain
+          # Storage no acepta tildes ni # en los nombres (InvalidKey): va con los signos que sí admite.
+          cargar ci-pruebas 'org-a/raro (copia) & +1 ?.txt' text/plain
+          cat "$RUNNER_TEMP/archivos.txt"
+
       - name: Contar el origen
         run: |
           cat > "$RUNNER_TEMP/conteos.sql" <<'SQL'
@@ -96,7 +122,12 @@ jobs:
           echo "BACKUP_PASSPHRASE=$BACKUP_PASSPHRASE" >> "$GITHUB_ENV"
           export BACKUP_PASSPHRASE SUPABASE_DB_URL="$SRC" BACKUP_REMOTE=":local:$RUNNER_TEMP/offsite" MEDIA_VOLUME=waha-media
           echo "BACKUP_REMOTE=$BACKUP_REMOTE" >> "$GITHUB_ENV"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           bash operacion/backup.sh | tee "$RUNNER_TEMP/backup.out"
+          grep -q 'storage_archivos=4 storage_bajados=4 ' "$RUNNER_TEMP/backup.out"
+          sleep 1
+          bash operacion/backup.sh | tee "$RUNNER_TEMP/backup2.out"
+          grep -q 'storage_archivos=4 storage_bajados=0 ' "$RUNNER_TEMP/backup2.out" || { echo "::error::la segunda copia volvió a bajar archivos"; exit 1; }
           ls -l "$RUNNER_TEMP/offsite"
           # el archivo cifrado no debe contener texto legible de la base
           ! grep -aq "ci.test" "$RUNNER_TEMP"/offsite/auth-*.enc || { echo "::error::el backup de auth NO está cifrado"; exit 1; }
@@ -114,10 +145,34 @@ jobs:
           echo "auth.users del destino:"
           psql "$DST" -tAq -c "select count(*) from auth.users"
 
+      - name: Borrar uno del origen y vaciar los buckets
+        run: |
+          # No hay un segundo Supabase: los archivos se restauran acá mismo, ya vacío.
+          source operacion/storage.sh
+          borrar() { st_curl "$SERVICE_ROLE_KEY" -f -o /dev/null -X DELETE "$API_URL/storage/v1/$1"; }
+          borrar "object/$(urlenc 'ci-pruebas/org-a/para borrar.txt')"
+          while IFS='|' read -r b n h; do
+            [ "$n" = 'org-a/para borrar.txt' ] || borrar "object/$(urlenc "$b/$n")"
+          done < "$RUNNER_TEMP/archivos.txt"
+          borrar bucket/ci-pruebas
+          [ "$(psql "$SRC" -tAq -c 'select count(*) from storage.objects')" = 0 ]
+
       - name: Restaurar
         run: |
+          export RESTORE_SUPABASE_URL="$API_URL" RESTORE_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          export PRUEBA_STORAGE_LOCAL=1 # solo para este ensayo: deja subir al Supabase local en uso
           export RESTORE_DB_URL="$DST" SUPABASE_DB_URL="$SRC" MEDIA_RESTORE_VOLUME=waha-media-restaurada RESTORE_APPLY_BASELINE=0
           bash operacion/restaurar.sh latest | tee "$RUNNER_TEMP/restaurar.out"
+
+      - name: Comparar los archivos de Storage
+        run: |
+          source operacion/storage.sh
+          grep -q 'storage_subidos=4 ' "$RUNNER_TEMP/restaurar.out"
+          while IFS='|' read -r b n h; do
+            st_curl "$SERVICE_ROLE_KEY" -f -o "$RUNNER_TEMP/vuelto" "$API_URL/storage/v1/object/$(urlenc "$b/$n")"
+            [ "$(sha256sum < "$RUNNER_TEMP/vuelto" | cut -c1-64)" = "$h" ] || { echo "::error::no volvió igual: $b/$n"; exit 1; }
+          done < "$RUNNER_TEMP/archivos.txt"
+          echo "storage: IGUAL ($(wc -l < "$RUNNER_TEMP/archivos.txt") archivos)"
 
       - name: Comparar conteos
         run: |

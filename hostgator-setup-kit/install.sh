@@ -1618,6 +1618,9 @@ esac
   esac
   envq APP_NAME "$APP_NAME"
   envq APP_LOCALE "$APP_LOCALE"
+  printf '# Quién puede crear una cuenta: so_convite (solo invitados) o aberto (cualquiera).\n'
+  printf '# Lo que se elija en /admin/cadastro manda sobre esta línea.\n'
+  envq SIGNUP_MODE "${SIGNUP_MODE:-so_convite}"
   envq APP_LOGO_URL "${APP_LOGO_URL:-}"
   # Perguntar sem gravar seria PIOR que não perguntar: este bloco fecha com
   # `} > .env`, que TRUNCA o arquivo a partir da lista fechada de `envq` acima e

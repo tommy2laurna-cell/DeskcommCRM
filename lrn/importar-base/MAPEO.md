@@ -17,7 +17,7 @@ Regla: nada se descarta en silencio. Lo que no tiene lugar sale en el informe co
 | `cuenta.telefono`, `cuenta.email`, `cuenta.notas`, `cuenta.extra`, `cuenta.borrada` | Nota de cada contacto de la cuenta. Cuenta sin contactos: no tiene lugar |
 | `cuenta.creada`, `cuenta.actualizada` | No tiene lugar (no hay entidad cuenta) |
 | `cuenta.busqueda`, `contacto.busqueda` | Interno (columna calculada) |
-| `contacto.id` | `source = importar-base`, `source_metadata.id_externo = c<id>` |
+| `contacto.id` | `source = importar-base`, `source_metadata.id_externo = c<id>`; el `id` del contacto que se crea es fijo (UUID v5 de organización + `importar-base` + `c<id>`), así se reconoce aunque se anonimice |
 | `contacto.cuenta_id` | Define qué datos de cuenta lleva |
 | `contacto.nombre`, `contacto.telefono`, `contacto.email`, `contacto.creado` | `contacts` name, phone_number (E.164), email, created_at. Teléfono o email que no valen: a la nota |
 | `contacto.nacimiento` | `contacts.birthdate` |

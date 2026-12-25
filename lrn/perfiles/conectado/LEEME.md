@@ -46,5 +46,5 @@ Sin medir en ejecución: ver `ESTADO.md`.
 ## Riesgos que hay que decirle al cliente
 
 - Baneo del número con WAHA (QR).
-- Las imágenes `ghcr.io/tommy2laurna-cell/*` son de LRN y todavía no están
-  fijadas por versión (pendiente en `ESTADO.md`).
+- Las imágenes `ghcr.io/tommy2laurna-cell/*` son de LRN. Van fijadas por versión:
+  sin `APP_IMAGE`, `WORKER_IMAGE` y `SCHEDULER_IMAGE` Docker no arranca.

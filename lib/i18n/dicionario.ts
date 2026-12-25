@@ -4210,6 +4210,7 @@ export const DICIONARIO: Traducoes = {
   "você definiu aqui": { es: "tú lo definiste aquí" },
   "é o padrão do sistema": { es: "es el predeterminado del sistema" },
   "veio de quem instalou o sistema": { es: "vino de quien instaló el sistema" },
+  "de quem instalou o sistema": { es: "de quien instaló el sistema" },
   "Como sua empresa aparece": { es: "Cómo aparece tu empresa" },
   "Nome da sua empresa": { es: "Nombre de tu empresa" },
   "Aparece no menu lateral, para quem trabalha aqui. Deixe em branco para usar": {

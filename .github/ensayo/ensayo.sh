@@ -3,7 +3,7 @@
 # un runner descartable: cambia el almacén de certificados y reinicia Docker.
 # Todos los valores son ficticios y se generan acá.
 #
-#   bash ensayo.sh preparar|instalar|reiniciar|repetir|actualizar|volver|sin-claves
+#   bash ensayo.sh preparar|instalar|reiniciar|repetir|copiar|actualizar|volver|restaurar|sin-claves
 #
 # Se copia fuera del repo antes de usarlo: update.sh hace `git checkout` de un tag.
 set -euo pipefail
@@ -64,6 +64,9 @@ preparar() {
   sed -n 2p "$W/tags" | sed 's/^v//' > "$W/anterior"
   [ -s "$W/anterior" ] || { echo "::error::hacen falta dos versiones publicadas"; exit 1; }
   echo "se instala $(version anterior), se actualiza a $(version nueva) y se vuelve"
+  # El restaurar que se prueba es el de este commit: después update.sh cambia de tag.
+  mkdir -p "$W/kit"
+  cp "$REPO/hostgator-setup-kit/_common.sh" "$REPO/hostgator-setup-kit/backup.sh" "$REPO/hostgator-setup-kit/restore.sh" "$W/kit/"
 
   # HTTPS delante del Supabase local: install.sh solo acepta https://.
   mkdir -p "$W/tls"
@@ -137,6 +140,27 @@ mover() {  # mover <anterior|nueva> <log>
 }
 actualizar() { mover nueva 3-actualizar.log; }
 volver()     { mover anterior 4-volver.log; }
+
+# La vuelta atrás que recomienda update.sh: copia de antes de actualizar, restaurada
+# sobre el esquema ya actualizado y con datos cambiados desde entonces.
+copiar() {
+  (cd "$REPO" && BACKUP_DIR="$W/copia" bash "$W/kit/backup.sh") 2>&1 | tee "$LOGS/3-copiar.log"
+}
+restaurar() {
+  local dump nombre
+  dump="$(ls -1 "$W"/copia/db-*.sql.gz | tail -1)"
+  psql "$DB" -v ON_ERROR_STOP=1 -q <<'SQL'
+update public.organizations set display_name = 'Cambiada despues de la copia' where slug = 'marca-ensayo';
+insert into public.organizations (slug, legal_name, display_name) values ('despues-de-la-copia', 'Despues', 'Despues');
+update auth.users set encrypted_password = 'rota' where email = 'duenio@ejemplo.test';
+SQL
+  (cd "$REPO" && echo RESTAURAR | bash "$W/kit/restore.sh" "$dump") 2>&1 | tee "$LOGS/5-restaurar.log"
+  nombre="$(psql "$DB" -tAc "select display_name from public.organizations where slug='marca-ensayo'")"
+  [ "$nombre" = 'Marca de ensayo' ] || { echo "::error::el dato cambiado no volvió: $nombre"; exit 1; }
+  [ "$(psql "$DB" -tAc "select count(*) from public.organizations where slug='despues-de-la-copia'")" = 0 ] \
+    || { echo "::error::quedó una fila creada después de la copia"; exit 1; }
+  verificar anterior   # incluye el login del dueño: la contraseña volvió
+}
 
 # Ninguna salida del kit ni log del stack puede traer los secretos generados.
 sin_claves() {

@@ -26,6 +26,7 @@ function payload(): ExportPayload {
     activities: [],
     appointments: [],
     tasks: [],
+    lead_notes: [],
     webhook_captures: [],
     audit_log_extract: [],
     meeting_deliveries: [
