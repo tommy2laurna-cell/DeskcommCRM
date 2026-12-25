@@ -6,6 +6,7 @@
  * nasce de uma diferença real e medida entre WAHA e Meta Cloud; capability que
  * ninguém consome é código morto, e o teste de matriz reprova.
  */
+import { ehRedeSocial } from "./rede-social";
 import type { ChannelCapabilities, ChannelProvider, ProviderDeMensagem } from "./types";
 
 export type { ChannelProvider, ChannelCapabilities, ProviderDeMensagem };
@@ -171,7 +172,27 @@ export function canalConhecidoSemMensagem(provider: string | null | undefined): 
   return (PROVIDERS_SEM_MENSAGEM as readonly string[]).includes(provider ?? "");
 }
 
-export function capabilitiesOf(provider: ChannelProvider): ChannelCapabilities {
+/**
+ * Instagram e Facebook são a mesma conta do intermediário com outras regras:
+ * sem modelos, sem nota de voz, sem grupos, janela de 24h.
+ */
+const CAPACIDADES_DE_REDE_SOCIAL: ChannelCapabilities = {
+  freeformOutsideWindow: false,
+  requiresTemplates: false,
+  canManageTemplates: false,
+  banRisk: false,
+  minIntervalMs: null,
+  voiceNote: "none",
+  groups: "none",
+  costPerMessage: false,
+};
+
+/** `platform` é `channel_sessions.platform`; sem ela (ou `whatsapp`) vale o provider. */
+export function capabilitiesOf(
+  provider: ChannelProvider,
+  platform?: string | null,
+): ChannelCapabilities {
+  if (ehRedeSocial(platform)) return CAPACIDADES_DE_REDE_SOCIAL;
   const caps = CHANNEL_CAPABILITIES[provider as ProviderDeMensagem];
   // Fail-closed: provider fora da matriz não herda o default do WAHA. O tipo
   // barra em compilação; isto barra o que vem do banco em runtime.

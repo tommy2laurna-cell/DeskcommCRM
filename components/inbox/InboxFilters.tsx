@@ -13,6 +13,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useConversationTagVocabulary } from "@/hooks/inbox/useConversationTags";
 import { useConversationCounts } from "@/hooks/inbox/useConversationCounts";
@@ -95,7 +97,8 @@ export function InboxFilters({ value, onChange }: Props) {
       setSearchInput(value.search);
     }
   }, [value.search]);
-  const { data: channels } = useChannelSessions({ refetchInterval: 30_000 });
+  const { data: channels } = useChannelSessions({ refetchInterval: 30_000, incluirRedes: true });
+  const temRedeSocial = channels?.some((c) => ehRedeSocial(c.platform)) ?? false;
   const { activeOrg } = useAuth();
   const { data: tagVocabulary } = useConversationTagVocabulary(activeOrg?.orgId ?? null);
   // Os MESMOS filtros que a lista aplicou. Badge que conta o que a aba não mostra
@@ -257,17 +260,20 @@ export function InboxFilters({ value, onChange }: Props) {
                     "h-8 min-w-0 flex-1 rounded-full border-transparent bg-surface-elevated px-3 text-xs shadow-none",
                     value.channel_session_id != null && "border-accent bg-accent-soft text-accent",
                   )}
-                  aria-label={t("Filtrar por número de WhatsApp")}
+                  aria-label={t(temRedeSocial ? "Filtrar por canal" : "Filtrar por número de WhatsApp")}
                 >
-                  <SelectValue placeholder={t("Todos os números")} />
+                  <SelectValue placeholder={t(temRedeSocial ? "Todos os canais" : "Todos os números")} />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="all">{t("Todos os números")}</SelectItem>
+                  <SelectItem value="all">{t(temRedeSocial ? "Todos os canais" : "Todos os números")}</SelectItem>
                   {filtroForaDaLista && value.channel_session_id != null && (
                     <SelectItem value={value.channel_session_id}>{t("Número removido")}</SelectItem>
                   )}
                   {channels?.map((c) => (
                     <SelectItem key={c.id} value={c.id}>
+                      {temRedeSocial && (
+                        <IconeDaRede platform={c.platform} size={12} className="mr-1.5 inline align-[-2px]" />
+                      )}
                       {channelLabel(c)}
                     </SelectItem>
                   ))}

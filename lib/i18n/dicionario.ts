@@ -8327,6 +8327,21 @@ export const DICIONARIO: Traducoes = {
   "No Instagram e no Facebook só uma pessoa pode responder.": {
     es: "En Instagram y Facebook solo puede responder una persona.",
   },
+  "Instagram e Facebook não têm modelos de mensagem.": {
+    es: "Instagram y Facebook no tienen plantillas de mensaje.",
+  },
+  "Instagram e Facebook não aceitam nota de voz.": {
+    es: "Instagram y Facebook no aceptan notas de voz.",
+  },
+  "O Instagram aceita até 1000 bytes por mensagem. Encurte o texto ou mande em partes.": {
+    es: "Instagram acepta hasta 1000 bytes por mensaje. Acortá el texto o mandalo en partes.",
+  },
+  "Passaram mais de 7 dias desde a última mensagem da pessoa. Só dá para responder quando ela escrever de novo.": {
+    es: "Pasaron más de 7 días desde el último mensaje de la persona. Solo se puede responder cuando vuelva a escribir.",
+  },
+  "Outro aplicativo está com esta conversa (Meta Business Suite ou outra integração). Libere a conversa nele e tente de novo.": {
+    es: "Otra aplicación tiene esta conversación (Meta Business Suite u otra integración). Liberala ahí y volvé a intentar.",
+  },
   "Contato anonimizado não pode ser compartilhado.": {
     es: "Un contacto anonimizado no puede ser compartido.",
   },
@@ -9546,6 +9561,19 @@ export const DICIONARIO: Traducoes = {
   "há 2 h": { es: "hace 2 h" },
   "para que se leia.": { es: "para que se lea." },
   "para que se leiam.": { es: "para que se lean." },
+  "Rede desconhecida.": { es: "Red desconocida." },
+  "Responde uma pessoa. A IA não responde no Instagram nem no Messenger.": { es: "Responde una persona. La IA no contesta en Instagram ni Messenger." },
+  "Conta conectada": { es: "Cuenta conectada" },
+  "É o identificador da conta no painel do provedor — não o da Meta.": { es: "Es el identificador de la cuenta en el panel del proveedor, no el de Meta." },
+  "Instagram e Facebook (opcional)": { es: "Instagram y Messenger (opcional)" },
+  "A conta sai desta lista.": { es: "La cuenta sale de esta lista." },
+  "Filtrar por canal": { es: "Filtrar por canal" },
+  "Todos os canais": { es: "Todos los canales" },
+  "Só uma pessoa · até 7 dias": { es: "Solo una persona · hasta 7 días" },
+  "Janela fechada": { es: "Ventana cerrada" },
+  "A pessoa ainda não escreveu. No Instagram e no Facebook só dá para responder depois que ela escreve.": { es: "La persona todavía no escribió. En Instagram y Facebook solo se puede responder después de que escriba." },
+  "Passaram mais de 24h: esta resposta sai como atendimento de uma pessoa, até 7 dias depois da última mensagem dela.": { es: "Pasaron más de 24 h: esta respuesta sale como atención de una persona, hasta 7 días después de su último mensaje." },
+  "Rede": { es: "Red" },
 };
 
 /**

@@ -41,6 +41,8 @@ import {
   Warning,
 } from "@/lib/ui/icons";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
 import { useT } from "@/hooks/i18n/useT";
 
 type Variant = "success" | "warning" | "error" | "neutral";
@@ -113,7 +115,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
     isLoading,
     isError,
     schemaOutdated,
-  } = useChannelSessions({ refetchInterval: 10_000 });
+  } = useChannelSessions({ refetchInterval: 10_000, incluirRedes: true });
   const [busyId, setBusyId] = useState<string | null>(null);
   const createKey = useRef<string | null>(null);
   const [connectionDetail, setConnectionDetail] = useState<string | null>(null);
@@ -338,12 +340,17 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
             // podendo ser excluído.
             const vivaNoTransporte = dependeDoTransporte(c);
             const podeExcluir = wahaConfigured || !vivaNoTransporte;
+            const social = ehRedeSocial(c.platform);
             return (
               <Card key={c.id} className="flex flex-col gap-3 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
-                      <Phone size={16} className="text-muted-foreground" aria-hidden />
+                      {social ? (
+                        <IconeDaRede platform={c.platform} size={16} className="text-muted-foreground" />
+                      ) : (
+                        <Phone size={16} className="text-muted-foreground" aria-hidden />
+                      )}
                       <span className="truncate text-sm font-medium">{channelLabel(c, t)}</span>
                     </div>
                     {c.phone_number && c.display_name && (
@@ -359,7 +366,11 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
                     ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
                     : t("Ainda não verificado")}
                 </p>
-                <ChannelAiAccess channelId={c.id} />
+                {social ? (
+                  <p className="text-xs text-muted-foreground">{t("Responde uma pessoa. A IA não responde no Instagram nem no Messenger.")}</p>
+                ) : (
+                  <ChannelAiAccess channelId={c.id} />
+                )}
                 <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
                 <div className="mt-auto flex flex-wrap gap-2">
                   {/* Some no canal oficial em vez de aparecer desabilitado: não é
@@ -381,10 +392,12 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
                       {t("Reconectar")}
                     </Button>
                   )}
-                  <Button variant="outline" size="sm" onClick={() => setAntiBanId(c.id)}>
-                    <ShieldCheck size={14} aria-hidden />
-                    {t("Proteção de envio")}
-                  </Button>
+                  {!social && (
+                    <Button variant="outline" size="sm" onClick={() => setAntiBanId(c.id)}>
+                      <ShieldCheck size={14} aria-hidden />
+                      {t("Proteção de envio")}
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
                     size="sm"
@@ -566,7 +579,13 @@ function ExcluirCanalDialog({
           </DialogTitle>
           <DialogDescription asChild>
             <div className="space-y-2">
-              <p>{t("O número será desconectado do WhatsApp e sai desta lista.")}</p>
+              <p>
+                {t(
+                  ehRedeSocial(canal.platform)
+                    ? "A conta sai desta lista."
+                    : "O número será desconectado do WhatsApp e sai desta lista.",
+                )}
+              </p>
               {isPending ? (
                 <p>{t("Verificando o que está ligado a este número…")}</p>
               ) : isError || !impact ? (

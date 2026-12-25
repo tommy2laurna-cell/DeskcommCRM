@@ -17,6 +17,7 @@ import { metadataInicialDoCanal } from "@/lib/ai/elegibilidade/pre-go-live";
 
 import { ARCHIVED_AT, queryTolerantToMissingArchived } from "./archived";
 import { CHANNEL_PROVIDER_ZERNIO } from "./capabilities";
+import { PLATAFORMA_WHATSAPP } from "./rede-social";
 import { zernioBaseUrl } from "./zernio/credentials";
 import type { ChannelProvider } from "./types";
 
@@ -39,9 +40,22 @@ export const PARTNER_CHANNEL_PROVIDER: ChannelProvider = CHANNEL_PROVIDER_ZERNIO
  */
 export const PARTNER_CHANNEL_LABEL = "Zernio";
 
+/** A rede que a sessão atende. Instagram e Facebook são a mesma conta do provedor. */
+export const permiteConectarRedes = () => process.env.CRM_REDES_SOCIALES === "1";
+export const PARTNER_PLATFORMS = ["whatsapp", "instagram", "facebook"] as const;
+export type PartnerPlatform = (typeof PARTNER_PLATFORMS)[number];
+
+const NOME_DA_REDE: Record<PartnerPlatform, string> = {
+  whatsapp: "WhatsApp",
+  instagram: "Instagram",
+  facebook: "Facebook",
+};
+
 export interface PartnerCredentialsInput {
   accountId: string;
   apiKey: string;
+  /** Sem ela, WhatsApp. */
+  platform?: PartnerPlatform;
 }
 
 export type PartnerValidation =
@@ -56,7 +70,7 @@ export type PartnerValidation =
   | { ok: false; reason: string };
 
 /**
- * A credencial presta, e a conta é mesmo de WhatsApp?
+ * A credencial presta, e a conta é mesmo da rede pedida?
  *
  * Confere as DUAS coisas de propósito. Uma chave válida apontando para uma
  * conta de outra rede autentica bem e falha em todo envio — e o operador veria
@@ -105,10 +119,12 @@ export async function validatePartnerCredentials(
     return { ok: false, reason: "Conta não encontrada para esta chave." };
   }
 
-  if (conta.platform !== "whatsapp") {
+  // Os valores de `platform` para Instagram e Facebook estão sem medir contra o provedor.
+  const rede = input.platform ?? PLATAFORMA_WHATSAPP;
+  if (conta.platform !== rede) {
     return {
       ok: false,
-      reason: `Esta conta é de ${String(conta.platform ?? "outra rede")}, não de WhatsApp.`,
+      reason: `Esta conta é de ${String(conta.platform ?? "outra rede")}, não de ${NOME_DA_REDE[rede as PartnerPlatform]}.`,
     };
   }
 
@@ -165,6 +181,8 @@ function toPartnerSession(row: Record<string, unknown> | null): PartnerSession |
 export async function findPartnerSession(
   admin: SupabaseClient,
   organizationId: string,
+  // Uma organização pode ter uma sessão por rede no mesmo provedor.
+  platform: PartnerPlatform = PLATAFORMA_WHATSAPP,
 ): Promise<PartnerSession | null> {
   const buscar = (colunas: string) =>
     admin
@@ -172,6 +190,7 @@ export async function findPartnerSession(
       .select(colunas)
       .eq("organization_id", organizationId)
       .eq("provider", PARTNER_CHANNEL_PROVIDER)
+      .eq("platform", platform)
       .maybeSingle();
 
   const { data } = await queryTolerantToMissingArchived(
@@ -194,6 +213,7 @@ export async function savePartnerSession(
   input: {
     organizationId: string;
     existingId: string | null;
+    platform?: PartnerPlatform;
     accountId: string;
     apiKeyEncrypted: string;
     webhookPathToken: string;
@@ -205,6 +225,7 @@ export async function savePartnerSession(
   const linha = {
     organization_id: input.organizationId,
     provider: PARTNER_CHANNEL_PROVIDER,
+    platform: input.platform ?? PLATAFORMA_WHATSAPP,
     zernio_account_id: input.accountId,
     zernio_token_encrypted: input.apiKeyEncrypted,
     webhook_path_token: input.webhookPathToken,
@@ -216,7 +237,10 @@ export async function savePartnerSession(
   };
 
   const { error } = input.existingId
-    ? await admin.from("channel_sessions").update(linha).eq("id", input.existingId)
+    ? await admin.from("channel_sessions").update(linha)
+        .eq("organization_id", input.organizationId)
+        .eq("platform", linha.platform)
+        .eq("id", input.existingId)
     : await admin
         .from("channel_sessions")
         .insert({ ...linha, metadata: metadataInicialDoCanal() });

@@ -8,6 +8,7 @@ import type { Logger } from "../obs/logger";
 import { runBeforeSend } from "../guardrails/before-send";
 import { deriveLgpdFromContact, type LgpdContactFields } from "../guardrails/lgpd/legal-basis";
 import { withServiceJob } from "@/lib/atendimento/fronteira-server";
+import { envioBloqueadoEmRedeSocial } from "@/lib/channels/rede-social";
 import { parseServiceBoundary, StaleServiceBoundaryError } from "@/lib/atendimento/fronteira";
 import {
   assertMeetingDeliveryPg,
@@ -62,12 +63,13 @@ export function createMeetDeliveryHandler(deps: {
             time_zone: string;
             channel_session_id: string;
             daily_message_limit: number | null;
+            platform?: string;
             archived_at: string | null;
             contact_locale: string | null;
             organization_locale: string;
           }
         >(
-          `select a.meeting_url,a.starts_at,a.time_zone,c.source,c.consent,c.is_anonymized,c.locale as contact_locale,o.locale as organization_locale,v.channel_session_id,s.daily_message_limit,to_jsonb(s)->>'archived_at' as archived_at
+          `select a.meeting_url,a.starts_at,a.time_zone,c.source,c.consent,c.is_anonymized,c.locale as contact_locale,o.locale as organization_locale,v.channel_session_id,s.daily_message_limit,s.platform,to_jsonb(s)->>'archived_at' as archived_at
            from calendar_appointments a join contacts c on c.organization_id=a.organization_id and c.id=a.contact_id
            join organizations o on o.id=a.organization_id
            join conversations v on v.organization_id=a.organization_id and v.contact_id=c.id and v.id=$3
@@ -82,7 +84,7 @@ export function createMeetDeliveryHandler(deps: {
         );
         const row = rows[0];
         const url = meetVideoUrl(row?.meeting_url);
-        if (!row || !url || row.archived_at) {
+        if (!row || !url || row.archived_at || envioBloqueadoEmRedeSocial(row.platform, "ai_agent")) {
           await settle("blocked:channel");
           return;
         }

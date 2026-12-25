@@ -31,6 +31,7 @@ export type { SendOutcome, SendLedgerStatus } from './send-ledger';
 
 import { ApiError } from '@/lib/api/types';
 import { sendMessageHandler } from '@/app/api/v1/messages/_handler';
+import { envioBloqueadoEmRedeSocial } from '@/lib/channels/rede-social';
 import type { Message } from '@/lib/types/messaging';
 
 import type { Queryable } from '../../queue/queue';
@@ -79,6 +80,14 @@ export async function sendTurnMessage(
   input: SendMessageInput,
 ): Promise<SendOutcome> {
   if (input.agentOperation) await assertAgentOperationPg(db, input.agentOperation);
+  // Instagram/Facebook: erro terminal, o worker cancela o job sem retentar.
+  const { rows: canal } = await db.query<{ platform: string }>(
+    `select s.platform from conversations c
+       join channel_sessions s on s.organization_id = c.organization_id and s.id = c.channel_session_id
+      where c.organization_id = $1 and c.id = $2`,
+    [input.tenantId, input.conversationId],
+  );
+  if (envioBloqueadoEmRedeSocial(canal[0]?.platform, 'ai_agent')) throw new StaleServiceBoundaryError();
   const { rows: sourceJobs } = await db.query<{ kind: string; payload: Record<string, unknown> }>(
     'select payload,kind from job_queue where id=$1 and organization_id=$2 and contact_id=$3',
     [input.jobId, input.tenantId, input.leadId],

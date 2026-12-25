@@ -110,9 +110,9 @@ export const zernioAdapter: ChannelAdapter = {
     //
     // Devolver `null` aqui é dizer "não há como falar com esta pessoa", e é
     // falso: acabamos de receber uma mensagem dela.
-    const opaco = input.waIdentity?.includes(":")
-      ? input.waIdentity.slice(input.waIdentity.indexOf(":") + 1)
-      : null;
+    // Instagram e Facebook: nunca há telefone; o contato é `ig:`/`fb:`.
+    const id = input.waIdentity ?? input.socialIdentity;
+    const opaco = id?.includes(":") ? id.slice(id.indexOf(":") + 1) : null;
     return opaco && opaco.length > 0 ? opaco : null;
   },
 
@@ -201,6 +201,11 @@ export const zernioAdapter: ChannelAdapter = {
       // `wamid`. É o `external_id` da linha citada, nunca o `id` da nossa
       // tabela: o provider nunca viu o nosso. Só entra quando existe.
       ...(envelope.replyToExternalId ? { replyTo: envelope.replyToExternalId } : {}),
+      // O Instagram ignora `messagingType` e só lê `messageTag`; o Facebook
+      // exige os dois (doc do provider, 2026-12-24, sem medir).
+      ...(envelope.messageTag
+        ? { messagingType: "MESSAGE_TAG", messageTag: envelope.messageTag }
+        : {}),
     };
 
     await envelope.beforeSend?.();
@@ -224,6 +229,13 @@ export const zernioAdapter: ChannelAdapter = {
       // O `code` do provider entra na mensagem quando existe: é ele que
       // distingue "fora da janela" de "número bloqueado" de "conta suspensa", e
       // sem isso o operador vê só "falhou".
+      // 409 `not_thread_owner` (Messenger/Instagram): a frase vai direto para a
+      // tela, e é chave do dicionário. Doc do provider, 2026-12-24, sem medir.
+      if (res.status === 409 && json?.code === "not_thread_owner") {
+        throw new Error(
+          "Outro aplicativo está com esta conversa (Meta Business Suite ou outra integração). Libere a conversa nele e tente de novo.",
+        );
+      }
       const detalhe = json?.code ? `${json.code}: ${json.error ?? ""}` : (json?.error ?? res.statusText);
       throw new Error(`zernio_send_failed: ${res.status} ${detalhe}`.trim());
     }

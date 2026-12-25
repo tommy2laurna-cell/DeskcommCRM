@@ -107,6 +107,8 @@ jobs:
           create extension if not exists pg_trgm with schema public;
           SQL
           psql "$DB" -v ON_ERROR_STOP=1 -q -f objetivo/supabase/baseline.sql
+          # Solo en este Postgres descartable: cifrar los secretos ficticios de los webhooks.
+          psql "$DB" -v ON_ERROR_STOP=1 -q -c "insert into private.app_secrets(name,value) values ('nuvemshop_oauth_key',gen_random_uuid()::text)"
           IDS=$(docker ps -q --filter name=supabase_realtime)
           [ -n "$IDS" ] || { echo "::error::Sin contenedor supabase_realtime"; exit 1; }
           docker restart $IDS >/dev/null

@@ -3,7 +3,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/hooks/auth/AuthProvider";
-import { estadoDaJanela, formatarDecorrido } from "@/lib/channels/janela";
+import { estadoDaJanela, formatarDecorrido, janelaSocial } from "@/lib/channels/janela";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
 import { JanelaFechadaAviso } from "@/components/inbox/JanelaFechadaAviso";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useCloseConversation } from "@/hooks/inbox/useCloseConversation";
@@ -318,11 +319,22 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
   // Reusa o `blockedReason` que já existe (contato bloqueado/anonimizado) em vez
   // de um segundo mecanismo de bloqueio: dois caminhos para desabilitar o mesmo
   // composer divergem, e o segundo esquece de cobrir o áudio ou o anexo.
+  // Em Instagram e Facebook não há modelo: até 24h normal, até 7 dias só uma pessoa, depois nada.
+  const social = ehRedeSocial(selectedConversation?.channel_sessions?.platform);
+  const janelaDaRede = social
+    ? janelaSocial(selectedConversation?.last_inbound_at ?? null, agoraJanela)
+    : null;
   const janela = estadoDaJanela(
-    selectedConversation?.channel_sessions?.provider ?? null,
+    social ? null : (selectedConversation?.channel_sessions?.provider ?? null),
     selectedConversation?.last_inbound_at ?? null,
     agoraJanela,
   );
+  const motivoDaRede =
+    janelaDaRede === "fechada"
+      ? selectedConversation?.last_inbound_at
+        ? t("Passaram mais de 7 dias desde a última mensagem da pessoa. Só dá para responder quando ela escrever de novo.")
+        : t("A pessoa ainda não escreveu. No Instagram e no Facebook só dá para responder depois que ela escreve.")
+      : null;
   const motivoDaJanela =
     janela.tipo === "fechada"
       ? janela.fechadaHaMs === null
@@ -494,6 +506,12 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
               <ChatThread conversationId={selectedConversation.id} onResponder={setRespondendo} />
             </div>
             <RetentionNotice conversationId={selectedConversation.id} />
+            {janelaDaRede && janelaDaRede !== "normal" && (
+              <p role="status" className="border-t border-warning/40 bg-warning-bg px-4 py-3 text-xs text-warning-fg">
+                {motivoDaRede ??
+                  t("Passaram mais de 24h: esta resposta sai como atendimento de uma pessoa, até 7 dias depois da última mensagem dela.")}
+              </p>
+            )}
             {motivoDaJanela && (
               <JanelaFechadaAviso
                 conversationId={selectedConversation.id}
@@ -505,7 +523,8 @@ export function InboxLayout({ initialSelectedId = null }: InboxLayoutProps = {})
               ref={composerRef}
               conversationId={selectedConversation.id}
               blockedReason={supportReadonly ? "Acompanhamento somente leitura" : blockedReason}
-              janelaFechada={motivoDaJanela}
+              janelaFechada={motivoDaJanela ?? motivoDaRede}
+              redeSocial={social}
               disabled={selectedConversation.status === "closed"}
               contactName={selectedConversation.contacts?.name ?? null}
               respondendo={respondendo}

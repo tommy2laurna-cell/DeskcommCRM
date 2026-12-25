@@ -20,6 +20,8 @@ export interface ContactSummary {
    *  só para saber SE existe foto; a imagem vem de /api/v1/contacts/{id}/avatar,
    *  que assina a URL. Opcional: conversas em cache de antes do campo existir. */
   avatar_storage_path?: string | null;
+  /** @usuário de Instagram ou Facebook. Ausente no WhatsApp. */
+  social_username?: string | null;
   /**
    * A trava irrevogável pelo agente: ligada, NENHUM envio automático sai (o
    * guard de before-send lê esta coluna). É o sinal mais honesto de "a pessoa
@@ -46,6 +48,8 @@ export interface ChannelSummary {
    * que a doutrina proíbe, e ele mora atrás do seam.
    */
   provider: string | null;
+  /** 'whatsapp' | 'instagram' | 'facebook'. Ausente = WhatsApp. */
+  platform?: string | null;
 }
 
 export type ConversationWithContact = Conversation & {

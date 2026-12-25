@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
+import { permiteConectarRedes } from "@/lib/channels/connect";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { ConexoesShell } from "@/components/connections/ConexoesShell";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -35,7 +36,7 @@ export default async function ConnectionsPage() {
           )}
         </p>
       </header>
-      <ConexoesShell wahaConfigured={wahaConfigured} wacallsConfigured={wacallsConfigured} />
+      <ConexoesShell mostrarRedes={permiteConectarRedes()} wahaConfigured={wahaConfigured} wacallsConfigured={wacallsConfigured} />
     </div>
   );
 }

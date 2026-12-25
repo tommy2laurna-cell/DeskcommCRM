@@ -14,6 +14,8 @@ import { cn } from "@/lib/utils";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { ehRedeSocial } from "@/lib/channels/rede-social";
+import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 
 interface Props {
   conversation: ConversationWithContact;
@@ -29,6 +31,8 @@ interface Props {
    * onde vivem os avisos que importam (bloqueado, tags).
    */
   mostrarCanal?: boolean;
+  /** Mostrar o ícone da rede em todas as linhas. Conversa de rede social mostra sempre. */
+  mostrarRede?: boolean;
   /**
    * Mostrar QUEM está no comando de cada conversa.
    *
@@ -116,6 +120,7 @@ export function ConversationListItem({
   onSelect,
   queuePosition,
   mostrarCanal,
+  mostrarRede,
   mostrarAtendente,
   mostrarAutomatico = true,
   automaticoDaOrg,
@@ -124,6 +129,8 @@ export function ConversationListItem({
   const t = useT();
   const c = conversation.contacts ?? null;
   const displayName = rotuloDoContato(c, t);
+  const platform = conversation.channel_sessions?.platform ?? null;
+  const social = ehRedeSocial(platform);
   const phoneFallback = c?.phone_number ? phoneForDisplay(c.phone_number) : "??";
   const tags = c?.tags ?? [];
   const visibleTags = tags.slice(0, 2);
@@ -171,7 +178,8 @@ export function ConversationListItem({
     bot_silenced_until: conversation.bot_silenced_until ?? null,
     force_human: c?.force_human ?? null,
     is_blocked: c?.is_blocked ?? null,
-    automaticoDaOrg,
+    // Em rede social o automático nunca responde: o selo não pode dizer que está no comando.
+    automaticoDaOrg: social ? false : automaticoDaOrg,
   });
   const isAi = comando.quem === "automatico";
   const dot = COR_DO_COMANDO[comando.quem] ?? COR_DO_COMANDO.ninguem;
@@ -252,6 +260,9 @@ export function ConversationListItem({
               c?.is_anonymized && "font-normal italic text-text-muted",
             )}
           >
+            {(social || mostrarRede) && (
+              <IconeDaRede platform={platform} size={13} className="mr-1 inline align-[-2px] text-text-muted" />
+            )}
             {displayName}
           </span>
           <span
@@ -303,7 +314,7 @@ export function ConversationListItem({
                 className="h-4 gap-1 px-1.5 text-[10px] font-normal text-text-muted"
                 title={`${t("Entrou por")} ${rotuloCanal}`}
               >
-                <Phone size={9} weight="regular" aria-hidden />
+                {social ? <IconeDaRede platform={platform} size={9} /> : <Phone size={9} weight="regular" aria-hidden />}
                 {rotuloCanal}
               </Badge>
             )}
