@@ -40,6 +40,8 @@ jobs:
         run: |
           mv supabase/migrations /tmp/migrations-off
           mkdir -p supabase/migrations
+          # Una bajada de imágenes puede ocupar 5432x como puerto de salida: se reservan.
+          sudo sysctl -qw net.ipv4.ip_local_reserved_ports=54320-54329
           supabase start
 
       - name: Extensiones + baseline.sql
