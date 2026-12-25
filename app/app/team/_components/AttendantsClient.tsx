@@ -148,7 +148,7 @@ function ScheduleDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>
+      <DialogContent className="max-h-[90vh] grid-cols-[minmax(0,1fr)] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>{t("Horário de")} {attendant.name}</DialogTitle>
           <DialogDescription>
@@ -196,7 +196,7 @@ function ScheduleDialog({
                     )
                   }
                 >
-                  <SelectTrigger className="w-[90px]" aria-label="Dia da semana">
+                  <SelectTrigger className="w-[90px]" aria-label={t("Dia da semana")}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -221,7 +221,7 @@ function ScheduleDialog({
                 <Input
                   type="time"
                   value={w.end}
-                  aria-label="Fim"
+                  aria-label={t("Fim")}
                   onChange={(e) =>
                     setWindows((ws) =>
                       ws.map((x, j) => (j === i ? { ...x, end: e.target.value } : x)),
@@ -231,7 +231,7 @@ function ScheduleDialog({
                 <Button
                   variant="ghost"
                   size="icon"
-                  aria-label="Remover janela"
+                  aria-label={t("Remover janela")}
                   onClick={() => setWindows((ws) => ws.filter((_, j) => j !== i))}
                 >
                   <Trash size={18} />
@@ -245,7 +245,7 @@ function ScheduleDialog({
                 setWindows((ws) => [...ws, { dow: 1, start: "08:00", end: "18:00" }])
               }
             >
-              <Plus size={16} className="mr-1" /> Adicionar janela
+              <Plus size={16} className="mr-1" /> {t("Adicionar janela")}
             </Button>
           </div>
         </div>
@@ -325,7 +325,7 @@ function RoutingCard({ canManage }: { canManage: boolean }) {
               <SelectContent>
                 {ROUTING_MODES.map((m) => (
                   <SelectItem key={m} value={m}>
-                    {MODE_LABELS[m]}
+                    {t(MODE_LABELS[m])}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -426,7 +426,7 @@ export function AttendantsClient({ canManage }: Props) {
             ))}
           </div>
         ) : isError ? (
-          <p className="p-4 text-sm text-destructive">Erro ao carregar atendentes.</p>
+          <p className="p-4 text-sm text-destructive">{t("Erro ao carregar atendentes.")}</p>
         ) : attendants.length === 0 ? (
           <p className="p-4 text-sm text-muted-foreground">
             {t("Nenhum atendente na organização. Convide membros com papel de atendente ou superior.")}

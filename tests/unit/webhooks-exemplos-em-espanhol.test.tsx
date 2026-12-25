@@ -73,3 +73,19 @@ describe("campos e rótulos dos diálogos", () => {
     expect(fonte).toMatch(/\{t\(d\)\}/);
   });
 });
+
+describe("Atenção não deixa português à vista", () => {
+  it("modo, janelas e erro passam pela tradução", () => {
+    const fonte = readFileSync("app/app/team/_components/AttendantsClient.tsx", "utf8");
+    for (const esperado of [
+      't(MODE_LABELS[m])',
+      't("Adicionar janela")',
+      't("Remover janela")',
+      't("Dia da semana")',
+      't("Fim")',
+      't("Erro ao carregar atendentes.")',
+    ]) {
+      expect(fonte, esperado).toContain(esperado);
+    }
+  });
+});

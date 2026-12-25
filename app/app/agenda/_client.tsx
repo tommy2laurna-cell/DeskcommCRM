@@ -650,7 +650,7 @@ export function AgendaClient({
               htmlFor="email-do-convidado"
             >
               {t("E-mail do convidado")}{" "}
-              <span className="font-normal opacity-70">({t("opcional")})</span>
+              <span className="font-normal">({t("opcional")})</span>
             </label>
             <input
               id="email-do-convidado"
