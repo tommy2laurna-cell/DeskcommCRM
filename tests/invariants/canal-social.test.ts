@@ -104,3 +104,24 @@ describe("un mensaje de una red no despierta nada", () => {
     expect([eventos(conv), demandas(conv)]).toEqual([antes, "0"]);
   });
 });
+
+describe("juntar contactos no pierde la red social (0307)", () => {
+  const social = (id: string) =>
+    uno(`select coalesce(social_identity,'sin') || '|' || coalesce(source_metadata->>'social_username','sin') from public.contacts where id='${id}';`);
+  const juntar = (queda: string, seVa: string) =>
+    sql(`select public.fn_mesclar_contatos('${ORG_A}','${queda}',array['${seVa}']::uuid[]);`);
+
+  it("el que queda hereda la identidad del que se fue", () => {
+    const deTelefono = uno(contacto(ORG_A, {}));
+    const deInstagram = uno(contacto(ORG_A, { social_identity: "ig:307001", social_username: "persona.ficticia" }));
+    juntar(deTelefono, deInstagram);
+    expect(social(deTelefono)).toBe("ig:307001|persona.ficticia");
+  });
+
+  it("si ya tenía una, conserva la suya", () => {
+    const queda = uno(contacto(ORG_A, { social_identity: "ig:307002" }));
+    const seVa = uno(contacto(ORG_A, { social_identity: "fb:307003" }));
+    juntar(queda, seVa);
+    expect(social(queda)).toBe("ig:307002|sin");
+  });
+});

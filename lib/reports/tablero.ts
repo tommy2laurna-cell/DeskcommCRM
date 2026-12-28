@@ -39,7 +39,8 @@ export function celdaCsv(v: string | number | null | undefined): string {
   if (v == null) return "";
   let s = typeof v === "number" ? String(v).replace(".", ",") : v;
   // Fórmulas en Excel: una celda de texto no puede arrancar con = + - @.
-  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // Un teléfono (+54…) no es una fórmula: con el apóstrofo no se podría volver a importar.
+  if (typeof v === "string" && /^[=+\-@\t\r]/.test(s) && !/^\+\d+$/.test(s)) s = `'${s}`;
   return /[";\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

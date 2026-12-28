@@ -7,6 +7,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { moedaServidaOu } from "@/lib/money";
 import { createClient } from "@/lib/supabase/server";
 import { ZonaDePerigoDaOrganizacao } from "./_danger-zone";
+import { ExportarDados } from "./_exportar";
 import { TenantForm } from "./_form";
 
 export const dynamic = "force-dynamic";
@@ -74,6 +75,7 @@ export default async function TenantSettingsPage() {
           }}
         />
       )}
+      {activeOrg.role === "admin" && <ExportarDados />}
       {row && <ZonaDePerigoDaOrganizacao displayName={row.display_name} />}
     </div>
   );

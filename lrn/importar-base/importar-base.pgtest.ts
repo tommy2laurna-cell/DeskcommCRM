@@ -230,6 +230,9 @@ describe("importar-base contra Postgres", () => {
     const r = await importar(db, cuarta, base, { aplicar: true });
     expect(r.entidades.contacto).toMatchObject({ origen: 5, importados: 0, existentes: 2, rechazados: 3 });
     expect(r.entidades.contacto!.motivos["en el Conectado está anonimizado: no se le vuelven a cargar datos"]).toBe(2);
+    // El informe de lo que no entró no vuelve a sacar a la luz a quien pidió ser anonimizado.
+    const informe = JSON.stringify(r.noImportado);
+    expect(informe).not.toMatch(/5491123456789|3515550101|ana@ejemplo\.com|"nombre":"(Ana|Bruno) /);
     expect(r.entidades.oportunidad!.importados).toBe(0);
     expect(r.entidades.toque!.importados).toBe(0);
     expect(await volvio()).toEqual(antes);
@@ -243,6 +246,16 @@ describe("importar-base contra Postgres", () => {
     const r3 = await importar(db, cuarta, base, { aplicar: true });
     expect(r3.entidades.contacto!.motivos["en el Conectado está anonimizado: no se le vuelven a cargar datos"]).toBe(2);
     expect((await volvio()).personales).toBe(0);
+  });
+
+  it("un segundo Base en la misma organización frena sin escribir", async () => {
+    const antes = await foto(org);
+    const otroBase: Base = {
+      ...base,
+      tablas: { ...base.tablas, contacto: base.tablas.contacto!.map((c) => ({ ...c, creado: "2020-02-02 02:02:02" })) },
+    };
+    await expect(importar(db, org, otroBase, op)).rejects.toThrow(/OTRO CRM Base/);
+    expect(await foto(org)).toEqual(antes);
   });
 
   it("una etapa que en el Conectado tiene otro cierre frena la importación sin escribir", async () => {

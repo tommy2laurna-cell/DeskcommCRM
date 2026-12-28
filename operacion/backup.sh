@@ -52,6 +52,7 @@ log "copiando los archivos de Storage"
 ST_OK=1; DETALLE=''
 storage_copiar "$URL" "$STAMP" "$TMP" || { ST_OK=0; DETALLE="No se pudieron copiar los archivos de Storage."; }
 if [ "$ST_OK" = 1 ] && [ "$STORAGE_FALLADOS" -gt 0 ]; then DETALLE="$STORAGE_FALLADOS archivo(s) de Storage no se copiaron."; fi
+if [ "$STORAGE_PERDIDOS_NUEVOS" -gt 0 ]; then DETALLE="$DETALLE $STORAGE_PERDIDOS_NUEVOS archivo(s) figuran en la base y ya no están en Storage: no se pueden copiar y no se vuelve a avisar por ellos."; fi
 T4=$(date +%s)
 
 # 5) Retención sobre lo que hay en el remoto

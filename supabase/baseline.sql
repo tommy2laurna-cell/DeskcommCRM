@@ -25485,6 +25485,7 @@ declare
   v_email text;
   v_telefone text;
   v_lid text;
+  v_social jsonb;
   v_tags text[];
   v_leads integer := 0;
   v_service_contact uuid;
@@ -25672,6 +25673,16 @@ begin
      and c.source_metadata->>'waha_lid' is not null
    order by c.created_at, c.id limit 1;
 
+  -- 0307: la identidad de Instagram o Facebook es GENERADA desde source_metadata, igual
+  -- que `wa_identity`. Sin heredarla, el próximo mensaje de esa cuenta crea de nuevo el
+  -- duplicado y desde la conversación que ya existe no se puede responder.
+  select jsonb_strip_nulls(jsonb_build_object(
+           'social_identity', c.source_metadata->>'social_identity',
+           'social_username', c.source_metadata->>'social_username')) into v_social
+    from public.contacts c
+   where c.id = any(p_contatos_secundarios) and c.social_identity is not null
+   order by c.created_at, c.id limit 1;
+
   -- Guardas de unicidade. A lápide já tirou os perdedores dos índices parciais,
   -- então o que sobrar aqui é conflito com um TERCEIRO contato vivo — e nesse
   -- caso o vencedor simplesmente não herda o campo. Falhar a fusão inteira por
@@ -25691,6 +25702,11 @@ begin
      where o.organization_id = p_organization_id and o.is_merged_into is null
        and o.id <> p_contato_principal and o.wa_lid = v_lid
   ) then v_lid := null; end if;
+  if v_social is not null and exists (
+    select 1 from public.contacts o
+     where o.organization_id = p_organization_id and o.is_merged_into is null
+       and o.id <> p_contato_principal and o.social_identity = v_social->>'social_identity'
+  ) then v_social := null; end if;
 
   select coalesce(array_agg(distinct t), '{}'::text[]) into v_tags
     from (
@@ -25720,6 +25736,7 @@ begin
       case when source_metadata->>'waha_lid' is null and v_lid is not null
         then source_metadata || jsonb_build_object('waha_lid', v_lid)
         else source_metadata end
+      || case when social_identity is null and v_social is not null then v_social else '{}'::jsonb end
     )
       - case when coalesce(phone_number, v_telefone) is not null
              then 'telefone_em_conflito' else '' end

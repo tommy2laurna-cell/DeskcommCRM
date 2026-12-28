@@ -74,6 +74,25 @@ export interface Resultado {
 }
 
 /** Una marca por fila del Base. Si al final sobra o falta una, la importación termina en error. */
+const ANONIMIZADO = "en el Conectado está anonimizado: no se le vuelven a cargar datos";
+
+/** Filas del Base que hablan de alguien anonimizado en el Conectado: al informe va solo su id. */
+function filasDeAnonimizados(base: Base, marcas: Map<Fila, { motivo?: string }>): (tabla: string, f: Fila) => boolean {
+  const T = (n: string) => base.tablas[n] ?? [];
+  const ids = (filas: Fila[]) => new Set(filas.map((f) => f.id));
+  const personas = T("contacto").filter((c) => marcas.get(c)?.motivo === ANONIMIZADO);
+  const contactos = ids(personas);
+  const cuentas = new Set(personas.map((c) => c.cuenta_id).filter((x) => x != null));
+  const oportunidades = ids(T("oportunidad").filter((o) => contactos.has(o.contacto_id ?? null)));
+  const presupuestos = ids(T("presupuesto").filter((p) => oportunidades.has(p.oportunidad_id ?? null)));
+  return (tabla, f) =>
+    (tabla === "contacto" && contactos.has(f.id)) ||
+    (tabla === "cuenta" && f.id != null && cuentas.has(f.id)) ||
+    (f.contacto_id != null && contactos.has(f.contacto_id)) ||
+    (f.oportunidad_id != null && oportunidades.has(f.oportunidad_id)) ||
+    (f.presupuesto_id != null && presupuestos.has(f.presupuesto_id));
+}
+
 function libro(base: Base) {
   const marcas = new Map<Fila, { estado: Estado; motivo?: string }>();
   const indice = new Map<string, Fila>();
@@ -90,6 +109,7 @@ function libro(base: Base) {
       marcas.set(f, { estado, motivo });
     },
     cerrar(res: Resultado) {
+      const reservada = filasDeAnonimizados(base, marcas);
       for (const [tabla, filas] of Object.entries(base.tablas)) {
         const c: Cuenta = { origen: filas.length, importados: 0, existentes: 0, rechazados: 0, motivos: {} };
         for (const f of filas) {
@@ -98,7 +118,7 @@ function libro(base: Base) {
           c[m.estado]++;
           if (m.estado !== "rechazados") continue;
           c.motivos[m.motivo!] = (c.motivos[m.motivo!] ?? 0) + 1;
-          res.noImportado.push({ tabla, motivo: m.motivo!, fila: tabla === "ajuste" ? { clave: f.clave ?? null } : f });
+          res.noImportado.push({ tabla, motivo: m.motivo!, fila: tabla === "ajuste" ? { clave: f.clave ?? null } : reservada(tabla, f) ? { id: f.id ?? null } : f });
         }
         if (c.origen !== c.importados + c.existentes + c.rechazados)
           throw new Error(`conteo: ${tabla} no cierra (${c.origen} en el Base, ${c.importados} importados, ${c.existentes} ya existentes, ${c.rechazados} rechazados)`);
@@ -245,6 +265,12 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
     const ext = `c${c.baseId}`;
     const idFijo = idDeContacto(org, ext);
     let ex = await uno<Hallado>(`${SEL} ((source = $2 and source_metadata->>'id_externo' = $3) or id = $4) order by created_at limit 1`, [org, SOURCE, ext, idFijo]);
+    // El id sale del número de ficha: la ficha 1 de OTRO Base caería sobre la persona 1 del primero.
+    if (ex?.id === idFijo && c.creado) {
+      const otra = await uno("select 1 as x from public.contacts where organization_id = $1 and id = $2 and created_at <> $3::timestamptz", [org, idFijo, c.creado]);
+      if (otra)
+        throw new Error("Esta organización ya tiene importado OTRO CRM Base: no se importó nada. Cada Base va a su propia organización.");
+    }
     // Ya existía (se reutilizó) y después se anonimizó: quedan las notas y las oportunidades
     // que dejó el importador, que la anonimización no desvincula. No guardan nada nuevo.
     ex ??= await uno<Hallado>(
@@ -275,7 +301,7 @@ async function dentro(db: Db, orgRef: string, base: Base, op: Opciones): Promise
       } else ex = h;
     }
     if (ex?.is_anonymized) {
-      conteo.anotar("contacto", c.baseId, "rechazados", "en el Conectado está anonimizado: no se le vuelven a cargar datos");
+      conteo.anotar("contacto", c.baseId, "rechazados", ANONIMIZADO);
       estadoContacto.set(c.baseId, "rechazados");
       continue;
     }
