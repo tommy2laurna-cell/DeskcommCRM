@@ -43,7 +43,7 @@ function pantallas(org) {
   if (!flag("sin-extras")) {
     const i = idsDe(org);
     lista.push(
-      { href: `/app/pipelines/${i.pipeline}`, nombre: "extra-embudo-tablero" },
+      { href: `/app/pipelines/${i.pipeline}`, nombre: "extra-embudo-tablero" }, { href: `/app/pipelines/${i.pipeline}?vista=espera`, nombre: "extra-embudo-espera" }, { href: "/app/inicio/resumen", nombre: "extra-resumen" }, { href: "/app/inbox?filter=all", nombre: "extra-inbox-turnos" },
       { href: `/app/inbox/${i.conversacion}`, nombre: "extra-inbox-conversacion" },
       { href: `/app/contacts/${i.contacto}`, nombre: "extra-contacto-ficha" },
       { href: `/app/leads/${i.lead}`, nombre: "extra-lead-ficha" },
@@ -228,7 +228,7 @@ try {
           reg.fallo = String(e.message ?? e).split("\n")[0];
         }
         pag.off("console", alError);
-        reg.erroresConsola = errores.length;
+        reg.erroresConsola = errores.length; reg.consola = [...new Set(errores.map((e) => String(e).slice(0, 200)))];
         reg.ms = Date.now() - t0;
         informe.push(reg);
         console.log(`[demo] ${reg.fallo ? "FALLO" : "ok   "} ${archivo} ${reg.http ?? ""} → ${reg.urlFinal ?? ""} ${reg.ms}ms${reg.errorDev ? " ERROR-DEV" : ""}${reg.desborde ? " DESBORDE-" + reg.desborde : ""}${reg.posiblePortugues?.length ? " PT:" + reg.posiblePortugues.length : ""}${reg.axeGraves?.length ? " AXE:" + reg.axeGraves.map((x) => `${x.id}(${x.nodos})`).join(",") : ""}${reg.fallo ? " " + reg.fallo : ""}`);

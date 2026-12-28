@@ -36,7 +36,12 @@ export function useMoveCard(pipelineId: string) {
           ...snapshot,
           leads: snapshot.leads.map((l) =>
             l.id === args.leadId
-              ? { ...l, stage_id: args.stageId, position_in_stage: args.positionInStage }
+              ? {
+                  ...l,
+                  stage_id: args.stageId,
+                  position_in_stage: args.positionInStage,
+                  ...(l.stage_id === args.stageId ? {} : { stage_changed_at: new Date().toISOString() }),
+                }
               : l,
           ),
         });

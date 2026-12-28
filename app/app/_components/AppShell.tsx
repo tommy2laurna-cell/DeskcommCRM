@@ -1,21 +1,53 @@
 "use client";
 import type { ReactNode } from "react";
-import { Sidebar } from "@/components/shell/Sidebar";
+import { PlantillaProvider } from "@/components/plantillas/contexto";
+import { NavDePlantilla } from "@/components/plantillas/NavDePlantilla";
+import { MarcaDaBarra, Sidebar } from "@/components/shell/Sidebar";
 import { TopBar } from "@/components/shell/TopBar";
 import { BarraDeProgressoNavegacao } from "@/components/shell/BarraDeProgressoNavegacao";
 import { useInboundMessageAlerts } from "@/hooks/notifications/useInboundMessageAlerts";
 import { useCrmAlerts } from "@/hooks/notifications/useCrmAlerts";
+import type { Plantilla } from "@/lib/branding/tema/esquema";
 import { useNotifyOpenFromServiceWorker } from "@/lib/notifications/notify_open";
 
 interface AppShellProps {
   sidebarCollapsed: boolean;
+  /** Dónde va el menú. Los estilos cuelgan de `data-plantilla` (app/plantillas.css). */
+  plantilla?: Plantilla;
   children: ReactNode;
 }
 
-export function AppShell({ sidebarCollapsed, children }: AppShellProps) {
+export function AppShell({ sidebarCollapsed, plantilla = "clasica", children }: AppShellProps) {
   useInboundMessageAlerts();
   useCrmAlerts();
   useNotifyOpenFromServiceWorker();
+  if (plantilla !== "clasica") {
+    // Caudal lleva el menú en una franja al costado; las demás, en la barra de arriba (Relieve lo baja al pie por CSS). En el
+    // teléfono las franjas no existen: queda la gaveta de siempre.
+    const marca = (
+      <span className="pl-marca">
+        <MarcaDaBarra collapsed={plantilla === "caudal"} />
+      </span>
+    );
+    const franja = plantilla === "caudal";
+    return (
+      <div className="pl-app">
+        <BarraDeProgressoNavegacao />
+        {franja && (
+          <div className="pl-franja">
+            {marca}
+            <NavDePlantilla />
+          </div>
+        )}
+        <div className="flex min-h-screen min-w-0 flex-1 flex-col">
+          <TopBar marca={franja ? null : marca} nav={franja ? null : <NavDePlantilla />} />
+          <main className="pl-main">
+            <PlantillaProvider value={plantilla}>{children}</PlantillaProvider>
+          </main>
+        </div>
+      </div>
+    );
+  }
   return (
     <div className="flex min-h-screen w-full bg-background">
       <BarraDeProgressoNavegacao />

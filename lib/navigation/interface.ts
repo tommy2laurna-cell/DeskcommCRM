@@ -18,6 +18,7 @@ export const interfaceSettingsSchema = z
 export type InterfaceSettings = z.infer<typeof interfaceSettingsSchema>;
 export const INTERFACE_COMPLETA: InterfaceSettings = { preset: "completa" };
 const SIMPLIFICADA: readonly NavDestinationId[] = [
+  "/app/inicio",
   "/app/inbox",
   "/app/agenda",
   "/app/kanban",

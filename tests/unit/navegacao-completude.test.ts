@@ -31,7 +31,9 @@ const BASE = path.join(RAIZ, "app", "app");
  * e quem revisar o PR a lê.
  */
 const NAV_ALLOWLIST: Record<string, string> = {
-  "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
+  "/app": "redirect: a Inicio si hay una plantilla elegida, si no a la bandeja. No es una pantalla, es la entrada",
+  "/app/inicio/resumen":
+    "resumen del mes para imprimir: se llega con el botón «Resumen del mes» de Inicio, no por el menú",
   "/app/ai/agents/new":
     "sub-fluxo de criar agente, alcançado pelo botão dentro da lista de Agentes",
   "/app/metrics/lista":

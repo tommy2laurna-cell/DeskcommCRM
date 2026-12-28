@@ -109,6 +109,15 @@ function construir(org, idx) {
     add("crm_leads", { id: id("lead", i), organization_id: O, pipeline_id: pipe, stage_id: etapa.id, contact_id: contactos[i % contactos.length].id, title: titulo, description: null, status: etapa.is_won ? "won" : etapa.is_lost ? "lost" : "open", lost_reason: etapa.is_lost ? "Precio" : null, position_in_stage: i, value_cents: 4500000 + ((i * 7919) % 20) * 1100000, currency: "ARS", owner_user_id: USUARIO.id, assigned_at: iso(-10), last_activity_at: haceMin(60 + i * 700), expected_close_date: iso(3 + i, 12).slice(0, 10), closed_at: etapa.is_won || etapa.is_lost ? iso(-i) : null, source: i % 2 ? "whatsapp" : "manual", source_metadata: {}, custom_fields: {}, tags: [], created_at: iso(-30 + i * 2), updated_at: iso(-i), created_by_user_id: USUARIO.id, owner_kind: "user", stage_changed_at: iso(-i) });
   });
 
+  // ventas cerradas de los últimos seis meses, con su paso por las etapas: es lo que dibujan Inicio, el resumen y el recorrido
+  for (let i = 0; i < 26; i++) {
+    const cierre = -((i * 13) % 170) - 1, entro = cierre - 6 - (i % 5) * 3, perdida = i % 4 === 3, llego = perdida ? i % 3 : 3;
+    const lead = id("venta", i), destino = etapas[perdida ? 5 : 4];
+    add("crm_leads", { id: lead, organization_id: O, pipeline_id: pipe, stage_id: destino.id, contact_id: contactos[i % contactos.length].id, title: `${R.leads[i % R.leads.length]} · ${i + 1}`, description: null, status: perdida ? "lost" : "won", lost_reason: perdida ? "Precio" : null, position_in_stage: 100 + i, value_cents: 9000000 + ((i * 7919) % 23) * 1700000, currency: "ARS", owner_user_id: USUARIO.id, assigned_at: iso(entro), last_activity_at: iso(cierre), expected_close_date: null, closed_at: iso(cierre), source: "whatsapp", source_metadata: {}, custom_fields: {}, tags: [], created_at: iso(entro), updated_at: iso(cierre), created_by_user_id: USUARIO.id, owner_kind: "user", stage_changed_at: iso(cierre) });
+    const camino = [...etapas.slice(0, llego + 1), destino];
+    camino.slice(1).forEach((e, k) => add("crm_lead_activities", { id: id("paso", i * 10 + k), organization_id: O, lead_id: lead, contact_id: contactos[i % contactos.length].id, source_module: "crm", type: "stage_changed", payload: { from_stage_id: camino[k].id, to_stage_id: e.id }, metadata: {}, performed_at: iso(entro + Math.round(((cierre - entro) * (k + 1)) / (camino.length - 1))), created_at: iso(cierre), performed_by_user_id: USUARIO.id, actor_kind: "user", actor_agent_id: null, reason: null, evidence: {} }));
+  }
+
   // conversaciones + mensajes
   const estados = ["open", "open", "pending", "ai_handling", "open", "open", "open", "pending"];
   const sinDueno = new Set([2, 5, 7]);
@@ -218,7 +227,7 @@ function construir(org, idx) {
 
 export function crearDatos() {
   const db = {};
-  db.organizations = ORGS.map((o) => ({ id: o.id, slug: o.slug, legal_name: o.nombre, display_name: o.nombre, status: "active", timezone: "America/Argentina/Buenos_Aires", locale: "es", settings: {}, onboarded_at: "2026-01-10T12:00:00Z", created_at: "2026-01-05T12:00:00Z", updated_at: "2026-01-05T12:00:00Z", currency: "ARS", rate_limit_rps: 10, ai_budget_cents: 5000, media_retention_days: 90, onboarding_state: {} }));
+  db.organizations = ORGS.map((o) => ({ id: o.id, slug: o.slug, legal_name: o.nombre, display_name: o.nombre, status: "active", timezone: "America/Argentina/Buenos_Aires", locale: "es", settings: { meta_mes: { cents: 150000000, currency: "ARS" } }, onboarded_at: "2026-01-10T12:00:00Z", created_at: "2026-01-05T12:00:00Z", updated_at: "2026-01-05T12:00:00Z", currency: "ARS", rate_limit_rps: 10, ai_budget_cents: 5000, media_retention_days: 90, onboarding_state: {} }));
   db.user_organizations = ORGS.map((o) => ({ id: uid("uo", o.id), user_id: USUARIO.id, organization_id: o.id, role: "admin", accepted_at: "2026-01-05T12:00:00Z", revoked_at: null, interface_settings: {}, created_at: "2026-01-05T12:00:00Z" }));
   db.ai_provider_credentials_safe = [];
   db.calendar_selected_external_events = [];

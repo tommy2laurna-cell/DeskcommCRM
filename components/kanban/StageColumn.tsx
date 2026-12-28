@@ -1,8 +1,9 @@
 "use client";
 import { Droppable } from "@hello-pangea/dnd";
-import { useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
+import { sumarPorMoneda } from "@/lib/inicio/calculo";
 import { formatCentsCorto, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
@@ -38,6 +39,10 @@ interface StageColumnProps {
   onSelectMany?: (leadIds: string[], marcar: boolean) => void;
   /** Abrir o dossiê — atravessa o board até o card, como `pulses`. */
   onOpen?: (leadId: string) => void;
+  /** Variables de la plantilla para esta etapa (tono, ancho). */
+  estilo?: CSSProperties;
+  /** La figura que la plantilla dibuja detrás de la columna (el agua del Tanque). */
+  fondo?: ReactNode;
 }
 
 export function StageColumn({
@@ -53,9 +58,12 @@ export function StageColumn({
   puntajes,
   onSelectMany,
   onOpen,
+  estilo,
+  fondo,
 }: StageColumnProps) {
   const t = useT();
-  const totalCents = leads.reduce((sum, l) => sum + (l.value_cents ?? 0), 0);
+  // Cada moneda por su lado: sumar pesos con dólares da un número que no existe.
+  const sumas = sumarPorMoneda(leads, MOEDA_PADRAO).filter((s) => s.cents > 0);
 
   const idsVisiveis = leads.map((l) => l.id);
   const selecionadosAqui = idsVisiveis.filter((id) => selectedLeadIds?.has(id)).length;
@@ -86,8 +94,13 @@ export function StageColumn({
     : undefined;
 
   return (
-    <div className="flex w-[85vw] max-w-80 shrink-0 snap-start flex-col bg-text/[0.04] lq-columna sm:w-80">
-      <div className="group/etapa flex items-center gap-2 border-b border-border px-3 py-2.5">
+    <div
+      className="pl-col flex w-[85vw] max-w-80 shrink-0 snap-start flex-col bg-text/[0.04] lq-columna sm:w-80"
+      style={estilo}
+      data-cierre={stage.is_won ? "ganada" : stage.is_lost ? "perdida" : undefined}
+    >
+      {fondo}
+      <div className="pl-col-cab group/etapa flex items-center gap-2 border-b border-border px-3 py-2.5">
         {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
             trinta cliques com modificador. Fica no cabeçalho porque é ali que a
@@ -130,9 +143,9 @@ export function StageColumn({
         </span>
       </div>
 
-      {totalCents > 0 && (
-        <div className="border-b border-border px-3 py-1.5 text-[11px] tabular-nums text-text-muted">
-          {formatCentsCorto(totalCents, MOEDA_PADRAO)}
+      {sumas.length > 0 && (
+        <div className="pl-col-suma border-b border-border px-3 py-1.5 text-[11px] tabular-nums text-text-muted">
+          {sumas.map((s) => formatCentsCorto(s.cents, s.moneda)).join(" · ")}
         </div>
       )}
 
@@ -142,7 +155,7 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2 p-2 transition-colors",
+              "pl-col-lista flex flex-1 flex-col gap-2 p-2 transition-colors",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >

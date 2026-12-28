@@ -18,7 +18,7 @@ import { CANONICAL_LOST_REASONS } from "@/lib/schemas/leads";
 import type { CanonicalLostReason } from "@/lib/schemas/leads";
 import { OUTRO, motivoDePerdaAceito, opcoesDeMotivoDePerda } from "@/lib/leads/motivos-de-perda-do-funil";
 
-const REASON_LABELS: Record<(typeof CANONICAL_LOST_REASONS)[number], string> = {
+export const REASON_LABELS: Record<(typeof CANONICAL_LOST_REASONS)[number], string> = {
   requested_by_customer: "Cliente solicitou cancelamento",
   price: "Preço",
   no_response: "Sem resposta do cliente",

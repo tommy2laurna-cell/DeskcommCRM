@@ -26,7 +26,7 @@ import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { IconeDaRede } from "@/components/inbox/IconeDaRede";
 import { DialButton } from "@/components/voice/DialButton";
 import { LoRecomendo } from "@/components/contacts/LoRecomendo";
-import { OportunidadesDelContacto } from "@/components/contacts/OportunidadesDelContacto";
+import { OportunidadesDelContacto, RecorridoDelContacto } from "@/components/contacts/OportunidadesDelContacto";
 
 interface Props {
   contactId: string;
@@ -158,6 +158,7 @@ export function ContactDetailClient({ contactId }: Props) {
           las oportunidades a la derecha. Antes eran pestañas con media pantalla vacía. */}
       <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="min-w-0 space-y-8">
+          <RecorridoDelContacto contactId={contactId} />
           <section aria-labelledby="ficha-datos">
             <h2 id="ficha-datos" className="text-sm font-semibold text-text">{t("Dados")}</h2>
             <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-3 text-sm sm:grid-cols-2">

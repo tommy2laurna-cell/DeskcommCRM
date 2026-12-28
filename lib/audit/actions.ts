@@ -244,6 +244,10 @@ export const AUDIT_ACTIONS = [
   // Cambiar las reglas del puntaje cambia quién aparece primero para todo el
   // equipo: es configuración de la organización, no preferencia de pantalla.
   "puntaje.config_changed",
+  // La meta de ventas del mes y los datos de ejemplo cambian lo que ve todo el equipo en Inicio.
+  "meta.config_changed",
+  "ejemplo.cargado",
+  "ejemplo.borrado",
   // Presupuestos: crear, aceptar y emitir el recibo. Lo que se le prometió a un
   // cliente tiene que poder reconstruirse (quién, cuándo, por cuánto).
   "presupuesto.created",

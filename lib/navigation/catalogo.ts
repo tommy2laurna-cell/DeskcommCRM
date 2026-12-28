@@ -107,6 +107,14 @@ export const GRUPO_NO_RODAPE: NavGroupId = "organizacao";
 export const NAV_CATALOG = [
   // ---- Atendimento — onde o operador passa o dia ----
   {
+    href: "/app/inicio",
+    label: "Início",
+    description: "Cómo viene el mes, qué hay para hoy y dónde se caen las ventas.",
+    icon: "House",
+    group: "atendimento",
+    sidebar: true,
+  },
+  {
     href: "/app/inbox",
     label: "Inbox",
     description: "As conversas de WhatsApp, com você e a IA atendendo lado a lado.",
@@ -139,17 +147,6 @@ export const NAV_CATALOG = [
     label: "Agenda",
     description: "O que está marcado, com quem, e quem atende — seu e da equipe.",
     icon: "CalendarBlank",
-    group: "atendimento",
-    sidebar: true,
-  },
-  {
-    // Renomeado de "Templates": estes são scripts do atendente, consumidos pelo
-    // Composer do inbox. O nome "Templates" fica livre para os da Meta (HSM),
-    // onde é o termo técnico correto.
-    href: "/app/templates",
-    label: "Respostas rápidas",
-    description: "Scripts salvos para responder mais rápido, seus ou da equipe.",
-    icon: "FileText",
     group: "atendimento",
     sidebar: true,
   },
@@ -671,6 +668,19 @@ export const NAV_CATALOG = [
     group: "organizacao",
     section: "Sua empresa",
     minRole: "manager",
+  },
+  {
+    // Renomeado de "Templates": estes são scripts do atendente, consumidos pelo
+    // Composer do inbox. O nome "Templates" fica livre para os da Meta (HSM),
+    // onde é o termo técnico correto.
+    href: "/app/templates",
+    label: "Respostas rápidas",
+    description: "Scripts salvos para responder mais rápido, seus ou da equipe.",
+    icon: "FileText",
+    // En Configuración desde que Inicio entró al menú: son guiones que se escriben una vez y se usan desde la bandeja, sin pasar
+    // por esta pantalla. «Atendimento» no tiene hub y un quinto destino empujaba un grupo fuera de la vista (tests/e2e/navegacao).
+    group: "organizacao",
+    section: "Sua empresa",
   },
   {
     href: "/app/settings/tenant",
