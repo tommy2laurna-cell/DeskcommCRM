@@ -280,7 +280,7 @@ check "  e o fim diz Actualización terminada" grep -q "✓ Actualización termi
 # Com --force na mesma tag ninguém conferiu a imagem: a frase antiga ("o app está
 # rodando uma imagem antiga") mentia justo para quem seguiu a dica de repetir.
 check "--force na mesma tag diz que está refazendo, sem inventar imagem antiga" grep -q "Rehaciendo la versión v1.1.0" "$OUTFILE"
-check "  (a frase da imagem antiga não aparece)" test -z "$(grep 'imagem antiga' "$OUTFILE" || true)"
+check "  (a frase da imagem antiga não aparece)" test -z "$(grep 'imagen vieja' "$OUTFILE" || true)"
 
 rm -rf "$ROTEIRO_UG"; mkdir -p "$ROTEIRO_UG"
 for n in 1 2 3; do printf '%s\n' "$DEADLOCK_UG" > "$ROTEIRO_UG/passada.$n"; done

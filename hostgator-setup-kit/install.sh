@@ -994,7 +994,7 @@ y, si es un Traefik, poné REVERSE_PROXY=traefik en el .env y corré de nuevo."
       printf '\n%s\n'   "  El único Traefik en modo host acá es '${dono_portas}'${dono_imagem:+ (imagen ${dono_imagem})},"
       printf '%s\n\n'   "  y en modo host Docker no muestra puerto — no se puede probar que sea él quien atiende."
       printf '%s\n'     "  Publicar el CRM detrás del proxy equivocado instala 'con éxito' un sitio que no responde,"
-      printf '%s\n\n'   "  então em modo --yes eu paro aqui em vez de chutar."
+      printf '%s\n\n'   "  así que en modo --yes paro aquí en vez de adivinar."
       printf '%s\n'     "  ¿Es este Traefik? Ponelo en el .env y corré de nuevo:"
       printf '%s\n\n'   "       REVERSE_PROXY=traefik"
       printf '%s\n'     "  ¿No es? Revisá quién tiene los puertos: ss -ltnp | grep -E ':80|:443'"
@@ -1085,7 +1085,7 @@ fi
 # projeto é criado aqui e as 4 variáveis entram direto no fluxo, sem copiar e
 # colar. Sem o token, nada muda: seguem as perguntas de sempre.
 if [ -z "${NEXT_PUBLIC_SUPABASE_URL:-}" ] && [ -n "${SUPABASE_ACCESS_TOKEN:-}" ]; then
-  step "Criando el proyecto Supabase automáticamente"
+  step "Creando el proyecto Supabase automáticamente"
   _sb_out="$(bash "$KIT_DIR/supabase-provision.sh" "${APP_NAME:-CRM}" "${SUPABASE_REGION:-sa-east-1}")" \
     || die "No pude criar el proyecto Supabase. Creálo en el panel y corré de nuevo sin SUPABASE_ACCESS_TOKEN."
   # O script imprime `CHAVE='valor'` em stdout (o visual dele vai para stderr).

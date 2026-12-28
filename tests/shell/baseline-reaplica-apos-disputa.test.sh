@@ -123,7 +123,7 @@ rodar
 check "devolve sucesso" e_igual "$(rc)" 0
 check "aplicou o arquivo duas vezes" e_igual "$(passadas)" 2
 check "o veredito não carrega o deadlock da 1ª passada" e_igual "$(inesperado)" ""
-check "a tela diz que está aplicando de novo, e que é seguro" grep -q "aplicando de novo, é seguro (passada 2 de 3)" "$WORK/tela"
+check "a tela diz que está aplicando de novo, e que é seguro" grep -q "la aplico de nuevo, es seguro (pasada 2 de 3)" "$WORK/tela"
 check "  e mostra O QUE não aplicou — o ✓ depois de uma disputa não é mudo" grep -q "psql:/b.sql:16766: ERROR:  deadlock detected" "$WORK/tela"
 check "  sem repetir na tela o ruído benigno" nao_contem "$(cat "$WORK/tela")" "multiple primary keys"
 check "BASELINE_PASSADAS diz 2, para quem chama contar ao dono" e_igual "$(declaradas)" 2
@@ -187,7 +187,7 @@ rodar
 check "devolve sucesso" e_igual "$(rc)" 0
 check "uma passada só" e_igual "$(passadas)" 1
 check "veredito vazio" e_igual "$(inesperado)" ""
-check "a tela não fala em aplicar de novo" nao_contem "$(cat "$WORK/tela")" "aplicando de novo"
+check "a tela não fala em aplicar de novo" nao_contem "$(cat "$WORK/tela")" "la aplico de nuevo"
 
 echo "── 6. Lista de erros maior que o buffer do pipe (pipefail) não cega a função"
 # Uma role sem dono gera milhares de "must be owner". Com `printf | grep -q`, o

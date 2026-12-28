@@ -524,7 +524,7 @@ reaplicar_baseline() {
     [ -n "$BASELINE_INESPERADO" ] || return 0
     [ "$BASELINE_PASSADAS" -lt "$tentativas" ] || return 1
     grep -qiE "$BASELINE_ERROS_DE_DISPUTA" <<<"$BASELINE_INESPERADO" || return 1
-    c_ylw "• parte de la base no se aplicó (choca con la app en uso o la conexión es inestable) — la aplico de nuevo, es seguro (pasada $((BASELINE_PASSADAS + 1)) de $tentativas). Lo que no se aplicó:"
+    c_ylw "• parte do banco não aplicou (disputa com o app no ar ou conexão instável) — aplicando de novo, é seguro (passada $((BASELINE_PASSADAS + 1)) de $tentativas). O que não aplicou:"
     listar_erros_do_banco "$BASELINE_INESPERADO" 10 "    "
     sleep "$((espera * BASELINE_PASSADAS))"
     BASELINE_PASSADAS=$((BASELINE_PASSADAS + 1))
