@@ -292,7 +292,7 @@ export function KanbanBoard({
                 onClick: () => {
                   // La versión más nueva que se conozca: con la de la respuesta, un cambio posterior daría conflicto.
                   const ahora = qc.getQueryData<BoardData>(["board", pipelineId])?.leads.find((l) => l.id === lead.id) ?? res.data;
-                  if (ahora.stage_id !== destino.id) {
+                  if (ahora.stage_id !== destino.id || ahora.position_in_stage !== res.data.position_in_stage) {
                     toast(t("Ya se movió de nuevo: no se deshizo."));
                     return;
                   }

@@ -32,11 +32,16 @@ async function borrar(sb: Sesion, orgId: string): Promise<string | null> {
     .is("phone_number", null)
     .is("email", null);
   if (contactos.error) return contactos.error.message;
-  const deEllos = (contactos.data ?? []).map((c) => c.id);
+  const candidatos = (contactos.data ?? []).map((c) => c.id);
+  if (candidatos.length === 0) return null;
+  const suyos = await sb.from("crm_leads").select("id, contact_id, source, source_metadata").eq("organization_id", orgId).in("contact_id", candidatos);
+  if (suyos.error) return suyos.error.message;
+  // Al que le cargaron un negocio propio no se lo toca: borrarlo dejaría ese negocio sin contacto.
+  const esEjemplo = (l: { source: string | null; source_metadata: unknown }) => l.source === ORIGEN_EJEMPLO && (l.source_metadata as { ejemplo?: unknown } | null)?.ejemplo === true;
+  const conAlgoPropio = new Set((suyos.data ?? []).filter((l) => !esEjemplo(l)).map((l) => l.contact_id));
+  const deEllos = candidatos.filter((id) => !conAlgoPropio.has(id));
   if (deEllos.length === 0) return null;
-  const marcados = await sb.from("crm_leads").select("id").eq("organization_id", orgId).eq("source", ORIGEN_EJEMPLO).contains("source_metadata", MARCA_EJEMPLO).in("contact_id", deEllos);
-  if (marcados.error) return marcados.error.message;
-  const ids = (marcados.data ?? []).map((l) => l.id);
+  const ids = (suyos.data ?? []).filter((l) => l.contact_id !== null && deEllos.includes(l.contact_id)).map((l) => l.id);
   if (ids.length > 0) {
     // Las tareas primero: al borrar el negocio quedarían sueltas (la clave foránea las deja en null, no las borra).
     const tareas = await sb.from("crm_tasks").delete().eq("organization_id", orgId).in("lead_id", ids);

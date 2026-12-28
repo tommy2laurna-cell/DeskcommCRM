@@ -72,11 +72,14 @@ describe("datos de ejemplo", () => {
     const editado = mios()[1];
     if (!editado) throw new Error("no cargó");
     editado.phone_number = "+5491143210000"; // pasó a ser de verdad: queda, con su negocio
+    const conNegocio = mios()[2]; // al que le cargaron una venta propia tampoco se lo lleva
+    if (!conNegocio) throw new Error("no cargó");
+    t.crm_leads?.push({ id: "venta-propia", organization_id: "mia", contact_id: conNegocio.id, source: "manual", source_metadata: {} });
     t.contacts?.push({ id: "propio", organization_id: "mia", name: "Cliente", source: "ejemplo", source_metadata: {} });
     expect((await DELETE()).status).toBe(200);
-    expect((t.contacts ?? []).map((c) => c.id).sort()).toEqual(["ajeno", "propio", editado.id].sort());
-    expect((t.crm_leads ?? []).length).toBeGreaterThan(0);
-    expect((t.crm_leads ?? []).every((l) => l.contact_id === editado.id)).toBe(true);
+    expect((t.contacts ?? []).map((c) => c.id).sort()).toEqual(["ajeno", "propio", editado.id, conNegocio.id].sort());
+    expect((t.crm_leads ?? []).map((l) => l.id)).toContain("venta-propia");
+    expect((t.crm_leads ?? []).every((l) => l.contact_id === editado.id || l.contact_id === conNegocio.id)).toBe(true);
     expect(vi.mocked(audit).mock.calls.map(([a]) => a.action)).toEqual(["ejemplo.cargado", "ejemplo.borrado"]);
   });
 
