@@ -240,6 +240,7 @@ export function crearDatos() {
 // RPCs de lectura que usan las pantallas. Lo que no está acá responde 404 (y queda anotado en /__demo/resumen).
 export const rpcs = (motor) => ({
   fn_support_context: () => null,
+  fn_definir_marca_si_no_cambio: ({ p_org, p_marca }) => { const o = motor.db.organizations.find((x) => x.id === p_org); if (!o) return 0; o.settings = { ...o.settings, branding: p_marca }; return 1; },
   fn_is_platform_admin: () => false,
   fn_user_role_in_org: () => "admin",
   fn_agora: () => new Date().toISOString(),

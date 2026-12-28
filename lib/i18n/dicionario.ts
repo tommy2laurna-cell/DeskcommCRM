@@ -9701,6 +9701,8 @@ export const DICIONARIO: Traducoes = {
   "Passaram mais de 24h: esta resposta sai como atendimento de uma pessoa, até 7 dias depois da última mensagem dela.": { es: "Pasaron más de 24 h: esta respuesta sale como atención de una persona, hasta 7 días después de su último mensaje." },
   "Rede": { es: "Red" },
   // Inicio, plantillas, espera, turnos y recorrido (LRN)
+  "Não consegui salvar o tema agora.": { es: "No pude guardar el tema ahora." },
+  "Só quem administra esta empresa pode mudar o tema.": { es: "Solo quien administra esta empresa puede cambiar el tema." },
   "Cómo viene el mes, qué hay para hoy y dónde se caen las ventas.": { es: "Cómo viene el mes, qué hay para hoy y dónde se caen las ventas." },
   "Vista": { es: "Vista" },
   "Columnas": { es: "Columnas" },
