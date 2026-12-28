@@ -87,7 +87,7 @@ function filasDeAnonimizados(base: Base, marcas: Map<Fila, { motivo?: string }>)
   const presupuestos = ids(T("presupuesto").filter((p) => oportunidades.has(p.oportunidad_id ?? null)));
   return (tabla, f) =>
     (tabla === "contacto" && contactos.has(f.id)) ||
-    (tabla === "cuenta" && cuentas.has(f.id ?? null)) ||
+    (tabla === "cuenta" && f.id != null && cuentas.has(f.id)) ||
     (f.contacto_id != null && contactos.has(f.contacto_id)) ||
     (f.oportunidad_id != null && oportunidades.has(f.oportunidad_id)) ||
     (f.presupuesto_id != null && presupuestos.has(f.presupuesto_id));
