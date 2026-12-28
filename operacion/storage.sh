@@ -43,14 +43,22 @@ st_claves_remotas() {
   sed -n 's|^storage/\([0-9a-f]\{64\}\)\.enc$|\1|p' "$1.todo" > "$1"
 }
 
-# Deja STORAGE_TOTAL, STORAGE_BAJADOS y STORAGE_FALLADOS. Un archivo que falla no corta
-# la copia: se anota y se sigue. Devuelve 1 si no pudo listar o subir el índice.
+# Storage contesta que ESE archivo no existe: la base lo nombra, pero ya no está. Un 404 a
+# secas no alcanza: con la dirección mal puesta serían todos, y eso se tiene que avisar siempre.
+st_no_existe() { # CODIGO CUERPO
+  case "$1" in 400|404) head -c 400 "$2" 2>/dev/null | grep -q 'Object not found' ;; *) return 1 ;; esac
+}
+
+# Deja STORAGE_TOTAL, STORAGE_BAJADOS, STORAGE_FALLADOS y STORAGE_PERDIDOS_NUEVOS. Un archivo
+# que falla no corta la copia: se anota y se sigue. El que ya no existe en Storage se avisa una
+# sola vez: sus claves quedan en archivos-perdidos.txt, en el remoto. Devuelve 1 si no pudo
+# listar o subir el índice.
 storage_copiar() { # URL_DB SELLO TMP
   local db="$1" sello="$2" tmp="$3" remoto="${BACKUP_REMOTE%/}"
   local api="${NEXT_PUBLIC_SUPABASE_URL:-${SUPABASE_URL:-}}" sk="${SUPABASE_SERVICE_ROLE_KEY:-}"
   local buckets raros clave bucket nombre tipo tam json code lote=0 coma=''
-  local -A hay=()
-  STORAGE_TOTAL=0; STORAGE_BAJADOS=0; STORAGE_FALLADOS=0
+  local -A hay=() perdidos=() avisados=()
+  STORAGE_TOTAL=0; STORAGE_BAJADOS=0; STORAGE_FALLADOS=0; STORAGE_PERDIDOS_NUEVOS=0
   api="${api%/}"
 
   pg_tool psql "$db" -v ON_ERROR_STOP=1 -tAq -c "$ST_SQL_LISTA" < /dev/null > "$tmp/st.lista" || return 1
@@ -68,7 +76,9 @@ storage_copiar() { # URL_DB SELLO TMP
   while IFS="$SEP" read -r clave bucket nombre tipo tam json <&3; do
     [ -z "${hay[$clave]+x}" ] && [ -n "$api" ] || continue
     code="$(st_curl "$sk" -o "$tmp/st.plano" -w '%{http_code}' "$api/storage/v1/object/$(urlenc "$bucket/$nombre")")" || code="${code:-000}, cortado"
-    if [ "$code" != 200 ]; then
+    if st_no_existe "$code" "$tmp/st.plano"; then
+      log "$bucket/$nombre figura en la base y ya no está en Storage"; perdidos[$clave]=1
+    elif [ "$code" != 200 ]; then
       log "no pude bajar $bucket/$nombre (HTTP $code)"
     elif [ -n "$tam" ] && [ "$(wc -c < "$tmp/st.plano" | tr -d ' ')" != "$tam" ]; then
       log "no pude bajar $bucket/$nombre entero (se esperaban $tam bytes)"
@@ -91,6 +101,7 @@ storage_copiar() { # URL_DB SELLO TMP
     printf '{"version": 1, "buckets": %s, "objetos": [\n' "$buckets"
     while IFS="$SEP" read -r clave bucket nombre tipo tam json <&3; do
       STORAGE_TOTAL=$((STORAGE_TOTAL + 1))
+      if [ -z "${hay[$clave]+x}" ] && [ -n "${perdidos[$clave]+x}" ]; then continue; fi
       if [ -z "${hay[$clave]+x}" ]; then STORAGE_FALLADOS=$((STORAGE_FALLADOS + 1)); continue; fi
       printf '%s%s' "$coma" "$json"; coma=$',\n'
     done 3< "$tmp/st.lista"
@@ -102,6 +113,18 @@ storage_copiar() { # URL_DB SELLO TMP
   fi
   cifrar < "$tmp/st.json" > "$tmp/storage-$sello.json.enc" || return 1
   rclone copyto "$tmp/storage-$sello.json.enc" "$remoto/storage-$sello.json.enc" --checksum || return 1
+
+  [ "${#perdidos[@]}" -gt 0 ] || return 0
+  : > "$tmp/st.avisados"
+  if grep -qx 'archivos-perdidos.txt' "$tmp/st.hay.todo"; then
+    rclone copyto "$remoto/archivos-perdidos.txt" "$tmp/st.avisados" < /dev/null || return 1
+  fi
+  while IFS= read -r clave; do [ -z "$clave" ] || avisados[$clave]=1; done < "$tmp/st.avisados"
+  for clave in "${!perdidos[@]}"; do
+    [ -z "${avisados[$clave]+x}" ] || continue
+    STORAGE_PERDIDOS_NUEVOS=$((STORAGE_PERDIDOS_NUEVOS + 1)); printf '%s\n' "$clave" >> "$tmp/st.avisados"
+  done
+  [ "$STORAGE_PERDIDOS_NUEVOS" = 0 ] || rclone copyto "$tmp/st.avisados" "$remoto/archivos-perdidos.txt" --checksum || return 1
 }
 
 # Borra los archivos que ningún índice conservado nombra. Si un índice no se puede leer

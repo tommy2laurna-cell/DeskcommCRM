@@ -3568,9 +3568,23 @@ export const DICIONARIO: Traducoes = {
   "Conectar com Nuvemshop": { es: "Conectar con Nuvemshop" },
   "Nuvemshop desconectada.": { es: "Nuvemshop desconectada." },
   "Desconectando…": { es: "Desconectando…" },
+  "Ainda não está ativada nesta instalação. Quem administra o servidor precisa carregar as credenciais do app da loja.": {
+    es: "Todavía no está activada en esta instalación. Quien administra el servidor tiene que cargar las credenciales de la app de la tienda.",
+  },
+  "Avisos da loja ativos:": { es: "Avisos de la tienda activos:" },
+  "A Nuvemshop ainda não está ativada nesta instalação.": { es: "Nuvemshop todavía no está activada en esta instalación." },
+  "A Nuvemshop não completou a conexão. Tente novamente.": { es: "Nuvemshop no completó la conexión. Probá de nuevo." },
+  "Falta uma chave do servidor para guardar a conexão. Avise quem administra a instalação.": {
+    es: "Falta una clave del servidor para guardar la conexión. Avisale a quien administra la instalación.",
+  },
+  "Não foi possível guardar a conexão. Tente novamente.": { es: "No se pudo guardar la conexión. Probá de nuevo." },
+  "Levar seus dados": { es: "Llevarte tus datos" },
+  "Baixa tudo o que esta organização tem carregado, em arquivos CSV que abrem no Excel. As fotos, áudios e documentos das conversas vão na cópia de segurança; o CSV diz o nome de cada um.": {
+    es: "Descargá todo lo que esta organización tiene cargado, en archivos CSV que se abren en Excel. Las fotos, los audios y los documentos de las conversaciones van en la copia de seguridad; el CSV dice el nombre de cada uno.",
+  },
   "Nuvemshop conectada com sucesso.": { es: "Nuvemshop conectada con éxito." },
   "Sincroniza pedidos, produtos e clientes via OAuth + webhooks.": {
-    es: "Sincroniza pedidos, productos y clientes vía OAuth + webhooks.",
+    es: "Trae al CRM los pedidos, productos y clientes de tu tienda.",
   },
   "Integração não configurada": { es: "Integración no configurada" },
   Configure: { es: "Configura" },
@@ -3717,7 +3731,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Falta ligar a volta": { es: "Falta conectar la vuelta" },
   "Cole os dois valores abaixo no webhook do seu provedor. Sem isso o CRM": {
-    es: "Pegá los dos valores de abajo en el webhook de tu proveedor. Sin esto el CRM",
+    es: "Pegá estos dos valores en la configuración de avisos (webhook) de tu proveedor. Sin esto el CRM",
   },
   "envia mas não recebe": { es: "envía pero no recibe" },
   ": a resposta do cliente não chega, e nada na tela avisa. O segredo aparece": {
@@ -3748,7 +3762,7 @@ export const DICIONARIO: Traducoes = {
     es: ") en las variables de entorno de esta instalación. Mientras tanto, no se puede conectar, reconectar ni eliminar los números emparejados por QR — eliminar un número también lo desconecta del dispositivo, y sin el servicio eso no ocurre.",
   },
   "Se você roda tudo na mesma máquina, o container sobe com": {
-    es: "Si corres todo en la misma máquina, el contenedor se levanta con",
+    es: "Si corrés todo en la misma máquina, el contenedor se levanta con",
   },
   ". Já apareceu aqui o caso oposto: o container no ar e o endereço configurado apontando para um lugar que não existe — subir o container de novo não conserta isso.": {
     es: ". Ya se dio aquí el caso opuesto: el contenedor arriba y la dirección configurada apuntando a un lugar que no existe — levantar el contenedor de nuevo no arregla esto.",
@@ -3757,7 +3771,7 @@ export const DICIONARIO: Traducoes = {
     es: "Esta instalación tiene la base de datos atrasada.",
   },
   "Falta aplicar a migration que registra canal excluído. Até lá, um número que você excluir continua aparecendo nesta lista.": {
-    es: "Falta aplicar la migration que registra el canal eliminado. Hasta entonces, un número que elimines sigue apareciendo en esta lista.",
+    es: "Falta completar una actualización. Hasta entonces, un número que elimines sigue apareciendo en esta lista. Avisale a quien instaló el CRM.",
   },
   "Carregando conexões…": { es: "Cargando conexiones…" },
   "Não foi possível carregar seus números — esta lista não está mostrando o que existe.": {

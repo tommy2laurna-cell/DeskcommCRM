@@ -37,7 +37,8 @@ Un contacto que se anonimizó en el Conectado no vuelve: sale como rechazado y n
 **Límites** (ahí el importador lo trata como contacto nuevo):
 
 - Un contacto creado por una versión anterior del importador, o uno reutilizado, del que ya no quedan ni notas ni oportunidades importadas (por ejemplo, después de «apagar datos operativos»).
-- El informe `no-importado-*.json` sí trae la fila del Base del contacto rechazado, con sus datos: no se la entregues a quien no corresponda y borrala de la copia del cliente.
+- El informe `no-importado-*.json` nombra lo rechazado de un contacto anonimizado solo por su número, sin sus datos.
+- Una organización recibe UN solo Base. Si ya tiene otro importado, el importador frena sin escribir.
 
 `--salida` deja `informe-*.md` y `no-importado-*.json`. Tienen datos del cliente: entregáselos y no los subas a git.
 

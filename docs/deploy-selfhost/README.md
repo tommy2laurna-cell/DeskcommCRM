@@ -171,9 +171,9 @@ sem quebrar nada.
 
    ```html
    <!-- Confirm signup -->
-   <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Confirmar e-mail</a>
+   <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Confirmar mi correo</a>
    <!-- Reset password -->
-   <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Redefinir senha</a>
+   <a href="{{ .RedirectTo }}&token_hash={{ .TokenHash }}">Cambiar mi contraseña</a>
    ```
 
    ⚠️ **`&`, nunca `?`.** O app já manda `.RedirectTo` com o `?type=` embutido
@@ -203,8 +203,8 @@ próprio app**:
 ```bash
 GOTRUE_MAILER_TEMPLATES_CONFIRMATION=https://SEU_DOMINIO/email-templates/confirmation
 GOTRUE_MAILER_TEMPLATES_RECOVERY=https://SEU_DOMINIO/email-templates/recovery
-GOTRUE_MAILER_SUBJECTS_CONFIRMATION="Confirme seu e-mail · SUA MARCA"
-GOTRUE_MAILER_SUBJECTS_RECOVERY="Redefinir sua senha · SUA MARCA"
+GOTRUE_MAILER_SUBJECTS_CONFIRMATION="Confirmá tu correo · TU MARCA"
+GOTRUE_MAILER_SUBJECTS_RECOVERY="Cambiá tu contraseña · TU MARCA"
 ```
 
 O app serve o modelo já com a marca resolvida **do banco** — então trocar nome,

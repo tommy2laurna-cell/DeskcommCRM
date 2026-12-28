@@ -77,28 +77,9 @@ export default async function NuvemshopIntegrationPage() {
           <CardHeader>
             <CardTitle>{traduzir("Integração não configurada", idioma)}</CardTitle>
             <CardDescription>
-              {traduzir("Configure", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_APP_ID</code>,{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_ID</code>{" "}
-              {traduzir("e", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">NUVEMSHOP_CLIENT_SECRET</code>{" "}
-              {traduzir("em", idioma)}{" "}
-              <code className="rounded-md bg-muted px-1 py-0.5 text-xs">.env.local</code>{" "}
-              {traduzir("para ativar a integração.", idioma)}
+              {traduzir("Ainda não está ativada nesta instalação. Quem administra o servidor precisa carregar as credenciais do app da loja.", idioma)}
             </CardDescription>
           </CardHeader>
-          <CardContent className="text-sm text-muted-foreground">
-            {traduzir("Obtenha as credenciais em", idioma)}{" "}
-            <a
-              className="underline"
-              href="https://partners.tiendanube.com/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              partners.tiendanube.com
-            </a>
-            .
-          </CardContent>
         </Card>
       ) : !integration || integration.status === "disconnected" ? (
         <Card>
@@ -137,22 +118,9 @@ export default async function NuvemshopIntegrationPage() {
           </CardHeader>
           <CardContent className="space-y-3 text-sm">
             <div>
-              <span className="font-medium">{traduzir("Escopos:", idioma)}</span>{" "}
-              {integration.scopes.length > 0 ? (
-                <span className="text-muted-foreground">{integration.scopes.join(", ")}</span>
-              ) : (
-                <span className="text-muted-foreground">—</span>
-              )}
-            </div>
-            <div>
-              <span className="font-medium">{traduzir("Webhooks registrados:", idioma)}</span>{" "}
+              <span className="font-medium">{traduzir("Avisos da loja ativos:", idioma)}</span>{" "}
               <span className="text-muted-foreground">
-                {integration.webhook_subscriptions
-                  ? Object.entries(integration.webhook_subscriptions).filter(
-                      ([, v]) => v.id !== null,
-                    ).length
-                  : 0}{" "}
-                / 8
+                {Object.values(integration.webhook_subscriptions ?? {}).filter((v) => v.id !== null).length} / 8
               </span>
             </div>
           </CardContent>

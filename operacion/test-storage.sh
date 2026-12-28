@@ -69,7 +69,9 @@ f="$(printf '%s' "${ruta#object/}" | sha256sum | cut -c1-64)"
 case "$metodo $ruta" in
   'GET bucket/'*) printf 404 ;;
   'POST bucket') printf 200 ;;
-  'GET object/'*) if [ -f "$W/origen/$f" ] && [ ! -f "$W/origen/$f.roto" ]; then cp "$W/origen/$f" "$out"; printf 200; else printf 500; fi ;;
+  'GET object/'*) if [ -f "$W/origen/$f" ] && [ ! -f "$W/origen/$f.roto" ] && [ ! -f "$W/origen/$f.perdido" ]; then cp "$W/origen/$f" "$out"; printf 200
+    elif [ -f "$W/origen/$f.perdido" ]; then printf '{"statusCode":"404","error":"not_found","message":"Object not found"}' > "$out"; printf 400
+    else printf 500; fi ;;
   'POST object/'*) cp "$subir" "$W/subido/$f"; printf 200 ;;
 esac
 FAKE
@@ -125,6 +127,17 @@ ok "un archivo que falla: la base queda subida, avisa y sale con error"
 rm "$W/origen/"*.roto
 printf 'logo ficticio' > "$W/origen/$(id_de 'brand-logos/logo.png')"
 copiar || falla "la copia después de la falla"
+
+sed -i 's/^\(whatsapp-media|.*|\)[0-9]*$/\13/' "$W/objetos"
+touch "$W/origen/$(id_de 'whatsapp-media/org1/conv/a.jpg').perdido"; : > "$W/mails"
+rc=0; copiar || rc=$?
+[ "$rc" != 0 ] && grep -q '1 archivo(s) figuran en la base y ya no están' "$W/mails" || falla "un archivo que ya no existe se avisa la primera vez"
+: > "$W/mails"
+copiar || falla "un archivo perdido ya avisado no debe frenar la copia"
+[ ! -s "$W/mails" ] || falla "volvió a avisar por el mismo archivo perdido"
+rm "$W/origen/"*.perdido
+copiar || falla "la copia después de que el archivo volvió"
+ok "un archivo que ya no existe se avisa una sola vez"
 
 restaurar() { RESTORE_DB_URL=postgresql://destino/x RESTORE_APPLY_BASELINE=0 bash "$D/restaurar.sh" latest > "$W/salida" 2>&1; }
 rc=0; restaurar || rc=$?
