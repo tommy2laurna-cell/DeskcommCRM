@@ -275,11 +275,11 @@ linha_de() { grep -nF -- "$1" "$OUTFILE" | head -1 | cut -d: -f1 | grep . || ech
 check "  e a linha que perdeu a disputa foi listada ANTES do ✓" \
   test "$(linha_de 'psql:/b.sql:16766: ERROR:  deadlock detected')" -gt 0 -a \
        "$(linha_de 'psql:/b.sql:16766: ERROR:  deadlock detected')" -lt "$(linha_de '✓ banco atualizado na passada 2')"
-check "  sem o aviso de banco" test -z "$(grep 'NÃO são os esperados' "$OUTFILE" || true)"
-check "  e o fim diz Atualização concluída" grep -q "✓ Atualização concluída" "$OUTFILE"
+check "  sem o aviso de banco" test -z "$(grep 'NO son los esperados' "$OUTFILE" || true)"
+check "  e o fim diz Actualización terminada" grep -q "✓ Actualización terminada" "$OUTFILE"
 # Com --force na mesma tag ninguém conferiu a imagem: a frase antiga ("o app está
 # rodando uma imagem antiga") mentia justo para quem seguiu a dica de repetir.
-check "--force na mesma tag diz que está refazendo, sem inventar imagem antiga" grep -q "Refazendo a versão v1.1.0" "$OUTFILE"
+check "--force na mesma tag diz que está refazendo, sem inventar imagem antiga" grep -q "Rehaciendo la versión v1.1.0" "$OUTFILE"
 check "  (a frase da imagem antiga não aparece)" test -z "$(grep 'imagem antiga' "$OUTFILE" || true)"
 
 rm -rf "$ROTEIRO_UG"; mkdir -p "$ROTEIRO_UG"
@@ -298,7 +298,7 @@ check "  e ensina a repetir de um jeito que re-aplica" grep -qF "update.sh --to 
 # terminou limpo", e o check passava com o bloco final apagado (medido em sabotagem).
 check "  o FIM da tela repete que o banco NÃO terminou limpo" \
   grep -q "Atenção: o banco NÃO terminou limpo nesta atualização" "$OUTFILE"
-check "  e não diz Atualização concluída" test -z "$(grep 'Atualização concluída' "$OUTFILE" || true)"
+check "  e não diz Actualización terminada" test -z "$(grep 'Actualización terminada' "$OUTFILE" || true)"
 check "  a dica aparece no passo do banco E no fim" test "$(grep -cF 'update.sh --to v1.1.0 --force' "$OUTFILE")" -eq 2
 # Restaurar o backup desfaz também o que o CRM gravou desde ele: é o último recurso.
 check "  no passo do banco, repetir vem ANTES de restaurar" \

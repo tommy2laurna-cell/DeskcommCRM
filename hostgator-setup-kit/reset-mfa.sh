@@ -10,12 +10,12 @@ enter_project
 EMAIL="${1:-}"
 [ -n "$EMAIL" ] || die "Uso: reset-mfa.sh <email>"
 
-c_ylw "Isto remove TODOS os fatores MFA de $EMAIL."
+c_ylw "Esto borra TODOS los factores MFA de $EMAIL."
 read -r -p "Confirmar? (s/N) " a; resposta_sim "$a" || die "Cancelado."
 
-step "Removendo fatores MFA"
+step "Quitando factores MFA"
 psql_run <<SQL
 delete from auth.mfa_factors
 where user_id = (select id from auth.users where email = '${EMAIL}');
 SQL
-c_grn "✓ MFA removido. $EMAIL entra só com a senha; cadastra um autenticador novo em Configurações › Segurança se quiser."
+c_grn "✓ MFA eliminado. $EMAIL entra solo con la contraseña; registrá un autenticador nuevo en Configuración › Seguridad si querés."

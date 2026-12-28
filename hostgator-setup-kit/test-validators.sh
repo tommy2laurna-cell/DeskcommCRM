@@ -1062,9 +1062,9 @@ fi
 #     de outra organização). O certo é MORRER — e morrer dizendo onde a senha
 #     ficou, para ninguém recriar o projeto e queimar a segunda vaga do grátis.
 rodar_prov "$PROV_TMP/chaves-sem-as-chaves.json" "Projeto de Teste" "$PROV_TMP/estado-sem-chaves"
-falou_motivo=""; grep -qF 'Não consegui ler anon/service_role' "$PROV_TMP/err" && falou_motivo=1
+falou_motivo=""; grep -qF 'No pude leer anon/service_role' "$PROV_TMP/err" && falou_motivo=1
 falou_onde=""
-[ -f "$PROV_TMP/estado-sem-chaves" ] && grep -qF 'a senha do banco está guardada em' "$PROV_TMP/err" && falou_onde=1
+[ -f "$PROV_TMP/estado-sem-chaves" ] && grep -qF 'la contraseña de la base está guardada en' "$PROV_TMP/err" && falou_onde=1
 if [ "$prov_rc" -ne 0 ] && [ -n "$falou_motivo" ] && [ -n "$falou_onde" ]; then
   printf '  ✓ resposta sem as chaves morre pelo motivo certo e diz onde a senha ficou\n'
 else
@@ -2101,7 +2101,7 @@ STUB
   saida="$(rodar install.sh --yes)"
   unset DUBLE_GHCR
 
-  if ! printf '%s' "$saida" | grep -q "construídas neste servidor"; then
+  if ! printf '%s' "$saida" | grep -q "construir en este servidor"; then
     printf '  ✗ com as imagens inalcançáveis, o instalador não avisou que ia construir aqui\n'
     printf '     silêncio aqui é o defeito: o dono não descobre que duas peças saíram do fonte local.\n'
     exit 1
@@ -2243,7 +2243,7 @@ STUB
   fi
   # CONTROLE POSITIVO: "não morreu" só significa alguma coisa se a instalação
   # chegou ao fim; sem esta âncora, um install que parasse antes passaria.
-  if ! printf '%s' "$saida" | grep -q 'Instalação concluída'; then
+  if ! printf '%s' "$saida" | grep -q 'Instalación terminada'; then
     printf '  ✗ a instalação sem chave de IA não chegou à tela final — cenário inconclusivo, não verde\n'
     printf '     última linha: %s\n' "$(printf '%s' "$saida" | grep -v '^$' | tail -1)"
     exit 1
@@ -2268,8 +2268,8 @@ STUB
   # A TELA FINAL lembra o caminho de volta. A medição é no RABO (depois de
   # "Instalação concluída"), como no caso do Site URL: é a única tela que a
   # pessoa lê inteira, e um aviso no meio do log de dez minutos não conta.
-  rabo="${saida##*Instalação concluída}"
-  if ! printf '%s' "$rabo" | grep -q 'A IA ainda não atende'; then
+  rabo="${saida##*Instalación terminada}"
+  if ! printf '%s' "$rabo" | grep -q 'La IA todavía no atiende'; then
     printf '  ✗ a tela final não avisa que a IA ainda não atende\n'; exit 1
   fi
   if ! printf '%s' "$rabo" | grep -q 'IA › Credenciais'; then
@@ -2283,12 +2283,12 @@ STUB
   # de `provedor_ok` logo acima.
   printf '%s\n' "$BASE_ENV" > "$VPS_PROJ/.env"
   saida="$(rodar_sem_ia)"
-  if ! printf '%s' "$saida" | grep -q 'Instalação concluída'; then
+  if ! printf '%s' "$saida" | grep -q 'Instalación terminada'; then
     printf '  ✗ (controle) a segunda rodada, com chave, não chegou à tela final — cenário inconclusivo\n'
     exit 1
   fi
-  rabo="${saida##*Instalação concluída}"
-  if printf '%s' "$rabo" | grep -q 'A IA ainda não atende'; then
+  rabo="${saida##*Instalación terminada}"
+  if printf '%s' "$rabo" | grep -q 'La IA todavía no atiende'; then
     printf '  ✗ com a chave presente, a tela final avisou que falta chave de IA\n'; exit 1
   fi
   printf '  ✓ com a chave presente, o lembrete não aparece (o aviso não é ruído permanente)\n'
@@ -2345,9 +2345,9 @@ STUB
   # achar: a recusa nomeia o contêiner encontrado e ensina a saída.
   saida="$(rodar install.sh --yes)"
   chegou_na_deteccao || exit 1
-  if printf '%s' "$saida" | grep -q 'já estão ocupadas'; then
+  if printf '%s' "$saida" | grep -q 'ya están ocupados'; then
     printf '  ✗ caiu no painel genérico: a varredura de modo host não achou o Traefik\n'
-    printf '     %s\n' "$(printf '%s' "$saida" | grep -m1 'já estão ocupadas')"; exit 1
+    printf '     %s\n' "$(printf '%s' "$saida" | grep -m1 'ya están ocupados')"; exit 1
   fi
   if ! printf '%s' "$saida" | grep -q "traefik-hostinger"; then
     printf '  ✗ a recusa não nomeia o Traefik encontrado — quem lê não sabe o que confirmar\n'; exit 1
@@ -2414,7 +2414,7 @@ STUB
   # explícita no .env já é a resposta, inclusive em --yes.
   saida="$(rodar install.sh --yes "REVERSE_PROXY='traefik'")"
   chegou_na_deteccao || exit 1
-  if printf '%s' "$saida" | grep -q 'Não consegui descobrir a rede'; then
+  if printf '%s' "$saida" | grep -q 'No pude descubrir la red'; then
     printf '  ✗ com REVERSE_PROXY=traefik no .env o instalador morre sem achar a rede\n'; exit 1
   fi
   if ! grep -qx 'TRAEFIK_NETWORK="crmhost_teste_proxy"' "$PROJ/.env"; then
@@ -2462,7 +2462,7 @@ STUB
 
   # 1. Recusa. O sintoma do defeito era instalar em silêncio; qualquer coisa que
   #    não seja parar aqui é o defeito de volta.
-  if ! printf '%s' "$saida" | grep -q 'Já existe um DeskcommCRM NO AR'; then
+  if ! printf '%s' "$saida" | grep -q 'Ya hay un DeskcommCRM EN LÍNEA'; then
     printf '  ✗ NÃO recusou a instalação por cima da que está no ar\n'
     printf '     últimas linhas: %s\n' "$(printf '%s' "$saida" | tail -3 | tr '\n' ' ')"; exit 1
   fi
@@ -2503,7 +2503,7 @@ STUB2
   chmod +x "$VPS_RAIZ/bin/docker"
   saida="$(rodar install.sh --yes)"
   chegou_na_deteccao || exit 1
-  if printf '%s' "$saida" | grep -q 'Já existe um DeskcommCRM NO AR'; then
+  if printf '%s' "$saida" | grep -q 'Ya hay un DeskcommCRM EN LÍNEA'; then
     printf '  ✗ bloqueou a RE-EXECUÇÃO legítima (mesma árvore) — o kit manda rodar de novo\n'; exit 1
   fi
   printf '  ✓ e a re-execução de dentro da própria árvore continua passando\n'
@@ -2755,7 +2755,7 @@ STUB
   saida="$(rodar install.sh --yes)"
 
   # Vacuidade: sem o ramo de schema existente, não há re-aplicação para medir.
-  if ! printf '%s' "$saida" | grep -q "schema já existe"; then
+  if ! printf '%s' "$saida" | grep -q "schema ya existe"; then
     printf '  ✗ o install.sh não entrou no ramo de schema existente — teste inconclusivo, não verde\n'; exit 1
   fi
   n="$(grep -c -- '-f /b.sql' "$VPS_LOG")"
@@ -2767,7 +2767,7 @@ STUB
     printf '  ✗ a 2ª passada saiu limpa e a tela não disse ✓ schema re-aplicado:\n'
     printf '%s\n' "$saida" | grep -iE "schema|banco|deadlock" | sed 's/^/       /'; exit 1
   fi
-  if printf '%s' "$saida" | grep -q "NÃO são os esperados"; then
+  if printf '%s' "$saida" | grep -q "NO son los esperados"; then
     printf '  ✗ o deadlock da 1ª passada virou aviso, embora a 2ª tenha curado\n'; exit 1
   fi
   printf '  ✓ e o veredito é o da última passada: ✓ schema re-aplicado, sem aviso\n'
@@ -2799,14 +2799,14 @@ STUB
   export BASELINE_ESPERA_S=0
   saida="$(rodar install.sh --yes)"
 
-  if ! printf '%s' "$saida" | grep -q "schema já existe"; then
+  if ! printf '%s' "$saida" | grep -q "schema ya existe"; then
     printf '  ✗ o install.sh não entrou no ramo de schema existente — teste inconclusivo, não verde\n'; exit 1
   fi
-  if ! printf '%s' "$saida" | grep -q "Erros no banco que NÃO são os esperados"; then
+  if ! printf '%s' "$saida" | grep -q "Errores en la base que NO son los esperados"; then
     printf '  ✗ a lista grande não chegou ao aviso de banco\n'; exit 1
   fi
   # A linha seguinte ao bloco do schema: se ela saiu, o instalador sobreviveu ao aviso.
-  if ! printf '%s' "$saida" | grep -q "verificação:"; then
+  if ! printf '%s' "$saida" | grep -q "verificación:"; then
     printf '  ✗ o instalador morreu no aviso de banco (a verificação de tabelas, logo depois, não saiu)\n'
     printf '%s\n' "$saida" | grep -iE "schema|banco|erro" | tail -5 | sed 's/^/       /'; exit 1
   fi
@@ -2851,7 +2851,7 @@ NEXT_PUBLIC_APP_URL='https://crm.exemplo.com.br'"
   dois="$(rodar update.sh "" "$extra")"
 
   # CONTROLE POSITIVO: sem chegar ao fim, a ausência do aviso não mede nada.
-  if ! printf '%s' "$um" | grep -q 'Atualização concluída'; then
+  if ! printf '%s' "$um" | grep -q 'Actualización terminada'; then
     printf '  ✗ o update.sh não chegou ao fim — cenário inconclusivo, não verde\n'
     printf '     última linha: %s\n' "$(printf '%s' "$um" | sed -E 's/\x1b\[[0-9;]*m//g' | grep -v '^$' | tail -1)"
     exit 1
@@ -3204,7 +3204,7 @@ STUB
 
   # CONTROLE POSITIVO: se a instalação nem chegou ao fim, a ausência do bloco
   # abaixo não significa nada — seria sonda cega lida como aprovação.
-  if ! printf '%s' "$saida" | grep -q "Instalação concluída"; then
+  if ! printf '%s' "$saida" | grep -q "Instalación terminada"; then
     printf '  ✗ a instalação não chegou à tela final — cenário inconclusivo, não verde\n'; exit 1
   fi
 
@@ -3214,7 +3214,7 @@ STUB
   # saída INTEIRA aprova o defeito: medido, com o bloco novo removido o cenário
   # ficava verde. Só o rabo da saída distingue "avisou onde ninguém lê" de
   # "avisou onde a pessoa está olhando".
-  rabo="${saida##*Instalação concluída}"
+  rabo="${saida##*Instalación terminada}"
   faltou=""
   printf '%s' "$rabo" | grep -q "URL Configuration" || faltou="${faltou} URL-Configuration"
   printf '%s' "$rabo" | grep -q "Site URL" || faltou="${faltou} Site-URL"

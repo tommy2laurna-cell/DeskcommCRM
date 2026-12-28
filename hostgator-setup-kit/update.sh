@@ -30,7 +30,7 @@ done
 # Antes do cron e antes do git: uma segunda cópia que atualiza por cima recria o
 # parque com o .env DELA. Foi o que deixou o WhatsApp de uma VPS real três dias
 # em 401. Ver `recusar_projeto_de_outra_arvore` em _common.sh.
-recusar_projeto_de_outra_arvore || die "Atualização interrompida para não quebrar a instalação que está no ar."
+recusar_projeto_de_outra_arvore || die "Actualización interrumpida para no romper la instalación que está en línea."
 
 # ── 0. Liga o agente da tela ANTES de qualquer decisão de versão ─────────────
 # Instalar o cron aqui, e não no fim, é o que faz o bootstrap ter fim: os
@@ -40,12 +40,12 @@ recusar_projeto_de_outra_arvore || die "Atualização interrompida para não que
 setup_update_agent_cron
 
 # ── 1. Tem atualização mesmo? ────────────────────────────────────────────────
-step "Procurando atualizações"
-git fetch --tags --quiet origin 2>/dev/null || c_ylw "⚠ não consegui falar com o GitHub — sigo com o código que já está aqui."
+step "Buscando actualizaciones"
+git fetch --tags --quiet origin 2>/dev/null || c_ylw "⚠ no pude hablar con GitHub — sigo con el código que ya está acá."
 [ -n "$TARGET_TAG" ] || TARGET_TAG="$(git tag -l 'v*' --sort=-v:refname | head -1)"
-[ -n "$TARGET_TAG" ] || die "Não encontrei nenhuma versão publicada para instalar."
+[ -n "$TARGET_TAG" ] || die "No encontré ninguna versión publicada para instalar."
 git rev-parse --verify --quiet "${TARGET_TAG}^{commit}" >/dev/null \
-  || die "Não conheço a versão $TARGET_TAG aqui. Confira o nome (ex.: v1.1.0) ou tente de novo quando o servidor conseguir falar com o GitHub."
+  || die "No conozco la versión $TARGET_TAG acá. Revisá el nombre (ej.: v1.1.0) o probá de nuevo cuando el servidor pueda hablar con GitHub."
 CURRENT_TAG="$(git describe --tags --exact-match HEAD 2>/dev/null || true)"
 
 # O código estar em dia NÃO significa que o app está: quem roda é a imagem.
@@ -73,7 +73,7 @@ MESMA_TAG=""
 [ "$CURRENT_TAG" = "$TARGET_TAG" ] && MESMA_TAG=1
 
 if [ -n "$MESMA_TAG" ] && [ -z "$FORCE" ] && ! image_desatualizada; then
-  c_grn "✓ Você já está na versão mais recente ($TARGET_TAG). Nada a atualizar."
+  c_grn "✓ Ya estás en la versión más reciente ($TARGET_TAG). Nada que actualizar."
   exit 0
 fi
 
@@ -90,16 +90,16 @@ if [ -z "$FORCE" ] && [ -z "$MESMA_TAG" ]; then
   is_already_in_head "$TARGET_TAG" && CONTIDA=0 || CONTIDA=$?
   case "$CONTIDA" in
     0) refuse "A versão $TARGET_TAG é ANTERIOR à que já está instalada neste servidor.
-     Instalar ela seria voltar no tempo e desligar coisas que você já tem.
-     Não mexi em nada: nem no banco, nem no app — está tudo como estava.
-     Se você REALMENTE quer voltar para a $TARGET_TAG, rode:
+     Instalarla sería volver en el tiempo y apagar cosas que ya tenés.
+     No toqué nada: ni la base, ni la app — todo quedó como estaba.
+     Si REALMENTE querés volver a la $TARGET_TAG, corré:
        bash hostgator-setup-kit/update.sh --to $TARGET_TAG --force" ;;
     2) refuse "Não consegui ter CERTEZA de que a versão $TARGET_TAG é mais nova que a instalada
-     aqui — a cópia do código neste servidor veio abreviada e eu não consegui completá-la
-     (o servidor precisa conseguir falar com o GitHub para isso).
-     Prefiro não mexer a arriscar te levar para uma versão anterior sem querer.
-     Não mexi em nada. Tente de novo em alguns minutos; se insistir, confira a internet do
-     servidor. Para instalar assim mesmo, por sua conta:
+     acá — la copia del código en este servidor vino abreviada y no pude completarla
+     (el servidor necesita poder hablar con GitHub para eso).
+     Prefiero no tocar nada antes que llevarte a una versión anterior sin querer.
+     No toqué nada. Probá de nuevo en unos minutos; si insiste, revisá internet del
+     servidor. Para instalar igual, bajo tu responsabilidad:
        bash hostgator-setup-kit/update.sh --to $TARGET_TAG --force" ;;
   esac
 fi
@@ -108,29 +108,29 @@ if [ -n "$MESMA_TAG" ] && [ -n "$FORCE" ]; then
   # para refazer (é a saída que a própria atualização ensina quando o banco não
   # termina limpo). Dizer "o app está rodando uma imagem antiga" seria inventar.
   if [ -n "$SKIP_BACKUP" ]; then
-    c_ylw "Refazendo a versão $TARGET_TAG, como pedido (--force): banco de novo, e confere o app."
+    c_ylw "Rehaciendo la versión $TARGET_TAG, como pediste (--force): base de nuevo, y revisá la app."
   else
-    c_ylw "Refazendo a versão $TARGET_TAG, como pedido (--force): backup e banco de novo, e confere o app."
+    c_ylw "Rehaciendo la versión $TARGET_TAG, como pediste (--force): backup y base de nuevo, y revisá la app."
   fi
 elif [ -n "$MESMA_TAG" ]; then
-  c_ylw "O código já está na $TARGET_TAG, mas o app está rodando uma imagem antiga. Vou atualizar a imagem."
+  c_ylw "El código ya está en la $TARGET_TAG, pero la app está corriendo una imagen vieja. Voy a actualizar la imagen."
 else
-  c_ylw "Vou atualizar para a versão $TARGET_TAG com segurança."
+  c_ylw "Voy a actualizar a la versión $TARGET_TAG con seguridad."
 fi
 
 # ── 2. Backup de segurança ANTES de tocar no banco ───────────────────────────
 if [ -z "$SKIP_BACKUP" ]; then
-  step "Backup de segurança (antes de mexer no banco)"
+  step "Backup de seguridad (antes de tocar la base)"
   if bash "$(dirname "$0")/backup.sh"; then
-    c_grn "✓ backup feito — se algo der errado, dá pra restaurar (restore.sh)."
+    c_grn "✓ backup hecho — si algo sale mal, se puede restaurar (restore.sh)."
   else
     if [ -n "${DESKCOMM_AGENT_REPORT:-}" ] || [ ! -t 0 ]; then
-      die "O backup preventivo falhou. Atualização automática interrompida para proteger os dados."
+      die "Falló el backup preventivo. Actualización automática interrumpida para proteger los datos."
     fi
-    c_ylw "⚠ o backup falhou. A atualização NÃO apaga dados (só reorganiza os contatos),"
-    c_ylw "  mas o ideal é ter backup."
-    read -r -p "Deseja continuar MESMO SEM BACKUP? Digite 'CONTINUAR': " conf
-    [ "$conf" = "CONTINUAR" ] || die "Atualização cancelada pelo operador para investigar a falha do backup."
+    c_ylw "⚠ falló el backup. La actualización NO borra datos (solo reorganiza los contactos),"
+    c_ylw "  pero lo ideal es tener backup."
+    read -r -p "¿Querés continuar IGUAL SIN BACKUP? Escribí 'CONTINUAR': " conf
+    [ "$conf" = "CONTINUAR" ] || die "Actualización cancelada por el operador para investigar la falla del backup."
   fi
 fi
 # Avisa o agente do host (se for ele quem está dirigindo) — é o que faz a tela
@@ -138,10 +138,10 @@ fi
 [ -n "${DESKCOMM_AGENT_REPORT:-}" ] && eval "${DESKCOMM_AGENT_REPORT_CMD}" backup
 
 # ── 3. Código novo ───────────────────────────────────────────────────────────
-step "Baixando o código novo"
+step "Bajando el código nuevo"
 if ! git checkout --quiet "$TARGET_TAG" 2>&1; then
-  die "Não consegui trocar para a versão $TARGET_TAG (parece haver mudanças locais que divergem).
-     Rode 'git status' pra ver, ou peça ajuda. NÃO mexi no banco — está tudo como estava."
+  die "No pude cambiar a la versión $TARGET_TAG (parecen haber cambios locales que divergen).
+     Corré 'git status' para ver, o pedí ayuda. NO toqué la base — está todo como estaba."
 fi
 [ -n "${DESKCOMM_AGENT_REPORT:-}" ] && eval "${DESKCOMM_AGENT_REPORT_CMD}" codigo
 
@@ -155,7 +155,7 @@ fi
 # pela string do app: numa instalação em Supabase próprio, com a role menor no
 # `.env` como recomendamos, este passo passava a falhar em silêncio a cada
 # atualização — e é o update.sh que entrega migration nova ao clone (issue #192).
-step "Atualizando o banco de dados"
+step "Actualizando la base de datos"
 # O que sobrou de errado no banco, para ser repetido no FIM da execução.
 # Vazio = o banco terminou limpo (ou não havia baseline para aplicar).
 BANCO_INCOMPLETO=""
@@ -170,19 +170,19 @@ orientar_banco_incompleto() {
   # permissão ou de dado (que não). Escolher uma só escondia a ação possível.
   if [ "$BANCO_RESTANTE" != "$BANCO_INCOMPLETO" ]; then
     c_ylw "  Parte não aplicou porque o banco seguiu ocupado ou fora de alcance nas $BASELINE_PASSADAS passadas."
-    c_ylw "  Confira se o banco está no ar e repita a atualização, de preferência num horário de pouco"
-    c_ylw "  movimento (reaplica o banco; o site pode piscar por alguns segundos):"
+    c_ylw "  Revisá que la base esté en línea y repetí la actualización, preferentemente en un horario de poco"
+    c_ylw "  movimiento (reaplica la base; el sitio puede parpadear por unos segundos):"
     c_ylw "    bash hostgator-setup-kit/update.sh --to $TARGET_TAG --force"
   fi
   case "$BANCO_RESTANTE" in
     "") ;;
     *permission\ denied*|*must\ be\ owner*|*permissão\ negada*)
       c_ylw "  Há erros de PERMISSÃO, e esses repetir não cura: a conexão do .env não é o dono do banco."
-      c_ylw "  Num Supabase próprio, declare SUPABASE_DB_ADMIN_URL no .env — é ela que roda o schema — e"
-      c_ylw "  repita a atualização:"
+      c_ylw "  En un Supabase propio, declarás SUPABASE_DB_ADMIN_URL en el .env — es la que corre el schema — y"
+      c_ylw "  repetí la actualización:"
       c_ylw "    bash hostgator-setup-kit/update.sh --to $TARGET_TAG --force" ;;
     *)
-      c_ylw "  O resto dos erros acima repetir não cura: guarde a mensagem e peça ajuda." ;;
+      c_ylw "  El resto de los errores de arriba, repetirlos no cura: guardá el mensaje y pedí ayuda." ;;
   esac
   c_ylw "  Só em último caso, volte ao backup feito antes desta atualização (restore.sh)."
 }
@@ -201,16 +201,16 @@ if [ -f supabase/baseline.sql ]; then
   else
     BANCO_INCOMPLETO="$BASELINE_INESPERADO"
     BANCO_RESTANTE="$(printf '%s\n' "$BANCO_INCOMPLETO" | grep -viE "$BASELINE_ERROS_DE_DISPUTA" || true)"
-    c_ylw "⚠ Apareceram avisos no banco que NÃO são os esperados:"
+    c_ylw "⚠ Aparecieron avisos en la base que NO son los esperados:"
     # Sem `| head`: com pipefail, o head que fecha cedo mata o printf com SIGPIPE
     # numa lista grande — e o set -e derrubava o script aqui, antes do aviso de
     # PERMISSÃO, que foi escrito justamente para ela.
     listar_erros_do_banco "$BANCO_INCOMPLETO" 20
-    c_ylw "  O app pode ainda funcionar."
+    c_ylw "  La app todavía puede funcionar."
     orientar_banco_incompleto
   fi
 else
-  c_ylw "⚠ supabase/baseline.sql não encontrado — pulei a parte do banco."
+  c_ylw "⚠ no encontré supabase/baseline.sql — me salteé la parte de la base."
 fi
 [ -n "${DESKCOMM_AGENT_REPORT:-}" ] && eval "${DESKCOMM_AGENT_REPORT_CMD}" banco
 
@@ -245,7 +245,7 @@ elif [ ! -e "$MARCA_AVISO_SITE_URL" ]; then
 fi
 
 # ── 5. App novo ──────────────────────────────────────────────────────────────
-step "Baixando a versão nova do app e reiniciando"
+step "Bajando la versión nueva de la app y reiniciando"
 # Imagem da TAG publicada (não "latest" solto): garante que o código (checkout
 # acima) e a imagem do container sejam sempre da mesma versão. Gravada no .env,
 # não só exportada: o compose lê a imagem de lá, e um `up -d` rodado à mão
@@ -281,7 +281,7 @@ gravar_imagens .env "$VERSAO_ALVO"
 # segredos num editor dentro da VPS, que é o passo manual que a doutrina de
 # packaging proíbe.
 VOZ_CRIADA="$(completar_segredos_da_voz .env)" || VOZ_CRIADA=""
-[ -n "$VOZ_CRIADA" ] && c_ylw "  (preparei as credenciais da chamada de voz no .env — ela segue DESLIGADA)"
+[ -n "$VOZ_CRIADA" ] && c_ylw "  (preparé las credenciales de la llamada de voz en el .env — sigue DESACTIVADA)"
 
 # `dc pull` falha se alguma das três imagens ainda não existir no registro — o
 # que acontece numa instalação atualizando para a primeira versão publicada
@@ -295,12 +295,12 @@ if ! dc pull; then
   # constrói; o `app` NÃO tem, então se for a imagem dele que falta, o `up -d`
   # morre logo abaixo — e dizer "sigo assim mesmo" teria sido mentira.
   if dc pull app >/dev/null 2>&1; then
-    c_ylw "⚠ Não consegui puxar todas as imagens da versão ${VERSAO_ALVO}."
-    c_ylw "  A do app veio; o que faltar é construído aqui (mais lento, mesmo resultado)."
+    c_ylw "⚠ No pude bajar todas las imágenes de la versión ${VERSAO_ALVO}."
+    c_ylw "  La de la app vino; lo que falte se construye acá (más lento, mismo resultado)."
   else
-    c_ylw "⚠ Não consegui puxar a imagem do APP na versão ${VERSAO_ALVO}."
-    c_ylw "  Causas comuns: a versão ainda está publicando, ou o pacote está privado no GHCR."
-    c_ylw "  Vou tentar subir mesmo assim — se falhar, rode de novo em alguns minutos."
+    c_ylw "⚠ No pude bajar la imagen de la APP en la versión ${VERSAO_ALVO}."
+    c_ylw "  Causas comunes: la versión todavía se está publicando, o el paquete es privado en GHCR."
+    c_ylw "  Voy a intentar levantarla igual — si falla, corré de nuevo en unos minutos."
   fi
 fi
 # A rede do proxy externo é declarada como EXTERNA no compose: se ela sumiu
@@ -329,57 +329,57 @@ dc up -d
 # momento em que o dono precisa confiar no que está lendo.
 case "${REVERSE_PROXY:-caddy}" in
 traefik|npm)
-  c_grn "✓ proxy externo (${REVERSE_PROXY}): o Caddy não é usado aqui — nada a recarregar"
+  c_grn "✓ proxy externo (${REVERSE_PROXY}): acá no se usa Caddy — nada que recargar"
   ;;
 *)
   dc up -d --force-recreate --no-deps caddy >/dev/null 2>&1 \
-    && c_grn "✓ proxy recarregado com a configuração desta versão" \
-    || c_ylw "⚠ não consegui recriar o proxy — rode: docker compose $(dc_files) up -d --force-recreate caddy"
+    && c_grn "✓ proxy recargado con la configuración de esta versión" \
+    || c_ylw "⚠ no pude recrear el proxy — corré: docker compose $(dc_files) up -d --force-recreate caddy"
   ;;
 esac
 
 # ── 6. O app voltou no ar? ───────────────────────────────────────────────────
-step "Conferindo se o app voltou no ar"
+step "Revisando si la app volvió a estar en línea"
 ok=""
 wait_app_healthy 20 3 >/dev/null && ok=1
 if [ -n "$ok" ]; then
   if [ -n "$BANCO_INCOMPLETO" ]; then
-    c_ylw "⚠ App no ar e saudável, mas o banco NÃO terminou limpo — o que fazer está no fim desta saída."
+    c_ylw "⚠ App en línea y saludable, pero la base NO terminó limpia — qué hacer está al final de esta salida."
   else
-    c_grn "✓ Atualização concluída — app no ar e saudável."
+    c_grn "✓ Actualización terminada — app en línea y saludable."
   fi
   # Dito no fim, e não no início, porque é aqui que o dono lê. Se a execução
   # anterior deixou o pin pela metade, ele nunca soube — a tela dizia "concluída"
   # e o worker seguia um canal móvel. Agora ele sabe que existiu e que acabou.
   if [ -n "$PIN_FALTANDO_ANTES" ]; then
-    c_ylw "  (de quebra: a versão de $PIN_FALTANDO_ANTES estava solta e foi fixada agora)"
+    c_ylw "  (de paso: la versión de $PIN_FALTANDO_ANTES estaba suelta y quedó fijada ahora)"
   fi
   # Dito aqui pelo mesmo motivo do pin: é no fim que o dono lê.
   if [ -n "$AVISO_SITE_URL" ]; then
     DOM_AVISO="$(printf '%s' "${NEXT_PUBLIC_APP_URL:-https://SEU_DOMINIO}")"
     cat <<AVISO
 
-$(c_ylw "  ─── CONFIRA UMA COISA, UMA VEZ SÓ ─────────────────────")
+$(c_ylw "  ─── REVISÁ UNA COSA, UNA SOLA VEZ ─────────────────────")
 
-  Os e-mails de acesso (esqueci minha senha, confirmação de cadastro,
-  aceite de convite) levam para o endereço que estiver em Authentication
-  → URL Configuration, no painel do Supabase. Instalações feitas antes de
-  o instalador perguntar o token do Supabase ficaram com o padrão de
-  projeto novo, \`http://localhost:3000\`, que só existe na máquina de
-  quem desenvolve — e aí ninguém consegue redefinir a própria senha.
+  Los e-mails de acceso (olvidé mi contraseña, confirmación de registro,
+  aceptación de invitación) llevan a la dirección que esté en Authentication
+  → URL Configuration, en el panel de Supabase. Instalaciones hechas antes de
+  que el instalador pidiera el token de Supabase quedaron con el valor por
+  defecto de proyecto nuevo, \`http://localhost:3000\`, que solo existe en la máquina
+  de quien desarrolla — y ahí nadie puede restablecer su propia contraseña.
 
-  Vale conferir. Se já estiver com os valores abaixo, não há nada a fazer:
+  Vale la pena revisar. Si ya está con los valores de abajo, no hay nada que hacer:
 
        Site URL:       ${DOM_AVISO}
        Redirect URLs:  ${DOM_AVISO%/}/auth/confirm
 
-  Este aviso não se repete — para o instalador cuidar disso sozinho, rode
-  o update com \`export SUPABASE_ACCESS_TOKEN=sbp_...\` no ambiente.
+  Este aviso no se repite — para que el instalador se encargue solo, corré
+  el update con \`export SUPABASE_ACCESS_TOKEN=sbp_...\` en el ambiente.
 AVISO
     : > "$MARCA_AVISO_SITE_URL" 2>/dev/null || true
   fi
 else
-  c_ylw "⚠ Atualizei, mas o app não respondeu 'ok'. Veja os logs:"
+  c_ylw "⚠ Actualicé, pero la app no respondió 'ok'. Mirá los logs:"
   c_ylw "  docker compose $(dc_files) logs --tail=50 app"
   # Código de saída != 0: é o que o agent.sh usa pra saber que precisa voltar
   # pra imagem anterior (guardada por ele ANTES do pull). Sem isso, não existe
@@ -388,7 +388,7 @@ else
 fi
 
 # ── 7. Automações (cron do drain de eventos; o da tela já subiu no bloco 0) ──
-step "Conferindo as automações"
+step "Revisando las automatizaciones"
 ensure_encryption_key .env
 setup_event_log_drain_cron
 
@@ -398,6 +398,6 @@ setup_event_log_drain_cron
 # depois de tudo, que o dono lê.
 if [ -n "$BANCO_INCOMPLETO" ]; then
   step "Atenção: o banco NÃO terminou limpo nesta atualização"
-  c_ylw "  Os avisos completos estão no passo \"Atualizando o banco de dados\", acima."
+  c_ylw "  Los avisos completos están en el paso \"Actualizando la base de datos\", arriba."
   orientar_banco_incompleto
 fi

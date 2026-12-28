@@ -195,7 +195,7 @@ fi
 # cron (5 min) em vez de durar até alguém rodar o update de novo — que era o que
 # acontecia, porque a tela dizia "concluída" e ninguém volta.
 PIN_CORRIGIDO="$(completar_pin_ausente .env)" || PIN_CORRIGIDO=""
-[ -n "$PIN_CORRIGIDO" ] && log_err "fixei a versão de $PIN_CORRIGIDO no .env (estava sem versão fixa; usei a que já estava rodando)"
+[ -n "$PIN_CORRIGIDO" ] && log_err "fijé la versión de $PIN_CORRIGIDO en el .env (estaba sin versión fija; usé la que ya estaba corriendo)"
 
 # O que sobra depois de corrigir: valor explícito em canal móvel, que é decisão
 # do operador e não se toca. Aqui só se avisa.
@@ -209,7 +209,7 @@ BODY="{\"kind\":\"heartbeat\",\"current_version\":\"${CURRENT}\",\"current_sha\"
 # que é a definição de controle decorativo. Quando o app aprender o campo, aí
 # ele entra no BODY junto.
 if [ -n "$PIN_FALTANDO" ]; then
-  log_err "a versão de $PIN_FALTANDO está solta (seguindo um canal, não uma versão fixa) — rode 'bash hostgator-setup-kit/update.sh' mais uma vez para fixar"
+  log_err "la versión de $PIN_FALTANDO está suelta (siguiendo un canal, no una versión fija) — corré 'bash hostgator-setup-kit/update.sh' una vez más para fijarla"
 fi
 RESP="$(post "$BODY")"
 
@@ -257,7 +257,7 @@ if [ -z "$PREV_IMAGE" ]; then
   # "failed_rolled_back", e é importante um humano conseguir saber o porquê
   # (docker fora do ar? primeira execução, sem stack de pé ainda? etc.)
   # olhando o log em vez de adivinhar.
-  log_err "PREV_IMAGE vazio (docker compose images -q app não devolveu nada) — rollback não será possível se a atualização falhar"
+  log_err "PREV_IMAGE vacío (docker compose images -q app no devolvió nada) — el rollback no va a ser posible si la actualización falla"
 fi
 
 # update.sh roda num processo bash SEPARADO (via `bash arquivo`, não `source`).

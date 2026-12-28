@@ -126,7 +126,7 @@ recusar_projeto_de_outra_arvore() {  # recusar_projeto_de_outra_arvore <como rep
   [ "${DESKCOMM_ASSUMIR_PROJETO:-}" != "1" ] || return 0
 
   local recado
-  recado="os contêineres do projeto '$(nome_do_projeto_atual)' foram criados por outra cópia do repo ($(printf '%s' "$alheias" | tr '\n' ' ')) — esta aqui é $(printf '%s' "${PROJECT_DIR:-$PWD}"). Duas cópias com o mesmo nome de projeto disputam os MESMOS contêineres e cada uma os recria com o .env dela, o que derruba as conexões de WhatsApp e quebra as credenciais. Deixe apenas UMA no cron (crontab -e) ou, se esta é mesmo a instalação boa, rode com DESKCOMM_ASSUMIR_PROJETO=1"
+  recado="los contenedores del proyecto '$(nome_do_projeto_atual)' fueron creados por otra copia del repo ($(printf '%s' "$alheias" | tr '\n' ' ')) — esta es $(printf '%s' "${PROJECT_DIR:-$PWD}"). Dos copias con el mismo nombre de proyecto se disputan los MISMOS contenedores y cada una los recrea con su .env, lo que tira las conexiones de WhatsApp y rompe las credenciales. Dejá solo UNA en el cron (crontab -e) o, si esta es de verdad la instalación buena, corré con DESKCOMM_ASSUMIR_PROJETO=1"
   if [ -n "$reportar" ] && command -v "$reportar" >/dev/null 2>&1; then
     "$reportar" "$recado"
   else
@@ -183,10 +183,10 @@ garantir_rede_do_proxy() {
     local rede
     rede="${PROXY_NETWORK_NAME:-proxy_network}"
     docker network inspect "$rede" >/dev/null 2>&1 && return 0
-    die "A rede Docker '$rede' (a do Nginx Proxy Manager) não existe.
-Rode 'docker network ls', identifique a rede do seu NPM (Settings > a que o
-contêiner dele já está conectado) e ponha PROXY_NETWORK_NAME=<nome> no .env
-antes de tentar de novo."
+    die "La red Docker '$rede' (la de Nginx Proxy Manager) no existe.
+Corré 'docker network ls', identificá la red de tu NPM (Settings > a la que su
+contenedor ya está conectado) y poné PROXY_NETWORK_NAME=<nombre> en el .env
+antes de probar de nuevo."
   fi
   [ "${REVERSE_PROXY:-caddy}" = "traefik" ] || return 0
   local nossa drv erro
@@ -203,28 +203,28 @@ antes de tentar de novo."
     # stacks é um caso conhecido). Sem repassar a resposta dele, a mensagem
     # mandaria repetir à mão o comando que acabou de falhar.
     if ! erro="$(docker network create "$TRAEFIK_NETWORK" 2>&1 >/dev/null)"; then
-      die "Não consegui criar a rede Docker '$TRAEFIK_NETWORK'. O Docker respondeu:
+      die "No pude crear la red Docker '$TRAEFIK_NETWORK'. Docker respondió:
   ${erro}"
     fi
-    c_dim "  (rede '$TRAEFIK_NETWORK' criada — é por ela que o Traefik alcança o CRM)"
+    c_dim "  (red '$TRAEFIK_NETWORK' creada — por ella el Traefik alcanza el CRM)"
     ;;
   inexistente)
-    die "A rede Docker '$TRAEFIK_NETWORK' não existe.
-Rode 'docker network ls', identifique a rede do seu Traefik e ponha
-TRAEFIK_NETWORK=<nome> no .env antes de tentar de novo."
+    die "La red Docker '$TRAEFIK_NETWORK' no existe.
+Corré 'docker network ls', identificá la red de tu Traefik y poné
+TRAEFIK_NETWORK=<nombre> en el .env antes de probar de nuevo."
     ;;
   driver_errado)
     # Mandar quem está em modo host "procurar a rede do seu Traefik" é mandar
     # procurar o que não existe: em modo host ele não está em rede nenhuma do
     # Docker. Para esse caso a saída é apagar a linha e deixar o kit decidir —
     # ele cria a bridge do projeto sozinho.
-    die "A rede '$TRAEFIK_NETWORK' tem driver '$drv', e o app precisa
-de uma bridge para o Traefik alcançar o contêiner. Se o seu Traefik roda em modo
-host (é o caso quando 'docker ps' não mostra porta publicada nele), APAGUE a linha
-TRAEFIK_NETWORK do .env: o kit cria e usa a rede '$nossa'.
-Senão, rode 'docker network ls' e ponha a bridge certa em TRAEFIK_NETWORK no .env.
-Se for uma overlay do Swarm, ela precisa ter sido criada com --attachable —
-sem isso um contêiner de compose comum não consegue entrar nela."
+    die "La red '$TRAEFIK_NETWORK' tiene driver '$drv', y la app necesita
+una bridge para que el Traefik alcance el contenedor. Si tu Traefik corre en modo
+host (es el caso cuando 'docker ps' no muestra puerto publicado en él), BORRÁ la línea
+TRAEFIK_NETWORK del .env: el kit crea y usa la red '$nossa'.
+Si no, corré 'docker network ls' y poné la bridge correcta en TRAEFIK_NETWORK del .env.
+Si es una overlay de Swarm, tiene que haberse creado con --attachable —
+sin eso un contenedor de compose común no puede entrar."
     ;;
   esac
 }
@@ -396,8 +396,8 @@ load_env() {
 enter_project() {
   if [ -f "$COMPOSE" ]; then :;
   elif [ -f "deskcommcrm/$COMPOSE" ]; then cd deskcommcrm;
-  else die "Não achei $COMPOSE. Rode a partir da pasta do projeto."; fi
-  [ -f .env ] || die "Falta o .env (rode install.sh primeiro)."
+  else die "No encontré $COMPOSE. Corré desde la carpeta del proyecto."; fi
+  [ -f .env ] || die "Falta el .env (corré install.sh primero)."
   load_env .env
   PROJECT_DIR="$(pwd)"
 }
@@ -431,7 +431,7 @@ enter_project() {
 # pai; o que a mensagem garante é que a causa apareça na tela antes do erro de
 # conexão que os chamadores já tratam.
 url_do_schema() {
-  printf '%s' "${SUPABASE_DB_ADMIN_URL:-${SUPABASE_DB_URL:?sem connection string de banco no .env — rode o install.sh}}"
+  printf '%s' "${SUPABASE_DB_ADMIN_URL:-${SUPABASE_DB_URL:?sin connection string de base en el .env — corré el install.sh}}"
 }
 
 # psql efêmero via container (não exige psql no host). Usa a conexão de schema:
@@ -519,12 +519,12 @@ reaplicar_baseline() {
     if [ "$rc" -ne 0 ]; then
       causa="$(printf '%s\n' "$raw" | awk 'NF && !/^[[:space:]]/ { l = $0 } END { print l }')"
       BASELINE_INESPERADO="$(printf '%s\n' "$BASELINE_INESPERADO" \
-        "a aplicação não chegou ao fim do arquivo (o psql saiu com código $rc): $causa" | sed '/^$/d')"
+        "la aplicación no llegó al final del archivo (psql salió con código $rc): $causa" | sed '/^$/d')"
     fi
     [ -n "$BASELINE_INESPERADO" ] || return 0
     [ "$BASELINE_PASSADAS" -lt "$tentativas" ] || return 1
     grep -qiE "$BASELINE_ERROS_DE_DISPUTA" <<<"$BASELINE_INESPERADO" || return 1
-    c_ylw "• parte do banco não aplicou (disputa com o app no ar ou conexão instável) — aplicando de novo, é seguro (passada $((BASELINE_PASSADAS + 1)) de $tentativas). O que não aplicou:"
+    c_ylw "• parte de la base no se aplicó (choca con la app en uso o la conexión es inestable) — la aplico de nuevo, es seguro (pasada $((BASELINE_PASSADAS + 1)) de $tentativas). Lo que no se aplicó:"
     listar_erros_do_banco "$BASELINE_INESPERADO" 10 "    "
     sleep "$((espera * BASELINE_PASSADAS))"
     BASELINE_PASSADAS=$((BASELINE_PASSADAS + 1))
@@ -909,12 +909,12 @@ gravar_cabecalho_do_cron() {  # gravar_cabecalho_do_cron <arquivo> <segredo>
 }
 
 setup_event_log_drain_cron() {
-  command -v crontab >/dev/null 2>&1 || { c_ylw "⚠ 'crontab' não encontrado — instale o pacote 'cron' e rode de novo pra ativar as automações."; return 0; }
+  command -v crontab >/dev/null 2>&1 || { c_ylw "⚠ 'crontab' no encontrado — instalá el paquete 'cron' y corré de nuevo para activar las automatizaciones."; return 0; }
 
   local secret="${INTERNAL_CRON_SECRET:-}"
   [ -n "$secret" ] || secret="${INTERNAL_SECRET:-}"
-  [ -n "$secret" ] || { c_ylw "⚠ falta INTERNAL_SECRET/INTERNAL_CRON_SECRET — não ativei o cron das automações."; return 0; }
-  [ -n "${NEXT_PUBLIC_APP_URL:-}" ] || { c_ylw "⚠ falta NEXT_PUBLIC_APP_URL — não ativei o cron das automações."; return 0; }
+  [ -n "$secret" ] || { c_ylw "⚠ falta INTERNAL_SECRET/INTERNAL_CRON_SECRET — no activé el cron de las automatizaciones."; return 0; }
+  [ -n "${NEXT_PUBLIC_APP_URL:-}" ] || { c_ylw "⚠ falta NEXT_PUBLIC_APP_URL — no activé el cron de las automatizaciones."; return 0; }
 
   local url_drain="${NEXT_PUBLIC_APP_URL}/api/v1/cron/event-log-drain"
   local marcador; marcador="$(cron_tag drain)"
@@ -927,7 +927,7 @@ setup_event_log_drain_cron() {
 
   local cabecalho="${PROJECT_DIR:-$PWD}/.env.cron-drain"
   gravar_cabecalho_do_cron "$cabecalho" "$secret" \
-    || { c_ylw "⚠ não consegui gravar ${cabecalho} — não ativei o cron das automações."; return 0; }
+    || { c_ylw "⚠ no pude escribir ${cabecalho} — no activé el cron de las automatizaciones."; return 0; }
 
   # A linha legada (com o Bearer escrito nela) sai pela assinatura da URL.
   # ⚠️ Numa instalação existente isso só acontece a partir do update SEGUINTE ao
@@ -968,7 +968,7 @@ setup_event_log_drain_cron() {
   # Stdin vazio para o `cron_merge` é exatamente o que "sem crontab prévio" deve
   # produzir — o comportamento não muda, só o status.
   ( { crontab -l 2>/dev/null || true; } | cron_merge "$marcador" "$url_drain" "$cron_line" ) | crontab -
-  c_grn "✓ automações ativas (cron do event-log-drain, a cada minuto)"
+  c_grn "✓ automatizaciones activas (cron del event-log-drain, cada minuto)"
 
   if [ "$first_time" = 1 ]; then
     # 1ª ativação do cron (inclusive numa instalação já existente que nunca
@@ -977,11 +977,11 @@ setup_event_log_drain_cron() {
     # (ex.: webhook de dias/semanas atrás) — surpresa indesejada pro dono do
     # CRM. Marcamos como 'done' só os realmente velhos (>7 dias); os recentes
     # continuam 'pending' e processam normalmente no próximo drain.
-    step "Higienizando eventos pendentes antigos (1ª ativação do cron)"
+    step "Limpiando eventos pendientes viejos (1ª activación del cron)"
     psql_run -c "update event_log set status='done', updated_at=now() where status='pending' and created_at < now() - interval '7 days';" \
       >/dev/null 2>&1 \
-      && c_grn "✓ eventos pendentes com mais de 7 dias marcados como concluídos" \
-      || c_ylw "⚠ não consegui higienizar eventos antigos — confira manualmente a tabela event_log se necessário."
+      && c_grn "✓ eventos pendientes de más de 7 días marcados como completados" \
+      || c_ylw "⚠ no pude limpiar eventos viejos — revisá manualmente la tabla event_log si hace falta."
   fi
 }
 
@@ -992,10 +992,10 @@ setup_event_log_drain_cron() {
 # sempre. Chamada por install.sh e update.sh (bloco 7) — re-rodar não duplica
 # a linha do crontab.
 setup_update_agent_cron() {
-  command -v crontab >/dev/null 2>&1 || { c_ylw "⚠ 'crontab' não encontrado — o botão de atualizar pela tela não vai funcionar."; return 0; }
+  command -v crontab >/dev/null 2>&1 || { c_ylw "⚠ 'crontab' no encontrado — el botón de actualizar desde la pantalla no va a funcionar."; return 0; }
   local secret="${INTERNAL_CRON_SECRET:-${INTERNAL_SECRET:-}}"
-  [ -n "$secret" ] || { c_ylw "⚠ falta INTERNAL_SECRET — não ativei o agente de atualização."; return 0; }
-  [ -n "${NEXT_PUBLIC_APP_URL:-}" ] || { c_ylw "⚠ falta NEXT_PUBLIC_APP_URL — não ativei o agente de atualização."; return 0; }
+  [ -n "$secret" ] || { c_ylw "⚠ falta INTERNAL_SECRET — no activé el agente de actualización."; return 0; }
+  [ -n "${NEXT_PUBLIC_APP_URL:-}" ] || { c_ylw "⚠ falta NEXT_PUBLIC_APP_URL — no activé el agente de actualización."; return 0; }
 
   # `cd` explícito: o agent.sh chama enter_project(), que acha o projeto pelo
   # DIRETÓRIO CORRENTE. No cron o CWD é o home do dono do crontab — sem o cd,
@@ -1009,7 +1009,7 @@ setup_update_agent_cron() {
   # Mesmo motivo do drain acima, e é por isso que o conserto é nos DOIS: a
   # primeira instalação passa pelos dois blocos na mesma rodada.
   ( { crontab -l 2>/dev/null || true; } | cron_merge "$marcador" "$legado" "$cron_line" ) | crontab -
-  c_grn "✓ atualização pela tela ativa (agente a cada 5 minutos)"
+  c_grn "✓ actualización por pantalla activa (agente cada 5 minutos)"
 }
 
 # Garante a chave de cifra dos segredos (webhooks/Nuvemshop) e a semeia no
@@ -1025,7 +1025,7 @@ ensure_encryption_key() {
   if [ -z "$key" ]; then
     key="$(openssl rand -hex 32)"
     printf '\nNUVEMSHOP_OAUTH_ENCRYPTION_KEY=%s\n' "$key" >> "$envfile"
-    c_grn "✓ chave de cifra dos segredos gerada e gravada no .env"
+    c_grn "✓ clave de cifrado de secretos generada y grabada en el .env"
   fi
   export NUVEMSHOP_OAUTH_ENCRYPTION_KEY="$key"
 
@@ -1033,6 +1033,6 @@ ensure_encryption_key() {
   # permite configurar a chave via parâmetro de banco).
   psql_run -c "insert into private.app_secrets (name, value) values ('nuvemshop_oauth_key', '${key}') on conflict (name) do update set value = excluded.value, updated_at = now();" \
     >/dev/null 2>&1 \
-    && c_grn "✓ chave de cifra ativa no banco (segredos de webhook são guardados cifrados)" \
-    || c_ylw "⚠ não consegui semear a chave de cifra no banco — segredos de webhook não poderão ser salvos até rodar update.sh de novo."
+    && c_grn "✓ clave de cifrado activa en la base (los secretos de webhook se guardan cifrados)" \
+    || c_ylw "⚠ no pude sembrar la clave de cifrado en la base — los secretos de webhook no se van a poder guardar hasta correr update.sh de nuevo."
 }

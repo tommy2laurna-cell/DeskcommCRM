@@ -177,7 +177,7 @@ roteiro 2 ""
 rodar
 check "saída 125 sem mensagem reconhecível devolve falha" e_igual "$(rc)" 1
 check "  sem nova passada (não é disputa)" e_igual "$(passadas)" 1
-check "  e o veredito diz que não chegou ao fim, com o código" contem "$(inesperado)" "não chegou ao fim do arquivo \(o psql saiu com código 125\)"
+check "  e o veredito diz que não chegou ao fim, com o código" contem "$(inesperado)" "no llegó al final del archivo \(psql salió con código 125\)"
 
 echo "── 5. Ruído benigno não é aviso nem motivo para aplicar de novo"
 novo_caso benigno
@@ -219,7 +219,7 @@ novo_caso conexao-recusada-sempre
 for n in 1 2 3; do roteiro "$n" "$RECUSADA" 2; done
 rodar
 check "recusada nas 3 passadas devolve falha" e_igual "$(rc)" 1
-check "  o veredito cita a causa (Network unreachable)" contem "$(inesperado)" "não chegou ao fim do arquivo \(o psql saiu com código 2\): connection to server .*Network unreachable"
+check "  o veredito cita a causa (Network unreachable)" contem "$(inesperado)" "no llegó al final del archivo \(psql salió con código 2\): connection to server .*Network unreachable"
 check "  e não a linha de dica do psql" nao_contem "$(inesperado)" "Is the server running"
 
 novo_caso conexao-recusada-ipv4

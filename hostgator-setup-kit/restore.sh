@@ -10,10 +10,10 @@ source "$(dirname "$0")/_common.sh"
 enter_project
 
 DUMP="${1:-}"
-[ -n "$DUMP" ] && [ -f "$DUMP" ] || die "Uso: restore.sh <arquivo-db-*.sql.gz>"
+[ -n "$DUMP" ] && [ -f "$DUMP" ] || die "Uso: restore.sh <archivo-db-*.sql.gz>"
 
-c_ylw "⚠ Isto vai SOBRESCREVER o banco em $NEXT_PUBLIC_SUPABASE_URL."
-read -r -p "Digite 'RESTAURAR' para confirmar: " a
+c_ylw "⚠ Esto va a SOBRESCRIBIR la base en $NEXT_PUBLIC_SUPABASE_URL."
+read -r -p "Escribí 'RESTAURAR' para confirmar: " a
 [ "$a" = "RESTAURAR" ] || die "Cancelado."
 
 step "Preparando $DUMP"
@@ -68,7 +68,7 @@ c_grn "✓ banco restaurado"
 WAHA_TAR="${DUMP/db-/waha-}"
 WAHA_TAR="${WAHA_TAR%.sql.gz}.tgz"
 if [ -f "$WAHA_TAR" ]; then
-  step "Restaurando sessões do WhatsApp de $WAHA_TAR"
+  step "Restaurando sesiones de WhatsApp de $WAHA_TAR"
   vol="$(dc config --volumes 2>/dev/null | grep -m1 waha-data || echo '')"
   proj="$(basename "$PROJECT_DIR" | tr '[:upper:]' '[:lower:]' | tr -cd 'a-z0-9')"
   vol="${vol:-${proj}_waha-data}"
@@ -76,5 +76,5 @@ if [ -f "$WAHA_TAR" ]; then
   WAHA_FILE="$(basename "$WAHA_TAR")"
   docker run --rm -v "${vol}:/data" -v "${WAHA_DIR}:/in:ro" alpine:3.20 \
     sh -c "rm -rf /data/* && tar xzf /in/${WAHA_FILE} -C /data" \
-    && c_grn "✓ sessões do WhatsApp restauradas" || c_ylw "⚠ Falha ao restaurar sessões do WhatsApp"
+    && c_grn "✓ sesiones de WhatsApp restauradas" || c_ylw "⚠ Falló al restaurar las sesiones de WhatsApp"
 fi
