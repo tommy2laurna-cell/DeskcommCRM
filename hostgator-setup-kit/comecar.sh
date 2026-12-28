@@ -18,7 +18,7 @@ set -euo pipefail
 # Pasta do projeto (a que tem o docker-compose.prod.yml), para mostrar o comando
 # de cópia ao servidor. Fora dela (script solto), mostra um marcador.
 PROJETO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")/.." 2>/dev/null && pwd || true)"
-[ -f "$PROJETO_DIR/docker-compose.prod.yml" ] || PROJETO_DIR="<pasta do projeto>"
+[ -f "$PROJETO_DIR/docker-compose.prod.yml" ] || PROJETO_DIR="<carpeta del proyecto>"
 COMUNIDADE_URL="https://lp-comunidade.automatiklabs.com.br"
 
 # ── Aparência ───────────────────────────────────────────────────────────────
@@ -60,8 +60,8 @@ banner() {
 LOGO
   fi
   printf '\n'
-  c_dim "  Agentes de IA que atendem no WhatsApp, dentro do seu CRM."
-  c_dim "  Open-source · roda no seu servidor · os dados são seus."
+  c_dim "  Agentes de IA que atienden por WhatsApp, dentro de tu CRM."
+  c_dim "  Open-source · corre en tu servidor · los datos son tuyos."
 }
 
 # ── Entrada do teclado ──────────────────────────────────────────────────────
@@ -100,15 +100,15 @@ perguntar() {  # perguntar <variável> <texto> [default]
 mostrar_requisitos() {
   cat <<REQ
 
-  O CRM roda 24 horas por dia, com o WhatsApp junto. O servidor precisa de:
+  El CRM funciona 24 horas al día, con WhatsApp incluido. El servidor necesita:
 
-    • VPS com Docker Compose v2 (o instalador instala o Docker se faltar)
-    • 4 GB de RAM recomendados (2 GB sobe, mas fica no limite) e 80 GB de disco
-    • Ubuntu 22.04 LTS ou 24.04 LTS
-    • Portas 80 e 443 abertas
-    • Um domínio com registro A apontando para o IP do servidor
+    • VPS con Docker Compose v2 (el instalador instala Docker si falta)
+    • 4 GB de RAM recomendados (con 2 GB arranca, pero queda justo) y 80 GB de disco
+    • Ubuntu 22.04 LTS o 24.04 LTS
+    • Puertos 80 y 443 abiertos
+    • Un dominio con registro A apuntando a la IP del servidor
 
-  Funciona em qualquer provedor de VPS.
+  Funciona en cualquier proveedor de VPS.
 
 REQ
   printf '\n'
@@ -117,16 +117,16 @@ REQ
 comando_de_instalacao() {
   cat <<CMD
 
-  Copie esta pasta do projeto para o servidor e rode o instalador lá:
+  Copiá esta carpeta del proyecto al servidor y corré el instalador allá:
 
        scp -r "${PROJETO_DIR}" root@SEU_IP_AQUI:deskcommcrm
        ssh root@SEU_IP_AQUI
        cd deskcommcrm && bash hostgator-setup-kit/install.sh
 
-  O instalador cuida do resto: instala o Docker se faltar, cria o banco,
-  configura o domínio com HTTPS e sobe o CRM. Ele pergunta o que só você sabe
-  (o domínio, as chaves, a senha do primeiro acesso) e valida cada resposta na
-  hora — nada de descobrir um dado errado dez minutos depois.
+  El instalador se encarga del resto: instala Docker si falta, crea la base,
+  configura el dominio con HTTPS y levanta el CRM. Pregunta lo que solo vos sabés
+  (el dominio, las claves, la contraseña del primer acceso) y valida cada respuesta
+  al instante — nada de descubrir un dato mal diez minutos después.
 
 CMD
 }
@@ -137,7 +137,7 @@ banner
 if [ -z "$TTY_IN" ]; then
   # Sem teclado (pipe puro, CI): não dá para conduzir ninguém. Entrega os dois
   # caminhos de uma vez, em vez de escolher um por conta própria.
-  c_ylw "  (sem terminal interativo — segue o resumo dos dois caminhos)"
+  c_ylw "  (sin terminal interactivo — sigue el resumen de los dos caminos)"
   mostrar_requisitos
   comando_de_instalacao
   exit 0
@@ -146,18 +146,18 @@ fi
 while :; do
   cat <<MENU
 
-  Onde o seu CRM vai rodar?
+  ¿Dónde va a correr tu CRM?
 
-    1) Ainda não tenho servidor
-    2) Já tenho um servidor (VPS), mas estou no meu computador
-    3) Já estou dentro do servidor agora
+    1) Todavía no tengo servidor
+    2) Ya tengo un servidor (VPS), pero estoy en mi computadora
+    3) Ya estoy dentro del servidor ahora
 
 MENU
   # Enter cai no 1 de propósito: quem já tem servidor costuma chegar ao produto
   # pelo README com o SSH aberto e ir direto ao install.sh. Quem chega por AQUI
   # — um vídeo, a comunidade, um link solto — é, na maioria, quem ainda não tem.
-  if ! perguntar escolha "  Digite 1, 2 ou 3 (Enter = 1): " "1"; then
-    c_ylw "  (a entrada terminou — deixo os dois caminhos aqui)"
+  if ! perguntar escolha "  Escribí 1, 2 o 3 (Enter = 1): " "1"; then
+    c_ylw "  (se terminó la entrada — dejo los dos caminos acá)"
     mostrar_requisitos
     comando_de_instalacao
     exit 0
@@ -166,14 +166,14 @@ MENU
   case "$escolha" in
     1)
       mostrar_requisitos
-      c_dim "  Quando o servidor estiver de pé, rode este mesmo comando de novo e"
-      c_dim "  escolha a opção 2 — eu te dou o passo seguinte."
+      c_dim "  Cuando el servidor esté en marcha, corré este mismo comando de nuevo y"
+      c_dim "  elegí la opción 2 — te doy el paso siguiente."
       ;;
     2)
       cat <<SSH
 
-  Entre no servidor pelo terminal. O provedor te mandou o IP e a senha de root
-  por e-mail quando a VPS ficou pronta:
+  Entrá al servidor por terminal. El proveedor te mandó la IP y la contraseña de root
+  por mail cuando la VPS quedó lista:
 
        ssh root@SEU_IP_AQUI
 
@@ -188,36 +188,36 @@ SSH
         # código está a uma tecla de instalar a stack inteira nele. Mostrar o
         # hostname é o que faz a pessoa perceber onde ela está de verdade.
         printf '\n'
-        c_ylw "  Atenção: isso instala o CRM NESTA máquina — $(hostname 2>/dev/null || echo 'esta')."
-        c_ylw "  Se você está no seu computador pessoal, e não no servidor, responda n."
+        c_ylw "  Atención: esto instala el CRM EN ESTA máquina — $(hostname 2>/dev/null || echo 'esta')."
+        c_ylw "  Si estás en tu computadora personal, y no en el servidor, respondé n."
         # EOF aqui cai no ramo de NÃO instalar: este é o único ponto do script
         # que muda a máquina, e "não consegui perguntar" nunca vira um sim.
-        perguntar ok "  Continuar? (s/N) " "N" || ok="N"
+        perguntar ok "  ¿Continuar? (s/N) " "N" || ok="N"
         case "$ok" in
           [Ss]*)
-            c_grn "  ✓ achei o instalador aqui do lado. Começando."
+            c_grn "  ✓ encontré el instalador acá al lado. Arrancando."
             printf '\n'
             exec bash "$(dirname "$0")/install.sh"
             ;;
         esac
-        c_dim "  Ok, não instalei nada. Escolha 1 ou 2 se precisar do outro caminho."
+        c_dim "  Ok, no instalé nada. Elegí 1 o 2 si necesitás el otro camino."
         continue
       fi
-      c_ylw "  Você está no servidor, mas a pasta do projeto ainda não foi copiada para cá."
+      c_ylw "  Estás en el servidor, pero la carpeta del proyecto todavía no se copió para acá."
       comando_de_instalacao
       break
       ;;
     *)
-      c_ylw "  Não entendi '${escolha}'. Digite 1, 2 ou 3."
+      c_ylw "  No entendí '${escolha}'. Escribí 1, 2 o 3."
       ;;
   esac
 done
 
 cat <<FIM
-  ─── Quando travar ────────────────────────────────────────
+  ─── Cuando te trabes ────────────────────────────────────────
 
-  Tem gente rodando exatamente este CRM na comunidade, e é lá que saem os
-  avisos de versão nova:
+  Hay gente corriendo exactamente este CRM en la comunidad, y es ahí donde salen
+  los avisos de versión nueva:
 
        ${COMUNIDADE_URL}
 

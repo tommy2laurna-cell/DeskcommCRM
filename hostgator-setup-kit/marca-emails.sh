@@ -69,7 +69,7 @@ while [ $# -gt 0 ]; do
     # chama; por isso a origem é um parâmetro, não uma adivinhação.
     --projeto)   PROJ_DIR="${2:-}"; shift 2 || shift;;
     -h|--help)   sed -n '2,8p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0;;
-    *)           c_ylw "opção desconhecida: $1"; exit 0;;
+    *)           c_ylw "opción desconocida: $1"; exit 0;;
   esac
 done
 [ -n "$ENV_FILE" ] || ENV_FILE="$PROJ_DIR/.env"
@@ -94,13 +94,13 @@ instrua_e_saia() {
   printf '\n' >&2
   c_ylw "⚠ $1"
   printf '\n' >&2
-  c_dim "  Para fazer à mão, no painel do Supabase:"
+  c_dim "  Para hacerlo a mano, en el panel de Supabase:"
   c_dim "    1. Authentication → URL Configuration"
   c_dim "         Site URL:      ${APP_URL:-https://SEU_DOMINIO}"
   c_dim "         Redirect URLs: ${APP_URL:-https://SEU_DOMINIO}/auth/confirm"
   c_dim "    2. Authentication → Email Templates → Confirm signup / Reset password"
   c_dim "         <a href=\"{{ .RedirectTo }}&token_hash={{ .TokenHash }}\">Confirmar</a>"
-  c_dim "         ⚠ o separador é & — um ? aqui quebra o link (vira ?type=x?token_hash=y)"
+  c_dim "         ⚠ el separador es & — un ? acá rompe el link (queda ?type=x?token_hash=y)"
   printf '\n' >&2
   exit 0
 }
@@ -229,8 +229,8 @@ renderizar() {  # renderizar <arquivo>
     | trocar "__ACCENT__" "$ACCENT"
 }
 
-HTML_CONFIRM="$(renderizar "$PROJ_DIR/supabase/templates/confirmation.html")" || instrua_e_saia "não achei supabase/templates/ — rode de dentro do repositório."
-HTML_RECOVERY="$(renderizar "$PROJ_DIR/supabase/templates/recovery.html")" || instrua_e_saia "não achei supabase/templates/ — rode de dentro do repositório."
+HTML_CONFIRM="$(renderizar "$PROJ_DIR/supabase/templates/confirmation.html")" || instrua_e_saia "no encontré supabase/templates/ — corré desde el repositorio."
+HTML_RECOVERY="$(renderizar "$PROJ_DIR/supabase/templates/recovery.html")" || instrua_e_saia "no encontré supabase/templates/ — corré desde el repositorio."
 
 if [ -n "$RENDER_EM" ]; then
   # Renderiza os modelos com a marca do .env e para por aqui.
@@ -246,12 +246,12 @@ if [ -n "$RENDER_EM" ]; then
   # Quem roda self-hosted aponta para a ROTA DO APP (ver abaixo). Este ramo
   # serve para inspecionar o HTML antes, ou para quem prefere servir por conta
   # propria num caminho HTTP seu.
-  mkdir -p "$RENDER_EM" || instrua_e_saia "não consegui escrever em $RENDER_EM"
+  mkdir -p "$RENDER_EM" || instrua_e_saia "no pude escribir en $RENDER_EM"
   printf '%s\n' "$HTML_CONFIRM"  > "$RENDER_EM/confirmation.html"
   printf '%s\n' "$HTML_RECOVERY" > "$RENDER_EM/recovery.html"
-  c_grn "✓ modelos renderizados em $RENDER_EM (marca: $APP_NOME, accent: $ACCENT)"
-  c_dim "  Isto e so o HTML renderizado -- NAO aponte GOTRUE_MAILER_TEMPLATES_* para estes arquivos."
-  c_dim "  Num Supabase proprio, aponte para a rota do app, que resolve a marca pelo BANCO:"
+  c_grn "✓ plantillas renderizadas en $RENDER_EM (marca: $APP_NOME, accent: $ACCENT)"
+  c_dim "  Esto es solo el HTML renderizado -- NO apuntes GOTRUE_MAILER_TEMPLATES_* a estos archivos."
+  c_dim "  En un Supabase propio, apuntá a la ruta de la app, que resuelve la marca por la BASE:"
   c_dim "    GOTRUE_MAILER_TEMPLATES_CONFIRMATION=${NEXT_PUBLIC_APP_URL:-https://SEU_DOMINIO}/email-templates/confirmation"
   c_dim "    GOTRUE_MAILER_TEMPLATES_RECOVERY=${NEXT_PUBLIC_APP_URL:-https://SEU_DOMINIO}/email-templates/recovery"
   exit 0
@@ -259,9 +259,9 @@ fi
 
 # ── 3. Dá para subir? ──────────────────────────────────────────────────────
 [ -n "${SUPABASE_ACCESS_TOKEN:-}" ] || instrua_e_saia \
-  "sem SUPABASE_ACCESS_TOKEN — não dá para configurar os e-mails de acesso sozinho.
-    Pegue um token em https://supabase.com/dashboard/account/tokens, rode
-    \`export SUPABASE_ACCESS_TOKEN=sbp_...\` e chame este script de novo."
+  "sin SUPABASE_ACCESS_TOKEN — no se pueden configurar los e-mails de acceso solos.
+    Conseguí un token en https://supabase.com/dashboard/account/tokens, corré
+    \`export SUPABASE_ACCESS_TOKEN=sbp_...\` y llamá a este script de nuevo."
 
 # O ref do projeto sai da URL: https://<ref>.supabase.co. Supabase PRÓPRIO
 # (self-hosted) não tem Management API nenhuma — e nesse caso o passo é por env
@@ -271,13 +271,13 @@ case "${NEXT_PUBLIC_SUPABASE_URL:-}" in
   https://*.supabase.co*) REF="${NEXT_PUBLIC_SUPABASE_URL#https://}"; REF="${REF%%.supabase.co*}";;
 esac
 [ -n "$REF" ] || instrua_e_saia \
-  "NEXT_PUBLIC_SUPABASE_URL não é um projeto da nuvem do Supabase (${NEXT_PUBLIC_SUPABASE_URL:-vazio}).
-    Num Supabase próprio não há Management API — o caminho é apontar o GoTrue
-    para a rota do app, que serve o modelo já com a marca do banco:
+  "NEXT_PUBLIC_SUPABASE_URL no es un proyecto de la nube de Supabase (${NEXT_PUBLIC_SUPABASE_URL:-vacío}).
+    En un Supabase propio no hay Management API — el camino es apuntar GoTrue
+    a la ruta de la app, que sirve la plantilla ya con la marca de la base:
       GOTRUE_MAILER_TEMPLATES_CONFIRMATION=${NEXT_PUBLIC_APP_URL:-https://SEU_DOMINIO}/email-templates/confirmation
       GOTRUE_MAILER_TEMPLATES_RECOVERY=${NEXT_PUBLIC_APP_URL:-https://SEU_DOMINIO}/email-templates/recovery
-    Tem de ser URL http(s): caminho de arquivo o GoTrue cola no fim do SITE_URL
-    e busca, e o cliente recebe a tela de login dentro do e-mail."
+    Tiene que ser URL http(s): una ruta de archivo GoTrue la pega al final del SITE_URL
+    y la busca, y el cliente recibe la pantalla de login dentro del e-mail."
 
 api() {  # api <método> <caminho> [corpo]
   local method="$1" path="$2" body="${3:-}"
@@ -304,11 +304,11 @@ json_escape() {
          printf "%s%s", (NR>1 ? "\\n" : ""), $0 }' <<<"$1"
 }
 
-step "Configurando os e-mails de acesso (marca: $APP_NOME)"
+step "Configurando los e-mails de acceso (marca: $APP_NOME)"
 
 atual="$(api GET "/projects/$REF/config/auth")"
 case "$atual" in
-  *'"message"'*) instrua_e_saia "a API do Supabase recusou a leitura: $(json_str "$atual" message)";;
+  *'"message"'*) instrua_e_saia "la API de Supabase rechazó la lectura: $(json_str "$atual" message)";;
 esac
 
 # ── 4. Site URL e Redirect URLs: acrescentar, nunca substituir ─────────────
@@ -327,7 +327,7 @@ if [ -n "$APP_URL" ]; then
     ""|"http://localhost:3000"|"http://localhost:3000/") SITE_NOVO="$APP_URL";;
     *)
       if [ "${SITE_ATUAL%/}" != "${APP_URL%/}" ]; then
-        c_ylw "  • Site URL já está em $SITE_ATUAL (deixei como está; o app usa $APP_URL)"
+        c_ylw "  • Site URL ya está en $SITE_ATUAL (lo dejé como está; la app usa $APP_URL)"
       fi;;
   esac
 fi
@@ -362,9 +362,9 @@ resposta="$(api PATCH "/projects/$REF/config/auth" "$corpo")"
 # ACEITA e IGNORA — que nenhum código de status denuncia.
 depois="$(api GET "/projects/$REF/config/auth")"
 if grep -qF "$MARCADOR" <<<"$depois"; then
-  c_grn "✓ e-mails de acesso configurados e CONFERIDOS (reli o que gravei)"
-  c_dim "    assunto:  Confirmá tu correo — $APP_NOME"
-  c_dim "    botão:    $ACCENT sobre texto $ACCENT_FG"
+  c_grn "✓ e-mails de acceso configurados y CONFERIDOS (releí lo que grabé)"
+  c_dim "    asunto:   Confirmá tu correo — $APP_NOME"
+  c_dim "    botón:    $ACCENT sobre texto $ACCENT_FG"
   [ "$SITE_NOVO" = "$SITE_ATUAL" ] || c_dim "    site url: $SITE_NOVO"
   [ "$ALLOW_NOVO" = "$ALLOW_ATUAL" ] || c_dim "    redirect: $ALLOW_NOVO"
 
@@ -381,18 +381,18 @@ if grep -qF "$MARCADOR" <<<"$depois"; then
   # operador escolheu. Em ambos, o fato observado é este, e é ele que se anota.
   SITE_DEPOIS="$(json_str "$depois" site_url)"
   if [ -n "$APP_URL" ] && [ "${SITE_DEPOIS%/}" != "${APP_URL%/}" ]; then
-    c_ylw "  ⚠ o Site URL do projeto está em '${SITE_DEPOIS:-vazio}', não em $APP_URL"
-    c_ylw "    — os modelos subiram, mas o LINK dos e-mails ainda não leva a este app."
-    anota_pendencia "o Site URL do projeto Supabase está em '${SITE_DEPOIS:-vazio}', e este app roda em $APP_URL.
-    Os modelos de e-mail subiram; o que falta é o endereço para onde o link leva.
-    (Se o valor atual é um domínio SEU, escolhido de propósito, eu não o
-    sobrescrevo — trocar exige a sua decisão.)"
+    c_ylw "  ⚠ el Site URL del proyecto está en '${SITE_DEPOIS:-vacío}', no en $APP_URL"
+    c_ylw "    — las plantillas subieron, pero el LINK de los e-mails todavía no lleva a esta app."
+    anota_pendencia "el Site URL del proyecto Supabase está en '${SITE_DEPOIS:-vacío}', y esta app corre en $APP_URL.
+    Las plantillas de e-mail subieron; lo que falta es la dirección a donde lleva el link.
+    (Si el valor actual es un dominio TUYO, elegido a propósito, no lo
+    sobrescribo — cambiarlo exige tu decisión.)"
   fi
   exit 0
 fi
 
 motivo="$(json_str "$resposta" message)"
 [ -n "$motivo" ] || motivo="$(json_str "$depois" message)"
-instrua_e_saia "os e-mails de acesso NÃO foram configurados${motivo:+ — $motivo}.
-    Reli a configuração depois de gravar e o conteúdo que mandei não estava lá.
-    A instalação continua funcionando; só os e-mails ficam no modelo padrão."
+instrua_e_saia "los e-mails de acceso NO se configuraron${motivo:+ — $motivo}.
+    Releí la configuración después de grabar y el contenido que mandé no estaba ahí.
+    La instalación sigue funcionando; solo los e-mails quedan con la plantilla estándar."
