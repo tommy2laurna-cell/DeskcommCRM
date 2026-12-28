@@ -84,6 +84,24 @@ describe("exportar los datos de una organización", () => {
     await expect(bajar(base({ contacts }, 7, 3), "contactos")).rejects.toThrow(/se cortó/);
   });
 
+  it("no trae a quien se anonimizó, ni sus mensajes", async () => {
+    const contacts = [contacto(1), contacto(2, { name: "Borrada", is_anonymized: true })];
+    const mensaje = (id: string, body: string, is_anonymized: boolean): Fila => ({
+      id, organization_id: "A", sent_at: "2026-12-01T12:00:00+00:00", direction: "inbound", type: "text", body, contacto: { name: "X", is_anonymized },
+    });
+    const messages = [mensaje("m1", "sigue acá", false), mensaje("m2", "secreto", true)];
+    expect(await bajar(base({ contacts }), "contactos")).not.toContain("Borrada");
+    const csv = await bajar(base({ messages }), "conversaciones");
+    expect(csv).toContain("sigue acá");
+    expect(csv).not.toContain("secreto");
+    const crm_leads = [
+      { id: "l1", organization_id: "A", created_at: "2026-12-01T12:00:00+00:00", title: "[anonimizado]", description: "llamar a Borrada", lost_reason: "Borrada se mudó", custom_fields: { dato: "de Borrada" }, value_cents: 150000, contacto: { is_anonymized: true } },
+    ];
+    const negocios = await bajar(base({ crm_leads }), "negocios");
+    expect(negocios).toContain("1500");
+    expect(negocios).not.toContain("Borrada");
+  });
+
   it("el CSV de contactos se puede volver a importar", async () => {
     const contacts = [contacto(1, { name: "Ana; Gómez", email: "ana@ejemplo.com", birthdate: "1990-03-07", tags: ["vip", "zona sur"] })];
     const csv = decodificarCsv(new TextEncoder().encode(await bajar(base({ contacts }), "contactos")));

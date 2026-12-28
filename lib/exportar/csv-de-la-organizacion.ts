@@ -63,7 +63,7 @@ const DEFINICIONES: Record<Exportable, Definicion> = {
     orden: "created_at",
     sinFusionados: true,
     select:
-      "id, name, display_name, phone_number, email, birthdate, tags, source, custom_fields, is_blocked, created_at, last_activity_at",
+      "id, name, display_name, phone_number, email, birthdate, tags, source, custom_fields, is_blocked, is_anonymized, created_at, last_activity_at",
     encabezado: [
       "Nombre", "Teléfono", "Email", "Nacimiento", "Etiquetas", "Origen", "Campos propios", "Bloqueado", "Creado", "Última actividad", "ID",
     ],
@@ -76,18 +76,20 @@ const DEFINICIONES: Record<Exportable, Definicion> = {
     tabla: "crm_leads",
     orden: "created_at",
     select:
-      "id, title, description, status, lost_reason, value_cents, currency, owner_user_id, expected_close_date, closed_at, source, custom_fields, tags, created_at, contact_id, contacto:contacts!crm_leads_contact_id_fkey(name, display_name, phone_number, email), etapa:crm_stages!crm_leads_stage_id_fkey(name), embudo:crm_pipelines!crm_leads_pipeline_id_fkey(name)",
+      "id, title, description, status, lost_reason, value_cents, currency, owner_user_id, expected_close_date, closed_at, source, custom_fields, tags, created_at, contact_id, contacto:contacts!crm_leads_contact_id_fkey(name, display_name, phone_number, email, is_anonymized), etapa:crm_stages!crm_leads_stage_id_fkey(name), embudo:crm_pipelines!crm_leads_pipeline_id_fkey(name)",
     encabezado: [
       "Título", "Contacto", "Teléfono", "Email", "Embudo", "Etapa", "Estado", "Motivo de pérdida", "Valor", "Moneda", "Responsable",
       "Cierre previsto", "Cerrado", "Descripción", "Etiquetas", "Origen", "Campos propios", "Creado", "ID", "ID del contacto",
     ],
     fila: async (r, f) => {
       const c = rel(r.contacto);
+      // La anonimización tapa el título; el texto libre puede nombrar a la persona y no sale.
+      const libre = <T,>(v: T) => (c.is_anonymized ? null : v);
       return [
         texto(r.title), nombreDe(c), texto(c.phone_number), texto(c.email), texto(rel(r.embudo).name), texto(rel(r.etapa).name),
-        ESTADO[String(r.status)] ?? texto(r.status), texto(r.lost_reason), r.value_cents == null ? null : Number(r.value_cents) / 100,
-        texto(r.currency), await f.persona(r.owner_user_id), dia(r.expected_close_date), f.fecha(r.closed_at), texto(r.description),
-        lista(r.tags), texto(r.source), campos(r.custom_fields), f.fecha(r.created_at), r.id, texto(r.contact_id),
+        ESTADO[String(r.status)] ?? texto(r.status), libre(texto(r.lost_reason)), r.value_cents == null ? null : Number(r.value_cents) / 100,
+        texto(r.currency), await f.persona(r.owner_user_id), dia(r.expected_close_date), f.fecha(r.closed_at), libre(texto(r.description)),
+        lista(r.tags), texto(r.source), libre(campos(r.custom_fields)), f.fecha(r.created_at), r.id, texto(r.contact_id),
       ];
     },
   },
@@ -95,7 +97,7 @@ const DEFINICIONES: Record<Exportable, Definicion> = {
     tabla: "messages",
     orden: "sent_at",
     select:
-      "id, conversation_id, contact_id, direction, type, body, media_mime, media_storage_path, sent_via, sent_by_user_id, sent_at, contacto:contacts!messages_contact_id_fkey(name, display_name, phone_number), canal:channel_sessions!messages_channel_session_id_fkey(platform)",
+      "id, conversation_id, contact_id, direction, type, body, media_mime, media_storage_path, sent_via, sent_by_user_id, sent_at, contacto:contacts!messages_contact_id_fkey(name, display_name, phone_number, is_anonymized), canal:channel_sessions!messages_channel_session_id_fkey(platform)",
     encabezado: [
       "Fecha", "Contacto", "Teléfono", "Canal", "Sentido", "Enviado por", "Persona", "Tipo", "Mensaje", "Archivo", "ID de la conversación",
       "ID del contacto", "ID",
@@ -156,8 +158,13 @@ export async function* csvDeLaOrganizacion(p: PedidoDeExportacion): AsyncGenerat
     const filas = (data ?? []) as unknown as Registro[];
     if (!filas.length) return;
     let trozo = "";
-    for (const r of filas) trozo += linea(await d.fila(r, formato));
-    yield trozo;
+    for (const r of filas) {
+      // Quien pidió que lo borren no vuelve en el CSV: ni la persona ni lo que escribió.
+      // Sus negocios quedan por los montos, sin texto libre.
+      if (r.is_anonymized || (p.que !== "negocios" && rel(r.contacto).is_anonymized)) continue;
+      trozo += linea(await d.fila(r, formato));
+    }
+    if (trozo) yield trozo;
     const ultima = filas[filas.length - 1]!;
     desde = { orden: String(ultima[d.orden]), id: ultima.id };
   }
