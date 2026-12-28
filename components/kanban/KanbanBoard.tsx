@@ -1,6 +1,17 @@
 "use client";
 import { useCallback, useMemo, useState } from "react";
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd";
+import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import { Agua } from "@/components/inicio/figuras";
+import { vars } from "@/components/inicio/piezas";
+import { usePlantilla } from "@/components/plantillas/contexto";
+import { Picos } from "@/components/plantillas/Picos";
+import { sumarPorMoneda } from "@/lib/inicio/calculo";
+import { buildCardInput } from "@/lib/kanban/card-state";
+import { etapaDeCelda } from "@/lib/kanban/espera";
+import { formatCentsCorto, MOEDA_PADRAO } from "@/lib/money";
+import { tintaDeEtapa } from "@/lib/plantillas/geometria";
 import { useT } from "@/hooks/i18n/useT";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/empty";
@@ -13,8 +24,10 @@ import { useAtRiskLeads } from "@/hooks/leads/useAtRiskLeads";
 import { useReactivations } from "@/hooks/leads/useReactivations";
 import { midpoint } from "@/lib/kanban/fractional-indexing";
 import type { Lead } from "@/lib/types/leads";
-import type { Pipeline, Stage } from "@/lib/kanban/types";
+import type { BoardData, Pipeline, Stage } from "@/lib/kanban/types";
+import { KanbanCard } from "./KanbanCard";
 import { StageColumn } from "./StageColumn";
+import { VistaEspera } from "./VistaEspera";
 import { LeadDossier } from "./LeadDossier";
 import { camposDoFunil } from "@/lib/leads/campos-do-funil";
 import { usePuntajeReglas } from "@/hooks/puntaje/usePuntajeReglas";
@@ -39,6 +52,8 @@ interface KanbanBoardProps {
   onSelectionChange?: (ids: string[]) => void;
   /** Lead a abrir já na montagem (deep link `?lead=` — ver o dossiê abaixo). */
   leadInicial?: string | null;
+  /** `espera`: las mismas tarjetas, por etapa y tiempo en la etapa. */
+  vista?: "columnas" | "espera";
 }
 
 function groupLeadsByStage(
@@ -93,8 +108,11 @@ export function KanbanBoard({
   pulses: pulsesProp,
   onSelectionChange,
   leadInicial,
+  vista = "columnas",
 }: KanbanBoardProps) {
   const t = useT();
+  const plantilla = usePlantilla();
+  const qc = useQueryClient();
   const useExternal = stagesProp !== undefined && leadsProp !== undefined;
   const queryResult = useBoard(useExternal ? null : pipelineId);
   const moveCard = useMoveCard(pipelineId);
@@ -234,14 +252,16 @@ export function KanbanBoard({
       const lead = data.leads.find((l) => l.id === draggableId);
       if (!lead) return;
 
-      const destStageId = destination.droppableId;
+      const destStageId = etapaDeCelda(destination.droppableId);
       const destList = (grouped.get(destStageId) ?? []).filter(
         (l) => l.id !== draggableId,
       );
+      // En «Espera» la columna es el tiempo, que no se elige: solo cuenta el cambio de fila, y la tarjeta entra al final de la etapa.
+      if (vista === "espera" && destStageId === lead.stage_id) return;
+      const indice = vista === "espera" ? destList.length : destination.index;
 
-      const before = destination.index > 0 ? destList[destination.index - 1] : null;
-      const after =
-        destination.index < destList.length ? destList[destination.index] : null;
+      const before = indice > 0 ? destList[indice - 1] : null;
+      const after = indice < destList.length ? destList[indice] : null;
 
       const newPosition = midpoint(
         before?.position_in_stage ?? null,
@@ -253,14 +273,43 @@ export function KanbanBoard({
         return;
       }
 
-      moveCard.mutate({
-        leadId: lead.id,
-        stageId: destStageId,
-        positionInStage: newPosition,
-        expectedUpdatedAt: lead.updated_at,
-      });
+      const origen = data.stages.find((s) => s.id === lead.stage_id);
+      const destino = data.stages.find((s) => s.id === destStageId);
+      moveCard.mutate(
+        {
+          leadId: lead.id,
+          stageId: destStageId,
+          positionInStage: newPosition,
+          expectedUpdatedAt: lead.updated_at,
+        },
+        {
+          onSuccess: (res) => {
+            // Reordenar dentro de la etapa no se ofrece deshacer. Volver a la etapa de pérdida tampoco: esa pide su motivo.
+            if (!origen || !destino || origen.id === destino.id || origen.is_lost) return;
+            toast(`${lead.title}: ${t("pasó a")} ${destino.name}`, {
+              action: {
+                label: t("Deshacer"),
+                onClick: () => {
+                  // La versión más nueva que se conozca: con la de la respuesta, un cambio posterior daría conflicto.
+                  const ahora = qc.getQueryData<BoardData>(["board", pipelineId])?.leads.find((l) => l.id === lead.id) ?? res.data;
+                  if (ahora.stage_id !== destino.id || ahora.position_in_stage !== res.data.position_in_stage) {
+                    toast(t("Ya se movió de nuevo: no se deshizo."));
+                    return;
+                  }
+                  moveCard.mutate({
+                    leadId: lead.id,
+                    stageId: origen.id,
+                    positionInStage: lead.position_in_stage,
+                    expectedUpdatedAt: ahora.updated_at,
+                  });
+                },
+              },
+            });
+          },
+        },
+      );
     },
-    [data, grouped, moveCard],
+    [data, grouped, moveCard, pipelineId, qc, t, vista],
   );
 
   if (isLoading) {
@@ -291,6 +340,24 @@ export function KanbanBoard({
     );
   }
 
+  // La figura del tablero se dibuja con la plata de cada etapa en una sola moneda; las demás van escritas en la columna.
+  const sumas = data.stages.map((s) => sumarPorMoneda(grouped.get(s.id) ?? [], MOEDA_PADRAO));
+  const enBase = sumas.map((s) => s.find((x) => x.moneda === MOEDA_PADRAO)?.cents ?? 0);
+  const tope = Math.max(0, ...enBase);
+  const partes = enBase.map((x) => (tope === 0 ? 0 : x / tope));
+  const rio = data.stages.filter((s) => !s.is_lost);
+  const estiloDe = (s: Stage, i: number) => {
+    if (plantilla !== "caudal" && plantilla !== "mesa") return undefined;
+    return vars({
+      // Perdida va en gris: el color pleno es de lo ganado
+      ...(s.is_lost ? { "--f": "var(--p-hundido)", "--t": "var(--color-text)" } : tintaDeEtapa(rio.indexOf(s), rio.length)),
+      "--parte": partes[i] ?? 0,
+    });
+  };
+  const ganadas = data.stages.findIndex((s) => s.is_won);
+  const opcionesDeTarjeta = { ownerNames, coolingIds, reactivations, canonicalTags };
+  const pulsos = pulsesProp ?? queryResult.pulses;
+
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
       <div className="flex h-full flex-col">
@@ -301,15 +368,39 @@ export function KanbanBoard({
             aria-pressed={ordenPorPuntaje}
             onClick={() => setOrdenPorPuntaje((v) => !v)}
             className={
-              "rounded-md border border-border px-3 py-1 text-xs " +
+              "pl-suelto rounded-md border border-border px-3 py-1 text-xs " +
               (ordenPorPuntaje ? "border-accent bg-accent/10 text-text" : "text-text-muted")
             }
           >
             {ordenPorPuntaje ? t("Ordenado por puntaje") : t("Ordenar por puntaje")}
           </button>
         </div>
-      <div className="flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-4 p-4 sm:snap-none">
-        {data.stages.map((stage) => (
+      {vista === "espera" ? (
+        <VistaEspera
+          etapas={data.stages}
+          porEtapa={grouped}
+          tarjeta={(l, e, i) => (
+            <KanbanCard
+              key={l.id}
+              card={buildCardInput(l, { stageName: e.name, ...opcionesDeTarjeta })}
+              lead={l}
+              index={i}
+              pipelineId={pipelineId}
+              isSelected={selectedLeadIds.has(l.id)}
+              isSelecting={selectedLeadIds.size > 0}
+              pulseCount={pulsos?.get(l.id) ?? 0}
+              puntaje={puntajes?.get(l.id) ?? null}
+              onSelect={(id) => handleSelectMany([id], !selectedLeadIds.has(id))}
+              onOpen={setDossieId}
+            />
+          )}
+        />
+      ) : (
+      <div className="pl-tablero flex min-h-0 flex-1 snap-x snap-mandatory gap-3 overflow-x-auto scroll-pl-4 p-4 sm:snap-none" style={vars({ "--n": data.stages.length })}>
+        {plantilla === "relieve" && (
+          <Picos alturas={partes} rotulos={sumas.map((s) => s.filter((x) => x.cents > 0).map((x) => formatCentsCorto(x.cents, x.moneda)).join(" · "))} />
+        )}
+        {data.stages.map((stage, i) => (
           <StageColumn
             key={stage.id}
             stage={stage}
@@ -318,7 +409,9 @@ export function KanbanBoard({
             ownerNames={ownerNames}
             coolingIds={coolingIds}
             reactivations={reactivations}
-            pulses={pulsesProp ?? queryResult.pulses}
+            pulses={pulsos}
+            estilo={estiloDe(stage, i)}
+            fondo={plantilla === "tanque" && i === ganadas ? <Agua nivel={partes[i] ?? 0} /> : undefined}
             puntajes={puntajes ?? undefined}
             canonicalTags={canonicalTags}
             selectedLeadIds={selectedLeadIds}
@@ -327,6 +420,7 @@ export function KanbanBoard({
           />
         ))}
       </div>
+      )}
       </div>
       {leadDoDossie && (
         <LeadDossier
@@ -339,6 +433,7 @@ export function KanbanBoard({
             data.stages.find((s) => s.id === leadDoDossie.stage_id)?.name ?? "—"
           }
           ownerNames={ownerNames}
+          puntaje={puntajes?.get(leadDoDossie.id) ?? null}
         />
       )}
     </DragDropContext>

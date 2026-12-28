@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 
+import { Recorrido } from "@/components/plantillas/Recorrido";
 import { useT } from "@/hooks/i18n/useT";
 import { Skeleton } from "@/components/ui/skeleton";
 import { apiClient } from "@/lib/api/client";
@@ -21,18 +22,27 @@ interface LeadDelResumen {
 /** Mismas palabras que el panel del Inbox (`STATUS_DO_LEAD`): el banco guarda open/won/lost. */
 const ESTADO: Record<string, string> = { open: "Aberto", won: "Ganho", lost: "Perdido" };
 
+const useOportunidades = (contactId: string) =>
+  useQuery({
+    queryKey: ["contacto-oportunidades", contactId],
+    enabled: !!contactId,
+    queryFn: () =>
+      apiClient.get<{ data: { leads: LeadDelResumen[] } }>(`/api/v1/contacts/${contactId}/crm-summary`),
+  });
+
+/** El recorrido de la oportunidad abierta más reciente. Sin ninguna abierta no se dibuja nada. */
+export function RecorridoDelContacto({ contactId }: { contactId: string }) {
+  const abierta = useOportunidades(contactId).data?.data.leads.find((l) => l.status === "open");
+  return abierta ? <Recorrido leadId={abierta.id} /> : null;
+}
+
 /**
  * Las oportunidades (leads) del contacto, para la ficha. Usa la ruta que ya consulta el panel del Inbox
  * (`/api/v1/contacts/[id]/crm-summary`): no hay consulta nueva.
  */
 export function OportunidadesDelContacto({ contactId }: { contactId: string }) {
   const t = useT();
-  const q = useQuery({
-    queryKey: ["contacto-oportunidades", contactId],
-    enabled: !!contactId,
-    queryFn: () =>
-      apiClient.get<{ data: { leads: LeadDelResumen[] } }>(`/api/v1/contacts/${contactId}/crm-summary`),
-  });
+  const q = useOportunidades(contactId);
 
   if (q.isLoading) return <Skeleton className="h-16 w-full" />;
   if (q.isError) return <p className="text-sm text-text-muted">{t("Não consegui ler estes dados.")}</p>;

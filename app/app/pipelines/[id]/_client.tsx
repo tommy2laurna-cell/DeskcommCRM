@@ -42,13 +42,17 @@ export function PipelinePageClient({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const filters = useMemo(() => filtersFromParams(searchParams), [searchParams]);
-  const setFilters = useCallback(
-    (next: LeadFilters) => {
-      const qs = filtersToParams(next);
+  const vista = searchParams.get("vista") === "espera" ? "espera" : "columnas";
+  const irA = useCallback(
+    (next: LeadFilters, v: "columnas" | "espera") => {
+      const p = new URLSearchParams(filtersToParams(next));
+      if (v === "espera") p.set("vista", v);
+      const qs = p.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     },
     [router, pathname],
   );
+  const setFilters = useCallback((next: LeadFilters) => irA(next, vista), [irA, vista]);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [newOpen, setNewOpen] = useState(false);
 
@@ -89,13 +93,23 @@ export function PipelinePageClient({
           limite curto) + botão na mesma linha sem quebra empurrava o botão pra
           fora da viewport em telas estreitas. De `sm:` pra cima volta a ser
           uma linha só, como sempre foi. */}
+      <div className="pl-pantalla flex flex-col gap-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <h1 className="min-w-0 truncate text-2xl font-semibold tracking-tight">
           {data?.pipeline.name ?? initialName}
         </h1>
-        <Button onClick={() => setNewOpen(true)} disabled={!data} className="shrink-0">
-          <Plus size={16} className="mr-2" /> {t("Novo Lead")}
-        </Button>
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="pl-vistas" role="group" aria-label={t("Vista")}>
+            {(["columnas", "espera"] as const).map((v) => (
+              <button key={v} type="button" aria-pressed={vista === v} onClick={() => irA(filters, v)}>
+                {v === "columnas" ? t("Columnas") : t("Espera")}
+              </button>
+            ))}
+          </div>
+          <Button onClick={() => setNewOpen(true)} disabled={!data} className="shrink-0">
+            <Plus size={16} className="mr-2" /> {t("Novo Lead")}
+          </Button>
+        </div>
       </header>
       {data && (
         <NewLeadDialog
@@ -106,6 +120,7 @@ export function PipelinePageClient({
         />
       )}
       <FilterBar filters={filters} onChange={setFilters} leads={data?.leads ?? []} />
+      </div>
       {error ? (
         <div className="rounded-md border border-destructive/30 bg-destructive/10 p-4 text-sm">
           {t("Não consegui carregar este funil:")} {formatError(error, t)}
@@ -124,6 +139,7 @@ export function PipelinePageClient({
           selectedIds={selectedIds}
           onSelectionChange={setSelectedIds}
           leadInicial={searchParams.get("lead")}
+          vista={vista}
         />
       )}
       <BulkActionBar

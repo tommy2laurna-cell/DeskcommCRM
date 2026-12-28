@@ -99,5 +99,7 @@ export interface Lead {
   tags: string[];
   created_at: string;
   updated_at: string;
+  /** Cuándo entró a la etapa en la que está. Lo escribe un trigger; sin dato vale `created_at`. */
+  stage_changed_at?: string | null;
   created_by_user_id: string | null;
 }

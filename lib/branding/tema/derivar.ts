@@ -57,6 +57,8 @@ const FABRICA: Record<Mode, Grises> = {
 /** Opacidad del vidrio por nivel (v1 tarjeta, v2 barra, v3 modal), de liquid.css. */
 const VIDRIO_A: Record<Mode, readonly [number, number, number]> = { escuro: [0.55, 0.64, 0.74], claro: [0.6, 0.68, 0.78] };
 const FILA_A: Record<Mode, number> = { escuro: 0.92, claro: 0.94 };
+/** Cuántos tonos del acento usan las plantillas para las etapas (el mismo número que en el CRM Base). */
+export const TONOS_RIO = 6;
 /** Las luces del fondo (liquid.css): la del acento y las dos fijas, con su opacidad. */
 const LUCES: Record<Mode, { acento: number; otras: readonly [readonly [string, number], readonly [string, number]] }> = {
   escuro: { acento: 0.3, otras: [["#46508c", 0.26], ["#283c6e", 0.32]] },
@@ -434,7 +436,20 @@ export function derivarTema(t: Tema, semillaDeLaPila: string | null): SalidaDelT
   const compacto = t.densidad === "compacta" ? declaracionesDeDensidad("compacta") : [];
   const hayColor = col.decls.claro.length > 0 || col.decls.escuro.length > 0;
 
+  // Seis tonos del acento, del más suave al pleno, cada uno con el texto que se lee encima. La clásica no los usa: su CSS no cambia.
+  const rio: Record<Mode, Declaracao[]> = { claro: [], escuro: [] };
+  const derivada = col.cor.derivada;
+  if (t.plantilla !== "clasica" && derivada) {
+    for (const m of MODOS_INTERNOS) {
+      for (let i = 0; i < TONOS_RIO; i++) {
+        const tono = compor(derivada[m].accent, 0.16 + (0.84 * i) / (TONOS_RIO - 1), col.grises[m].elevated);
+        rio[m].push([`--rio-${i}`, tono], [`--rio-${i}t`, melhorFrenteSobre(tono)]);
+      }
+    }
+  }
+
   const attrs: Record<string, string> = {};
+  if (t.plantilla !== "clasica") attrs["data-plantilla"] = t.plantilla;
   if (t.superficie !== "vidrio") attrs["data-superficie"] = t.superficie;
   // `data-fondo` va siempre que haya algo del tema: las `luces` se vuelven a pintar con el acento del tema.
   if (t.fondo !== "luces" || tocaElColor) attrs["data-fondo"] = t.fondo;
@@ -444,7 +459,7 @@ export function derivarTema(t: Tema, semillaDeLaPila: string | null): SalidaDelT
   return {
     cor: tocaElColor ? col.cor : null,
     corCompleta: col.cor,
-    extras: { claro: col.decls.claro, escuro: col.decls.escuro, comun, compacto, sinMarca: !col.conMarca },
+    extras: { claro: [...col.decls.claro, ...rio.claro], escuro: [...col.decls.escuro, ...rio.escuro], comun, compacto, sinMarca: !col.conMarca },
     attrs,
     esVacio,
     correcciones: col.correcciones,

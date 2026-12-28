@@ -20,7 +20,7 @@ import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { listarConexoesCaidas, type ConexaoCaida } from "@/lib/channels/health";
 import { VoiceCallProvider } from "@/components/voice/VoiceCallContext";
 import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
-import { temaDeSettings } from "@/lib/branding/tema/esquema";
+import { temaDeSettings, type Plantilla } from "@/lib/branding/tema/esquema";
 import { ModoInicialDelTema } from "./_modo-inicial";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
@@ -57,6 +57,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   let atributosDaOrganizacao: Record<string, string> = {};
   /** `modo` del tema: con cuál se empieza si la persona nunca eligió. `null` sin tema (rige el de siempre: oscuro). */
   let modoInicial: "light" | "dark" | null = null;
+  /** Disposición de la app según el tema: dónde va el menú. */
+  let plantilla: Plantilla = "clasica";
 
   // EPIC-02: gate /app/* on completed onboarding.
   // EPIC-11: gate /app/* on org not being suspended (S-11.08).
@@ -146,6 +148,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     cssDaOrganizacao = saida.css;
     atributosDaOrganizacao = saida.attrs;
     const temaDaOrg = temaDeSettings(orgRow?.settings ?? null);
+    if (temaDaOrg) plantilla = temaDaOrg.plantilla;
     if (temaDaOrg) modoInicial = temaDaOrg.modo === "claro" ? "light" : "dark";
 
     // Desce para o menu CAMPO A CAMPO, e só o campo que a organização definiu.
@@ -195,7 +198,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
 
   const shell = (
     <VoiceCallProvider>
-      <AppShell sidebarCollapsed={collapsed}>{children}</AppShell>
+      <AppShell sidebarCollapsed={collapsed} plantilla={plantilla}>{children}</AppShell>
     </VoiceCallProvider>
   );
 

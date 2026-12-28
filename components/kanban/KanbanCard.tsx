@@ -1,6 +1,7 @@
 "use client";
 import { Draggable } from "@hello-pangea/dnd";
 import type { MouseEvent } from "react";
+import { usePlantilla } from "@/components/plantillas/contexto";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { formatCentsCorto, MOEDA_PADRAO } from "@/lib/money";
@@ -72,6 +73,7 @@ export function KanbanCard({
   onOpen,
 }: KanbanCardProps) {
   const t = useT();
+  const plantilla = usePlantilla();
   const value = card.valueCents == null ? null : formatCentsCorto(card.valueCents, card.currency ?? MOEDA_PADRAO);
   const state = resolveCardState(card, t);
   const age = stageAgeLabel(card.hoursInStage, t);
@@ -130,8 +132,9 @@ export function KanbanCard({
           onClick={handleClick}
           // Tags saem do card (Lei A): ficam a um hover, sem ocupar altura.
           title={card.tags.length > 0 ? `Tags: ${card.tags.join(", ")}` : undefined}
+          data-arrastrando={snapshot.isDragging ? "" : undefined}
           className={cn(
-            "group relative overflow-hidden rounded-md border border-border bg-surface",
+            "pl-tarjeta group relative overflow-hidden rounded-md border border-border bg-surface",
             "px-4 py-2.5 shadow-xs transition-colors",
             "hover:border-border-strong",
             snapshot.isDragging && "rotate-1 shadow-md ring-1 ring-accent/40",
@@ -233,7 +236,7 @@ export function KanbanCard({
           <div className="mt-1 flex min-h-5 items-center justify-between gap-2">
             <p
               className={cn(
-                "text-xs font-medium leading-5 tabular-nums",
+                "pl-monto text-xs font-medium leading-5 tabular-nums",
                 value ? "text-text" : "text-text-muted",
               )}
             >
@@ -295,12 +298,18 @@ export function KanbanCard({
               ownerName={card.owner.name}
               agentVersion={card.owner.agentVersion}
             />
-            <span className="shrink-0 whitespace-nowrap text-[11px] tabular-nums text-text-muted">
+            <span className="min-w-0 truncate text-[11px] tabular-nums text-text-muted" title={card.stageName}>
               {state.showStageAge && age
                 ? `${age} ${t("em")} ${card.stageName}`
                 : `${t("em")} ${card.stageName}`}
             </span>
           </div>
+          {/* El sello de la Mesa; en las demás plantillas la etapa ya lo dice. */}
+          {lead.status === "won" && plantilla === "mesa" && (
+            <i className="pl-sello" aria-hidden="true">
+              {t("Ganado")}
+            </i>
+          )}
         </div>
       )}
     </Draggable>

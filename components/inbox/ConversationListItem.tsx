@@ -9,7 +9,7 @@ import { Phone, Robot } from "@/lib/ui/icons";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { OwnerBadge } from "@/components/kanban/OwnerBadge";
-import { comandoDaConversa } from "@/lib/inbox/comando-da-conversa";
+import { comandoDeLaFila } from "@/lib/inbox/turno";
 import { cn } from "@/lib/utils";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
@@ -170,17 +170,7 @@ export function ConversationListItem({
    * robô aparecia só em conversa que já tinha sido escalada E devolvida — nunca
    * na que o automático atendeu do começo ao fim, que é a maioria.
    */
-  const { comando } = comandoDaConversa({
-    status: conversation.status,
-    assigned_to_user_id: conversation.assigned_to_user_id,
-    assigned_to_user_name: conversation.assigned_to_user_name ?? null,
-    assignee_kind: conversation.assignee_kind ?? null,
-    bot_silenced_until: conversation.bot_silenced_until ?? null,
-    force_human: c?.force_human ?? null,
-    is_blocked: c?.is_blocked ?? null,
-    // Em rede social o automático nunca responde: o selo não pode dizer que está no comando.
-    automaticoDaOrg: social ? false : automaticoDaOrg,
-  });
+  const { comando } = comandoDeLaFila(conversation, automaticoDaOrg);
   const isAi = comando.quem === "automatico";
   const dot = COR_DO_COMANDO[comando.quem] ?? COR_DO_COMANDO.ninguem;
 

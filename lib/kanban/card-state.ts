@@ -20,6 +20,8 @@ export interface CardInput {
   stageName: string;
   /** Horas paradas no estágio (board calcula; null = sem sinal). */
   hoursInStage: number | null;
+  /** Horas sin novedades (última actividad). Sin dato vale `hoursInStage`. */
+  hoursQuiet?: number | null;
   /**
    * Esfriou pela janela DO ESTÁGIO. Quem classifica é o board, via
    * `resolveStageWindow` (lib/leads/risk-radar.ts) — o card não classifica nada:
@@ -76,6 +78,7 @@ export function buildCardInput(
     | "tags"
     | "last_activity_at"
     | "created_at"
+    | "stage_changed_at"
     | "owner_kind"
     | "owner_user_id"
     | "owner_agent_id"
@@ -95,14 +98,12 @@ export function buildCardInput(
     now?: Date;
   },
 ): CardInput {
-  const reference = lead.last_activity_at ?? lead.created_at;
   const now = opts.now ?? new Date();
-  // ponytail: "tempo no estágio" é medido pela última ATIVIDADE, não pela
-  // entrada no estágio — crm_leads não tem stage_entered_at. Vira exato quando
-  // a Wave 3 registrar a mudança de estágio como atividade.
-  const hoursInStage = reference
-    ? Math.max(0, (now.getTime() - new Date(reference).getTime()) / 3_600_000)
-    : null;
+  // Dos relojes distintos: cuánto lleva en la etapa (`stage_changed_at`, el mismo que ordena la vista Espera) y cuánto lleva callado
+  // (última actividad). Sin fecha de cambio de etapa, el primero cae en el segundo.
+  const horasDesde = (d: string | null | undefined) => (d ? Math.max(0, (now.getTime() - new Date(d).getTime()) / 3_600_000) : null);
+  const hoursQuiet = horasDesde(lead.last_activity_at ?? lead.created_at);
+  const hoursInStage = horasDesde(lead.stage_changed_at) ?? hoursQuiet;
 
   return {
     id: lead.id,
@@ -112,6 +113,7 @@ export function buildCardInput(
     owner: resolveLeadOwner(lead, opts.ownerNames),
     stageName: opts.stageName,
     hoursInStage,
+    hoursQuiet,
     isCooling: opts.coolingIds?.has(lead.id) ?? false,
     // Proposta viva do negócio, se houver. `undefined` e não `null` porque a
     // ausência aqui é "não há proposta", não "há uma proposta vazia".
@@ -214,7 +216,7 @@ export function resolveCardState(
     return {
       kind: "cooling",
       border: "warning",
-      slot: { type: "cooling", label: coolingLabel(input.hoursInStage, t) },
+      slot: { type: "cooling", label: coolingLabel(input.hoursQuiet ?? input.hoursInStage, t) },
       // O slot já contou o tempo; repetir no rodapé é o mesmo dado duas vezes.
       showStageAge: false,
     };

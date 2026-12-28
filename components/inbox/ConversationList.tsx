@@ -1,6 +1,6 @@
 "use client";
 import { ehAFila } from "@/lib/inbox/comando-da-conversa";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import type { InfiniteData, UseInfiniteQueryResult } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -14,10 +14,13 @@ import { ConversationListItem } from "./ConversationListItem";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
+import { porTurno } from "@/lib/inbox/turno";
 import type {
   ConversationsFilters,
   ConversationWithContact,
 } from "@/hooks/inbox/useConversationsRealtime";
+
+const CLAVE_AGRUPAR = "inbox-por-turno";
 
 interface ListResponse {
   data: ConversationWithContact[];
@@ -111,10 +114,35 @@ export function ConversationList({
   const mostrarAutomatico =
     !(filters.comando?.length === 1 && filters.comando[0] === "automatico");
 
+  /**
+   * Agrupar por turno: primero lo que espera respuesta de una persona. En la Fila no, que ya sale por tiempo de espera y numerada; tampoco
+   * en Automático, Cerradas ni Archivadas, porque ahí todas tienen el mismo turno. La elección queda en este navegador.
+   */
+  const puedeAgrupar = !isQueue && mostrarAutomatico && filters.status !== "closed" && filters.status !== "archived";
+  const [agrupar, setAgrupar] = useState(true);
   useEffect(() => {
-    if (onVisibleChange) onVisibleChange(items.map((i) => i.id));
+    try {
+      setAgrupar(localStorage.getItem(CLAVE_AGRUPAR) !== "no");
+    } catch {
+      // sin almacenamiento (modo privado): queda agrupado
+    }
+  }, []);
+  const cambiarAgrupar = () => {
+    setAgrupar(!agrupar);
+    try {
+      localStorage.setItem(CLAVE_AGRUPAR, agrupar ? "no" : "si");
+    } catch {
+      // ídem: vale hasta recargar
+    }
+  };
+  const agrupada = puedeAgrupar && agrupar;
+  const grupos = useMemo(() => (agrupada ? porTurno(items, automaticoDaOrg.data) : [{ id: "todas", nombre: "", lista: items }]), [agrupada, items, automaticoDaOrg.data]);
+
+  // Las teclas j/k recorren lo que se ve: el orden es el de los grupos.
+  useEffect(() => {
+    if (onVisibleChange) onVisibleChange(grupos.flatMap((g) => g.lista.map((i) => i.id)));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items]);
+  }, [grupos]);
 
   if (q.isLoading) {
     return (
@@ -162,19 +190,35 @@ export function ConversationList({
         {items.length === 0 && filtrosAtivos.length > 0 && (
           <EmptyPorFiltro filtros={filtrosAtivos} onLimpar={onLimparFiltros} />
         )}
-        {items.map((c, i) => (
-          <ConversationListItem
-            key={c.id}
-            conversation={c}
-            isSelected={c.id === selectedId}
-            onSelect={onSelect}
-            queuePosition={isQueue ? i + 1 : undefined}
-            mostrarCanal={maisDeUmCanal}
-            mostrarRede={temRedeSocial}
-            mostrarAtendente={mostrarAtendente}
-            mostrarAutomatico={mostrarAutomatico}
-            automaticoDaOrg={automaticoDaOrg.data}
-          />
+        {puedeAgrupar && items.length > 0 && (
+          <div className="flex justify-end px-3 pt-2">
+            <button type="button" aria-pressed={agrupar} onClick={cambiarAgrupar} className="text-xs text-text-muted underline-offset-4 hover:text-text hover:underline">
+              {agrupar ? t("Ver por fecha") : t("Agrupar por turno")}
+            </button>
+          </div>
+        )}
+        {grupos.map((g) => (
+          <section key={g.id} aria-label={g.nombre ? t(g.nombre) : undefined}>
+            {g.nombre && (
+              <h2 className="sticky top-0 z-10 flex justify-between bg-surface px-3 py-1.5 text-xs font-semibold text-text">
+                {t(g.nombre)} <span className="font-normal tabular-nums text-text-muted">{g.lista.length}</span>
+              </h2>
+            )}
+            {g.lista.map((c, i) => (
+              <ConversationListItem
+                key={c.id}
+                conversation={c}
+                isSelected={c.id === selectedId}
+                onSelect={onSelect}
+                queuePosition={isQueue ? i + 1 : undefined}
+                mostrarCanal={maisDeUmCanal}
+                mostrarRede={temRedeSocial}
+                mostrarAtendente={mostrarAtendente}
+                mostrarAutomatico={mostrarAutomatico}
+                automaticoDaOrg={automaticoDaOrg.data}
+              />
+            ))}
+          </section>
         ))}
         {q.hasNextPage && (
           <div className="flex justify-center p-3">

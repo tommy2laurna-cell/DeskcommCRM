@@ -52,6 +52,8 @@ import {
   type Tinte,
 } from "@/lib/branding/tema/esquema";
 import { ehHexValido, normalizarHex } from "@/lib/branding/rampa";
+import { Miniatura } from "@/components/plantillas/Miniatura";
+import { conPlantilla, FICHAS } from "@/lib/plantillas/fichas";
 import { useT } from "@/hooks/i18n/useT";
 
 interface Props {
@@ -307,6 +309,25 @@ export function EditorDeTema({ leido, guardado, semillaDaPilha }: Props) {
           {t("Cores, formas, densidade e tipografia desta empresa. A prévia não muda o sistema até você salvar.")}
         </p>
       </div>
+
+      <Card className="p-6">
+        <fieldset>
+          <legend className="text-sm font-medium text-text">{t("Plantilla")}</legend>
+          <p className="mb-3 mt-1 max-w-2xl text-xs text-text-muted">
+            {t("Cambia dónde está el menú y cómo se ven el inicio, el tablero y la ficha. Propone letra, grises y forma, que después se pueden ajustar; el color, el logo y los datos no se tocan.")}
+          </p>
+          <div className="pl-elegir">
+            {FICHAS.map((x) => (
+              <label key={x.id} className="pl-opcion">
+                <input type="radio" name="tema_plantilla" value={x.id} checked={borrador.plantilla === x.id} onChange={() => poner((b) => conPlantilla(b, x.id))} className="sr-only" />
+                <Miniatura id={x.id} />
+                <b>{t(x.nombre)}</b>
+                <span>{t(x.idea)}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      </Card>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]">
         <Card className="space-y-5 p-6">

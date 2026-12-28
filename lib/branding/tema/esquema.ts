@@ -54,6 +54,9 @@ export const SUPERFICIES = ["vidrio", "solida", "contorno"] as const;
 export type Superficie = (typeof SUPERFICIES)[number];
 export const FONDOS = ["luces", "liso", "trama"] as const;
 export type Fondo = (typeof FONDOS)[number];
+/** Disposición de la app: dónde está el menú y cómo se dibujan Inicio, el tablero y la ficha. Fichas en lib/plantillas/fichas.ts, estilos en app/plantillas.css. */
+export const PLANTILLAS = ["clasica", "tanque", "relieve", "caudal", "mesa", "reloj"] as const;
+export type Plantilla = (typeof PLANTILLAS)[number];
 
 export const PALABRAS = ["oportunidad", "contacto", "cuenta", "toque", "tarea"] as const;
 export type Palabra = (typeof PALABRAS)[number];
@@ -69,6 +72,7 @@ export interface Tema {
   densidad: Densidad;
   superficie: Superficie;
   fondo: Fondo;
+  plantilla: Plantilla;
   /** Siempre `null` en el Conectado: el logo está en su bucket. */
   logo: null;
   vocabulario: Partial<Record<Palabra, string>> | null;
@@ -88,6 +92,7 @@ export function defecto(): Tema {
     densidad: "normal",
     superficie: "vidrio",
     fondo: "luces",
+    plantilla: "clasica",
     logo: null,
     vocabulario: null,
   };
@@ -102,7 +107,7 @@ const esObj = (v: unknown): v is Obj => typeof v === "object" && v !== null && !
 const HEX = /^#[0-9a-fA-F]{6}$/;
 const UNA_PALABRA = /^\p{L}{2,30}$/u;
 const LOGO = /^data:image\/(png|webp);base64,([A-Za-z0-9+/]+={0,2})$/;
-const CONOCIDAS = new Set(["formato", "nombre", "modo", "colores", "tipografia", "forma", "densidad", "superficie", "fondo", "logo", "vocabulario"]);
+const CONOCIDAS = new Set(["formato", "nombre", "modo", "colores", "tipografia", "forma", "densidad", "superficie", "fondo", "plantilla", "logo", "vocabulario"]);
 const PELIGROSAS = new Set(["__proto__", "constructor", "prototype"]);
 
 const bytesDeLogo = (b64: string) => Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
@@ -180,6 +185,7 @@ function analizar(entrada: unknown): { tema: Tema; problemas: string[] } {
   t.densidad = tomar(raw.densidad, de(DENSIDADES), t.densidad, "densidad", "compacta, normal o amplia");
   t.superficie = tomar(raw.superficie, de(SUPERFICIES), t.superficie, "superficie", "vidrio, solida o contorno");
   t.fondo = tomar(raw.fondo, de(FONDOS), t.fondo, "fondo", "luces, liso o trama");
+  t.plantilla = tomar(raw.plantilla, de(PLANTILLAS), t.plantilla, "plantilla", PLANTILLAS.join(", "));
 
   // El logo del Base se valida (un archivo roto se avisa igual) y se descarta: acá el logo tiene su propio escritor.
   if (raw.logo !== undefined && raw.logo !== null) {
@@ -240,6 +246,7 @@ export function aObjeto(t: Tema): Record<string, unknown> {
     densidad: t.densidad,
     superficie: t.superficie,
     fondo: t.fondo,
+    ...(t.plantilla === "clasica" ? {} : { plantilla: t.plantilla }), // sin plantilla, el archivo queda igual que antes
     logo: null,
     vocabulario: t.vocabulario ? { ...t.vocabulario } : null,
   };

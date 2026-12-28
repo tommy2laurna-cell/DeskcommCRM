@@ -25,6 +25,7 @@ import { Providers } from "./providers";
 import { PublicEnvScript } from "./public-env-script";
 import "./globals.css";
 import "./liquid.css";
+import "./plantillas.css";
 
 // Geist y Geist Mono (SIL OFL 1.1, ver app/fonts/OFL-Geist.txt): auto-alojadas,
 // variables 100–900, sin llamadas a Google Fonts.

@@ -4,6 +4,8 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useRef } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
+import { PuntajeChip } from "./PuntajeChip";
+import type { PuntajeCalculado } from "@/lib/puntaje/reglas";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import type { Lead } from "@/lib/types/leads";
@@ -24,6 +26,8 @@ interface Props {
   fieldDefs?: CustomFieldDef[];
   stageName: string;
   ownerNames?: Map<string, string | null>;
+  /** El mismo puntaje de la tarjeta, ya calculado por el tablero. */
+  puntaje?: PuntajeCalculado | null;
 }
 
 function formatBRL(cents: number | null, currency: string | null): string {
@@ -60,6 +64,7 @@ export function LeadDossier({
   fieldDefs = [],
   stageName,
   ownerNames,
+  puntaje,
 }: Props) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
@@ -96,6 +101,7 @@ export function LeadDossier({
             ownerName={owner.name}
             agentVersion={owner.agentVersion}
           />
+          {puntaje && <PuntajeChip puntaje={puntaje} />}
           {score && (
             // O MESMO componente do card, não uma cópia do medidor.
             // "Superfície nova herda as decisões da antiga" só vale como
