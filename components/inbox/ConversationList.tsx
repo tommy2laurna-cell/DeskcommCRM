@@ -117,14 +117,15 @@ export function ConversationList({
   /**
    * Agrupar por turno: primero lo que espera respuesta de una persona. En la Fila no, que ya sale por tiempo de espera y numerada; tampoco
    * en Automático, Cerradas ni Archivadas, porque ahí todas tienen el mismo turno. La elección queda en este navegador.
+   * De entrada va por fecha: el mensaje que acaba de llegar tiene que verse arriba de todo, y agrupado puede quedar en el segundo grupo.
    */
   const puedeAgrupar = !isQueue && mostrarAutomatico && filters.status !== "closed" && filters.status !== "archived";
-  const [agrupar, setAgrupar] = useState(true);
+  const [agrupar, setAgrupar] = useState(false);
   useEffect(() => {
     try {
-      setAgrupar(localStorage.getItem(CLAVE_AGRUPAR) !== "no");
+      setAgrupar(localStorage.getItem(CLAVE_AGRUPAR) === "si");
     } catch {
-      // sin almacenamiento (modo privado): queda agrupado
+      // sin almacenamiento (modo privado): queda por fecha
     }
   }, []);
   const cambiarAgrupar = () => {
