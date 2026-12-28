@@ -1,17 +1,13 @@
 -- 0307 — Al juntar dos contactos, el que queda hereda la identidad de Instagram o Facebook.
 --
--- `fn_mesclar_contatos` es la vigente (0215) con ese único agregado. Si el que queda
+-- `fn_mesclar_contatos` es la vigente (0262) con ese único agregado. Si el que queda
 -- ya tiene una identidad social, se conserva la suya.
-create or replace function public.fn_mesclar_contatos(
-  p_organization_id uuid,
-  p_contato_principal uuid,
-  p_contatos_secundarios uuid[]
-)
-returns jsonb
-language plpgsql
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION public.fn_mesclar_contatos(p_organization_id uuid, p_contato_principal uuid, p_contatos_secundarios uuid[])
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_principal public.contacts%rowtype;
   v_esperado integer;
@@ -31,7 +27,9 @@ declare
   v_social jsonb;
   v_tags text[];
   v_leads integer := 0;
+  v_service_contact uuid;
 begin
+  if not public.fn_support_write_allowed(p_organization_id) then raise exception 'support_readonly' using errcode='42501'; end if;
   -- 1 · Autorização. Fundir é destrutivo na prática: `manager`, o mesmo piso das
   --     policies de `merge_queue`. Sessão de service role (auth.uid() nulo) não
   --     passa por aqui — quem resolve a org nesse caminho é a rota, de fonte
@@ -53,6 +51,37 @@ begin
   if v_esperado <> cardinality(p_contatos_secundarios) then
     raise exception using errcode = '22023', message = 'secundario_repetido';
   end if;
+
+  -- A TRAVA DA REGRA "CLIENTES PELA AGENDA" (migration 0262), ANTES DE TODA
+  -- OUTRA. O passo 5 reponta `calendar_appointments.contact_id`, e o trigger
+  -- desse repontamento pede `pg_advisory_xact_lock_shared(org, 262)` — só que
+  -- a esta altura a fusão já segura os contatos (passos 2 e 3).
+  -- `fn_definir_cliente_pela_agenda` pega a mesma trava EXCLUSIVA e depois
+  -- trava contato por contato. Medido com duas sessões, sem esta linha: a fusão
+  -- morria em `deadlock detected` e a rota devolvia 500. Aqui a ordem fica a
+  -- mesma das duas funções — a organização primeiro, os contatos depois. Duas
+  -- fusões, ou uma fusão e uma marcação, pegam a versão compartilhada e não se
+  -- esperam.
+  perform pg_catalog.pg_advisory_xact_lock_shared(pg_catalog.hashtextextended(p_organization_id::text, 262));
+
+  -- Mesmo mutex dos atendimentos, ANTES de qualquer row lock.
+  for v_service_contact in select distinct id from unnest(array[p_contato_principal]||p_contatos_secundarios) ids(id) order by id loop
+    perform public.fn_service_lock(p_organization_id,v_service_contact);
+  end loop;
+  perform 1 from public.conversations where organization_id=p_organization_id
+    and contact_id=any(array[p_contato_principal]||p_contatos_secundarios) order by id for no key update;
+
+  -- Conversa colidente NÃO aborta a fusão. Duas conversas no mesmo
+  -- `channel_session_id` é exatamente COMO a duplicata de WhatsApp nasce (dois
+  -- cadastros, dois números, o mesmo número de atendimento), então recusar aqui
+  -- fecharia o caminho dominante do recurso — medido: o caso ordinário do
+  -- `tests/e2e/juntar-contatos-duplicados.spec.ts` virava 409.
+  -- Quem trata a colisão é o passo 5: `uniq_conversations_1to1_per_contact_session`
+  -- levanta unique_violation, o repontamento cai para linha a linha, a conversa
+  -- que não coube FICA na lápide e sai contada em `nao_repontado` — que a rota
+  -- devolve e a tela anuncia ("N registro(s) continuaram no cadastro antigo").
+  -- Mensagem não se perde: `messages.contact_id` não tem índice único por
+  -- contato e passa inteira para o vencedor.
 
   -- 2 · O principal existe, é desta org, está vivo — e trava até o fim.
   select * into v_principal from public.contacts
@@ -287,7 +316,7 @@ begin
     'atividades_emitidas', v_leads
   );
 end;
-$$;
+$function$;
 
 revoke execute on function public.fn_mesclar_contatos(uuid, uuid, uuid[]) from public, anon;
 grant execute on function public.fn_mesclar_contatos(uuid, uuid, uuid[]) to authenticated, service_role;

@@ -10,7 +10,8 @@
 
 export const NUVEMSHOP_AUTH_BASE = "https://www.tiendanube.com";
 export const NUVEMSHOP_API_BASE = "https://api.tiendanube.com/v1";
-export const APP_USER_AGENT = "DeskcommCRM (https://lrn.com.ar)";
+/** Tiendanube pide un contacto entre paréntesis: va la dirección de esta instalación. */
+export const APP_USER_AGENT = `DeskcommCRM (${process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"})`;
 
 export interface NuvemshopConfig {
   appId: string;
