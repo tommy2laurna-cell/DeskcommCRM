@@ -259,6 +259,27 @@ export function SidebarContent({
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
           const aberto = collapsed || !gruposFechados.has(group.id);
+          // En el menú abierto, los tres accesos «Ver todo» comparten fila con
+          // el título. En la barra compacta no hay títulos y conservan su fila.
+          const hub = group.hub && (
+            <Link
+              href={group.hub.href}
+              title={t(group.hub.label)}
+              aria-label={t(group.hub.label)}
+              aria-current={pathname === group.hub.href ? "page" : undefined}
+              onClick={onNavigate}
+              className={cn(
+                "flex shrink-0 items-center gap-1 rounded-md px-2 py-1 text-xs transition-colors",
+                pathname === group.hub.href
+                  ? "bg-accent-soft font-medium text-accent"
+                  : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
+                collapsed && "justify-center",
+              )}
+            >
+              {!collapsed && t("Ver tudo")}
+              <ArrowRight size={collapsed ? 18 : 12} aria-hidden />
+            </Link>
+          );
           return (
             <div key={group.id} className="space-y-1">
               {/* Colapsado, o sidebar tem 64px: seis rótulos ali seriam ilegíveis.
@@ -266,25 +287,28 @@ export function SidebarContent({
               {collapsed ? (
                 <div aria-hidden className="mx-2 border-t first:hidden" />
               ) : (
-                <h2 id={tituloId}>
-                  <button
-                    type="button"
-                    onClick={() => toggleGrupo(group.id)}
-                    aria-expanded={aberto}
-                    className="flex w-full items-center justify-between rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
-                  >
-                    {t(group.label)}
-                    <CaretDown
-                      size={12}
-                      weight="bold"
-                      className={cn(
-                        "shrink-0 text-text-subtle transition-transform",
-                        !aberto && "-rotate-90",
-                      )}
-                      aria-hidden
-                    />
-                  </button>
-                </h2>
+                <div className="flex items-center">
+                  <h2 id={tituloId} className="min-w-0 flex-1">
+                    <button
+                      type="button"
+                      onClick={() => toggleGrupo(group.id)}
+                      aria-expanded={aberto}
+                      className="flex w-full items-center justify-between rounded-md px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-accent/40 hover:text-foreground"
+                    >
+                      <span className="truncate">{t(group.label)}</span>
+                      <CaretDown
+                        size={12}
+                        weight="bold"
+                        className={cn(
+                          "shrink-0 text-text-subtle transition-transform",
+                          !aberto && "-rotate-90",
+                        )}
+                        aria-hidden
+                      />
+                    </button>
+                  </h2>
+                  {hub}
+                </div>
               )}
               {aberto && (
                 <ul
@@ -321,26 +345,7 @@ export function SidebarContent({
                       </li>
                     );
                   })}
-                  {group.hub && (
-                    <li>
-                      <Link
-                        href={group.hub.href}
-                        title={collapsed ? t(group.hub.label) : undefined}
-                        aria-current={pathname === group.hub.href ? "page" : undefined}
-                        onClick={onNavigate}
-                        className={cn(
-                          "flex items-center gap-3 rounded-md px-3 py-1 text-sm transition-colors",
-                          pathname === group.hub.href
-                            ? "bg-accent-soft font-medium text-accent"
-                            : "text-muted-foreground hover:bg-accent/50 hover:text-foreground",
-                          collapsed && "justify-center px-2",
-                        )}
-                      >
-                        <ArrowRight size={18} aria-hidden />
-                        {!collapsed && <span className="truncate">{t(group.hub.label)}</span>}
-                      </Link>
-                    </li>
-                  )}
+                  {collapsed && hub && <li>{hub}</li>}
                 </ul>
               )}
             </div>
