@@ -287,6 +287,7 @@ export function KanbanBoard({
             // Reordenar dentro de la etapa no se ofrece deshacer. Volver a la etapa de pérdida tampoco: esa pide su motivo.
             if (!origen || !destino || origen.id === destino.id || origen.is_lost) return;
             toast(`${lead.title}: ${t("pasó a")} ${destino.name}`, {
+              description: t("Desfazer só muda a etapa. Não cancela automações já iniciadas."),
               action: {
                 label: t("Deshacer"),
                 onClick: () => {

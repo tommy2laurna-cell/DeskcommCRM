@@ -10,7 +10,7 @@
  * `navegacao-registry.test.ts`; aqui é a superfície.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 
 import { Sidebar } from "@/components/shell/Sidebar";
 import type { ActiveOrg, AuthUser } from "@/lib/auth/types";
@@ -136,10 +136,22 @@ describe("Sidebar agrupado", () => {
     expect(screen.getByRole("link", { name: /Ver tudo em IA/ })).toHaveAttribute("href", "/app/ai");
   });
 
+  it("mantiene el acceso al grupo junto al título aunque se pliegue la lista", () => {
+    comoPapel("admin");
+    render(<Sidebar collapsed={false} />);
+    const titulo = screen.getByRole("button", { name: "CRM" });
+    fireEvent.click(titulo);
+    expect(screen.queryByRole("link", { name: "Funis" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Ver tudo em CRM" })).toHaveAttribute("href", "/app/crm");
+    fireEvent.click(titulo);
+    expect(screen.getByRole("link", { name: "Funis" })).toBeTruthy();
+  });
+
   it("colapsado esconde os títulos mas mantém os links", () => {
     comoPapel("admin");
     render(<Sidebar collapsed />);
     expect(screen.queryAllByRole("heading")).toHaveLength(0);
+    expect(screen.getByRole("link", { name: "Ver tudo em IA" })).toHaveAttribute("href", "/app/ai");
     expect(screen.getByRole("link", { name: /Inbox/ })).toBeTruthy();
   });
 
